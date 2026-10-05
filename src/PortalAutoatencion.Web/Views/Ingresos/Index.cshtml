@@ -1,0 +1,108 @@
+@* ============================================================
+   Vista: Ingresos
+   Órdenes de ingreso del cliente, con filtros.
+   Secciones:
+   1. Encabezado
+   2. Filtros
+   3. Tabla de órdenes (cada una abre su detalle)
+   ============================================================ *@
+
+@model PortalAutoatencion.Web.Models.Ingresos.IngresosViewModel
+@{
+    ViewData["Title"] = "Ingresos";
+    var f = Model.Filtro;
+    var hayFiltros = !string.IsNullOrEmpty(f.Buscar) || f.Desde is not null || f.Hasta is not null || !string.IsNullOrEmpty(f.Tipo);
+}
+
+@* ======================== 1. Encabezado ======================== *@
+<div class="mb-4">
+    <h2 class="pagina-saludo">Ingresos</h2>
+    <p class="pagina-subtitulo">Órdenes de ingreso de tu mercadería al almacén.</p>
+</div>
+
+<section class="tarjeta">
+
+    @* ======================== 2. Filtros ======================== *@
+    <form method="get" asp-action="Index" class="filtros">
+        <div class="filtro-buscar">
+            <i class="bi bi-search"></i>
+            <input type="search" name="buscar" value="@f.Buscar" class="form-control" placeholder="N° de orden, mercadería o producto" />
+        </div>
+
+        <div class="filtro-fecha">
+            <label for="desde">Desde</label>
+            <input type="date" id="desde" name="desde" value="@f.Desde?.ToString("yyyy-MM-dd")" class="form-control" />
+        </div>
+
+        <div class="filtro-fecha">
+            <label for="hasta">Hasta</label>
+            <input type="date" id="hasta" name="hasta" value="@f.Hasta?.ToString("yyyy-MM-dd")" class="form-control" />
+        </div>
+
+        <select name="tipo" class="form-select" data-autoenvio>
+            <option value="">Todos los tipos</option>
+            <option value="Aduanero" selected="@(f.Tipo == "Aduanero")">Depósito aduanero</option>
+            <option value="Nacionalizado" selected="@(f.Tipo == "Nacionalizado")">Nacionalizado</option>
+        </select>
+
+        <button type="submit" class="btn btn-portal">Buscar</button>
+
+        @if (hayFiltros)
+        {
+            <a asp-action="Index" class="btn btn-outline-portal">Limpiar</a>
+        }
+    </form>
+
+    @* ======================== 3. Tabla ======================== *@
+    @if (Model.Items.Count == 0)
+    {
+        <div class="sin-resultados">
+            <i class="bi bi-inbox"></i>
+            <p>No se encontraron ingresos con esos filtros.</p>
+        </div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table tabla-portal mb-0">
+                <thead>
+                    <tr>
+                        <th>N° de orden</th>
+                        <th>Fecha de ingreso</th>
+                        <th>Mercadería</th>
+                        <th>Tipo</th>
+                        <th class="text-end">Productos</th>
+                        <th class="text-end">Bultos</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var orden in Model.Items)
+                    {
+                        <tr>
+                            <td class="fw-medium">
+                                <a asp-action="Detalle" asp-route-id="@orden.IdOrdenIngreso" class="enlace-tabla">@orden.NumeroOrden</a>
+                            </td>
+                            <td>@orden.FechaIngreso.ToString("dd/MM/yyyy")</td>
+                            <td>@orden.DescripcionMercaderia</td>
+                            <td>
+                                <span class="estado @(orden.EsAduanero ? "tipo-aduanero" : "estado-cerrado")">
+                                    @(orden.EsAduanero ? "Depósito aduanero" : "Nacionalizado")
+                                </span>
+                            </td>
+                            <td class="text-end">@orden.CantidadProductos</td>
+                            <td class="text-end">@orden.TotalBultos.ToString("N0")</td>
+                            <td class="text-end">
+                                <a asp-action="Detalle" asp-route-id="@orden.IdOrdenIngreso" class="btn btn-sm btn-outline-portal">Ver detalle</a>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+
+        <div class="tabla-pie">
+            @Model.TotalOrdenes órdenes · @Model.TotalBultos.ToString("N0") bultos en total
+        </div>
+    }
+</section>

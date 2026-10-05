@@ -1,0 +1,74 @@
+@* ============================================================
+   _Menu
+   Opciones del menú lateral según el perfil del usuario,
+   agrupadas por tema.
+   "Listo = false" → pantalla aún no construida ("Pronto").
+   ============================================================ *@
+
+@{
+    var controladorActual = ViewContext.RouteData.Values["controller"]?.ToString();
+
+    // (Grupo, Texto, Ícono, Controlador, Listo)
+    var opciones = new List<(string Grupo, string Texto, string Icono, string Controlador, bool Listo)>();
+
+    // --- Cliente Depositante (portal del cliente, EDT 3.x) ---
+    if (User.IsInRole(Perfiles.Cliente))
+    {
+        opciones.Add(("General", "Tablero", "bi-grid-1x2", "Home", true));
+        opciones.Add(("Mi mercadería", "Existencias", "bi-box-seam", "Existencias", true));
+        opciones.Add(("Mi mercadería", "Ingresos", "bi-box-arrow-in-down", "Ingresos", true));
+        opciones.Add(("Mi mercadería", "Despachos", "bi-box-arrow-up", "Despachos", false));
+        opciones.Add(("Atención", "Citas", "bi-calendar-check", "Citas", false));
+        opciones.Add(("Documentos", "Facturas", "bi-receipt", "Facturas", false));
+        opciones.Add(("Documentos", "Estados de cuenta", "bi-file-earmark-text", "EstadosCuenta", false));
+    }
+    // --- Administrador de Operaciones (módulo de administración, EDT 4.x) ---
+    else if (User.IsInRole(Perfiles.Administrador))
+    {
+        opciones.Add(("General", "Tablero", "bi-grid-1x2", "Home", true));
+        opciones.Add(("Gestión", "Clientes", "bi-buildings", "Clientes", false));
+        opciones.Add(("Gestión", "Usuarios", "bi-people", "Usuarios", false));
+        opciones.Add(("Gestión", "Citas", "bi-calendar-check", "Citas", false));
+        opciones.Add(("Configuración", "Capacidad de atención", "bi-clock", "Capacidad", false));
+        opciones.Add(("Configuración", "Reportes programados", "bi-envelope-paper", "Reportes", false));
+        opciones.Add(("Configuración", "Reglas de plazo", "bi-hourglass-split", "ReglasPlazo", false));
+        opciones.Add(("Auditoría", "Bitácora", "bi-journal-text", "Bitacora", false));
+    }
+    // --- Operador de Almacén ---
+    else
+    {
+        opciones.Add(("General", "Tablero", "bi-grid-1x2", "Home", true));
+        opciones.Add(("Atención", "Citas", "bi-calendar-check", "Citas", false));
+        opciones.Add(("Atención", "Capacidad de atención", "bi-clock", "Capacidad", false));
+    }
+
+    string? grupoAnterior = null;
+}
+
+<nav class="portal-nav">
+    @foreach (var opcion in opciones)
+    {
+        @* Título del grupo (solo cuando cambia) *@
+        if (opcion.Grupo != grupoAnterior)
+        {
+            <span class="portal-nav-grupo">@opcion.Grupo</span>
+            grupoAnterior = opcion.Grupo;
+        }
+
+        var activo = opcion.Controlador == controladorActual ? "activo" : "";
+
+        if (opcion.Listo)
+        {
+            <a class="portal-nav-item @activo" asp-controller="@opcion.Controlador" asp-action="Index">
+                <i class="bi @opcion.Icono"></i> @opcion.Texto
+            </a>
+        }
+        else
+        {
+            <span class="portal-nav-item pendiente">
+                <i class="bi @opcion.Icono"></i> @opcion.Texto
+                <span class="etiqueta-pronto">Pronto</span>
+            </span>
+        }
+    }
+</nav>

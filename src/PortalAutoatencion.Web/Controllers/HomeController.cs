@@ -1,0 +1,50 @@
+// ============================================================
+// HomeController
+// Página principal: muestra el tablero según el perfil.
+// - Cliente Depositante  → tablero del cliente
+// - Usuarios internos    → tablero de operaciones
+// ============================================================
+
+using System.Diagnostics;
+using System.Security.Claims;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using PortalAutoatencion.Web.Models;
+using PortalAutoatencion.Web.Services;
+
+namespace PortalAutoatencion.Web.Controllers;
+
+public class HomeController : Controller
+{
+    private readonly ITableroService _tablero;
+
+    public HomeController(ITableroService tablero)
+    {
+        _tablero = tablero;
+    }
+
+    // ------------------------------------------------------------
+    // GET /  (Tablero)
+    // ------------------------------------------------------------
+    public IActionResult Index()
+    {
+        if (User.IsInRole(Perfiles.Cliente))
+        {
+            // El IdCliente sale de la sesión, nunca de la pantalla
+            var idCliente = int.Parse(User.FindFirstValue("IdCliente")!);
+            return View("TableroCliente", _tablero.ObtenerTableroCliente(idCliente));
+        }
+
+        return View("TableroOperaciones", _tablero.ObtenerTableroOperaciones());
+    }
+
+    // ------------------------------------------------------------
+    // GET /Home/Error  (página de error, visible sin sesión)
+    // ------------------------------------------------------------
+    [AllowAnonymous]
+    [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
+    public IActionResult Error()
+    {
+        return View(new ErrorViewModel { RequestId = Activity.Current?.Id ?? HttpContext.TraceIdentifier });
+    }
+}

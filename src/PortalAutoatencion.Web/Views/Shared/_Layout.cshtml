@@ -1,0 +1,100 @@
+@* ============================================================
+   _Layout
+   Plantilla común de todas las pantallas del portal:
+   - Menú lateral (según el perfil, ver _Menu.cshtml)
+   - Barra superior con el título y el usuario
+   - Contenido de cada pantalla (@RenderBody)
+   ============================================================ *@
+
+@using System.Security.Claims
+@{
+    var razonSocial = User.FindFirstValue("RazonSocial");
+    var perfil = User.FindFirstValue(ClaimTypes.Role);
+
+    // Fecha de hoy con solo la primera letra en mayúscula
+    var fecha = DateTime.Today.ToString("dddd, d 'de' MMMM 'de' yyyy");
+    fecha = char.ToUpper(fecha[0]) + fecha[1..];
+}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - Portal de Autoatención</title>
+
+    @* --- Tipografía e íconos --- *@
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
+
+    @* --- Estilos --- *@
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body>
+    <div class="portal">
+
+        @* ======================== Menú lateral ======================== *@
+        @if (User.Identity?.IsAuthenticated == true)
+        {
+            <div class="portal-menu-columna">
+                <aside class="offcanvas-lg offcanvas-start portal-menu" tabindex="-1" id="menuLateral">
+                    <div class="portal-menu-interior">
+
+                        @* Logo *@
+                        <div class="portal-logo">
+                            <span class="marca-icono">PA</span>
+                            <span>Portal de Autoatención</span>
+                            <button type="button" class="btn-close ms-auto d-lg-none" data-bs-dismiss="offcanvas" data-bs-target="#menuLateral" aria-label="Cerrar"></button>
+                        </div>
+
+                        @* Opciones según el perfil *@
+                        <partial name="_Menu" />
+
+                        @* Usuario + cerrar sesión *@
+                        <div class="portal-usuario">
+                            <div class="portal-usuario-avatar">@(User.Identity!.Name![0].ToString().ToUpper())</div>
+                            <div class="portal-usuario-datos">
+                                <strong>@(razonSocial ?? User.Identity.Name)</strong>
+                                <small>@perfil</small>
+                            </div>
+                            <form asp-controller="Cuenta" asp-action="Salir" method="post">
+                                <button type="submit" class="btn-salir" title="Cerrar sesión" aria-label="Cerrar sesión">
+                                    <i class="bi bi-box-arrow-right"></i>
+                                </button>
+                            </form>
+                        </div>
+
+                    </div>
+                </aside>
+            </div>
+        }
+
+        @* ======================== Contenido ======================== *@
+        <div class="portal-contenido">
+
+            @* Barra superior *@
+            <header class="portal-barra">
+                <button class="btn-menu d-lg-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#menuLateral" aria-label="Abrir menú">
+                    <i class="bi bi-list"></i>
+                </button>
+                <h1 class="portal-titulo">@ViewData["Title"]</h1>
+                <span class="portal-fecha d-none d-md-inline">@fecha</span>
+            </header>
+
+            @* Pantalla actual *@
+            <main class="portal-pagina">
+                @RenderBody()
+            </main>
+
+        </div>
+    </div>
+
+    @* --- Scripts --- *@
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

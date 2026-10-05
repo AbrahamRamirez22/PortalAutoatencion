@@ -1,0 +1,193 @@
+@* ============================================================
+   Vista: TableroCliente
+   Lo primero que ve el Cliente Depositante al ingresar.
+   Secciones:
+   1. Saludo
+   2. Tarjetas de resumen
+   3. Permanencia aduanera (diferenciador del proyecto)
+   4. Próximas citas
+   5. Últimos movimientos
+   ============================================================ *@
+
+@model PortalAutoatencion.Web.Models.Tablero.TableroClienteViewModel
+@{
+    ViewData["Title"] = "Tablero";
+}
+
+@* ======================== 1. Saludo ======================== *@
+<div class="mb-4">
+    <h2 class="pagina-saludo">Hola, @Model.RazonSocial</h2>
+    <p class="pagina-subtitulo">Este es el resumen de tu mercadería en el almacén.</p>
+</div>
+
+@* ======================== 2. Tarjetas de resumen ======================== *@
+<h3 class="seccion-titulo">Resumen</h3>
+<div class="row g-3 mb-4">
+    <div class="col-12 col-sm-6 col-xl-3">
+        <div class="tarjeta-dato">
+            <span class="tarjeta-dato-etiqueta"><i class="bi bi-box-seam"></i> Productos en almacén</span>
+            <span class="tarjeta-dato-valor">@Model.ProductosEnAlmacen</span>
+            <span class="tarjeta-dato-nota">SKU con saldo</span>
+        </div>
+    </div>
+    <div class="col-12 col-sm-6 col-xl-3">
+        <div class="tarjeta-dato">
+            <span class="tarjeta-dato-etiqueta"><i class="bi bi-stack"></i> Unidades disponibles</span>
+            <span class="tarjeta-dato-valor">@Model.UnidadesDisponibles.ToString("N0")</span>
+            <span class="tarjeta-dato-nota">Listas para despacho</span>
+        </div>
+    </div>
+    <div class="col-12 col-sm-6 col-xl-3">
+        <div class="tarjeta-dato @(Model.LotesPorVencer > 0 ? "tarjeta-dato-alerta" : "")">
+            <span class="tarjeta-dato-etiqueta"><i class="bi bi-hourglass-split"></i> Lotes por vencer</span>
+            <span class="tarjeta-dato-valor">@Model.LotesPorVencer</span>
+            <span class="tarjeta-dato-nota">En los próximos @EstadoAduanero.DiasAlerta días</span>
+        </div>
+    </div>
+    <div class="col-12 col-sm-6 col-xl-3">
+        <div class="tarjeta-dato">
+            <span class="tarjeta-dato-etiqueta"><i class="bi bi-receipt"></i> Saldo pendiente</span>
+            <span class="tarjeta-dato-valor">@Model.SaldoPendiente.ToString("C")</span>
+            <span class="tarjeta-dato-nota">Facturas por pagar</span>
+        </div>
+    </div>
+</div>
+
+<h3 class="seccion-titulo">Plazos y citas</h3>
+<div class="row g-3 mb-4">
+
+    @* ======================== 3. Permanencia aduanera ======================== *@
+    <div class="col-12 col-xl-8">
+        <section class="tarjeta">
+            <div class="tarjeta-cabecera">
+                <div class="tarjeta-cabecera-titulo">
+                    <span class="tarjeta-icono alerta"><i class="bi bi-hourglass-split"></i></span>
+                    <div>
+                        <h3 class="tarjeta-titulo">Permanencia aduanera</h3>
+                        <p class="tarjeta-subtitulo">Lotes ordenados por fecha de vencimiento</p>
+                    </div>
+                </div>
+                <a asp-controller="Existencias" asp-action="Index" class="tarjeta-enlace">Ver existencias <i class="bi bi-arrow-right"></i></a>
+            </div>
+
+            <div class="table-responsive">
+                <table class="table tabla-portal mb-0">
+                    <thead>
+                        <tr>
+                            <th>Lote</th>
+                            <th>Producto</th>
+                            <th class="text-end">Saldo</th>
+                            <th>Vence</th>
+                            <th class="text-end">Días</th>
+                            <th>Estado</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var lote in Model.LotesPlazo)
+                        {
+                            <tr>
+                                <td class="fw-medium">@lote.NumeroLote</td>
+                                <td>
+                                    @lote.Producto
+                                    <small class="d-block text-secondary">DAM @lote.NumeroDAM</small>
+                                </td>
+                                <td class="text-end">@lote.SaldoDisponible.ToString("N0")</td>
+                                <td>@lote.FechaVencimientoAduanero.ToString("dd/MM/yyyy")</td>
+                                <td class="text-end">@lote.DiasRestantes</td>
+                                <td><span class="estado @EstadoAduanero.ClaseCss(lote.Estado)">@lote.Estado</span></td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </div>
+
+    @* ======================== 4. Próximas citas ======================== *@
+    <div class="col-12 col-xl-4">
+        <section class="tarjeta h-100">
+            <div class="tarjeta-cabecera">
+                <div class="tarjeta-cabecera-titulo">
+                    <span class="tarjeta-icono"><i class="bi bi-calendar-check"></i></span>
+                    <div>
+                        <h3 class="tarjeta-titulo">Próximas citas</h3>
+                        <p class="tarjeta-subtitulo">Atención en muelle</p>
+                    </div>
+                </div>
+            </div>
+
+            @if (Model.ProximasCitas.Count == 0)
+            {
+                <p class="text-secondary small px-4 pt-3">No tienes citas programadas.</p>
+            }
+
+            <ul class="lista-citas">
+                @foreach (var cita in Model.ProximasCitas)
+                {
+                    <li>
+                        <div class="cita-fecha">
+                            <span>@cita.Fecha.ToString("dd")</span>
+                            <small>@cita.Fecha.ToString("MMM")</small>
+                        </div>
+                        <div class="flex-grow-1">
+                            <strong>@cita.TipoOperacion · @cita.HoraInicio.ToString("hh\\:mm")</strong>
+                            <small class="d-block text-secondary">@cita.CodigoCita · Placa @cita.PlacaVehiculo</small>
+                        </div>
+                        <span class="estado @(cita.EstadoCita == "Aprobada" ? "estado-en-plazo" : "estado-cerrado")">@cita.EstadoCita</span>
+                    </li>
+                }
+            </ul>
+
+            <div class="p-3 pt-0 mt-auto">
+                <a href="#" class="btn btn-portal w-100"><i class="bi bi-plus-lg"></i> Solicitar cita</a>
+            </div>
+        </section>
+    </div>
+</div>
+
+@* ======================== 5. Últimos movimientos ======================== *@
+<h3 class="seccion-titulo">Actividad reciente</h3>
+<section class="tarjeta">
+    <div class="tarjeta-cabecera">
+        <div class="tarjeta-cabecera-titulo">
+            <span class="tarjeta-icono"><i class="bi bi-arrow-left-right"></i></span>
+            <div>
+                <h3 class="tarjeta-titulo">Últimos movimientos</h3>
+                <p class="tarjeta-subtitulo">Ingresos y despachos recientes</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="table-responsive">
+        <table class="table tabla-portal mb-0">
+            <thead>
+                <tr>
+                    <th>Fecha</th>
+                    <th>Tipo</th>
+                    <th>Producto</th>
+                    <th>Lote</th>
+                    <th class="text-end">Cantidad</th>
+                    <th>Guía de remisión</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var mov in Model.UltimosMovimientos)
+                {
+                    <tr>
+                        <td>@mov.FechaHora.ToString("dd/MM/yyyy HH:mm")</td>
+                        <td>
+                            <span class="movimiento @(mov.TipoMovimiento == "Ingreso" ? "movimiento-ingreso" : "movimiento-despacho")">
+                                <i class="bi @(mov.TipoMovimiento == "Ingreso" ? "bi-arrow-down-left" : "bi-arrow-up-right")"></i>
+                                @mov.TipoMovimiento
+                            </span>
+                        </td>
+                        <td>@mov.Producto</td>
+                        <td>@mov.NumeroLote</td>
+                        <td class="text-end">@mov.Cantidad.ToString("N0")</td>
+                        <td>@mov.GuiaRemision</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</section>

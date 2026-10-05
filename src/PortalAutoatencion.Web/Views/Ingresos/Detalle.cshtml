@@ -1,0 +1,86 @@
+@* ============================================================
+   Vista: Detalle de ingreso
+   Datos de una orden de ingreso y los productos que trajo.
+   Secciones:
+   1. Volver + encabezado
+   2. Datos de la orden
+   3. Productos (detalle)
+   ============================================================ *@
+
+@model PortalAutoatencion.Web.Models.Ingresos.OrdenIngresoDetalleViewModel
+@{
+    ViewData["Title"] = "Ingresos";
+    var o = Model.Orden;
+}
+
+@* ======================== 1. Volver + encabezado ======================== *@
+<a asp-action="Index" class="enlace-volver"><i class="bi bi-arrow-left"></i> Volver a ingresos</a>
+
+<div class="d-flex flex-wrap align-items-center gap-2 mb-4">
+    <h2 class="pagina-saludo mb-0">Orden @o.NumeroOrden</h2>
+    <span class="estado @(o.EsAduanero ? "tipo-aduanero" : "estado-cerrado")">
+        @(o.EsAduanero ? "Depósito aduanero" : "Nacionalizado")
+    </span>
+</div>
+
+@* ======================== 2. Datos de la orden ======================== *@
+<section class="tarjeta mb-4">
+    <div class="datos-grilla">
+        <div>
+            <span class="dato-etiqueta">Fecha de ingreso</span>
+            <span class="dato-valor">@o.FechaIngreso.ToString("dd/MM/yyyy HH:mm")</span>
+        </div>
+        <div>
+            <span class="dato-etiqueta">Mercadería</span>
+            <span class="dato-valor">@o.DescripcionMercaderia</span>
+        </div>
+        <div>
+            <span class="dato-etiqueta">Productos</span>
+            <span class="dato-valor">@o.CantidadProductos</span>
+        </div>
+        <div>
+            <span class="dato-etiqueta">Total de bultos</span>
+            <span class="dato-valor">@o.TotalBultos.ToString("N0")</span>
+        </div>
+    </div>
+</section>
+
+@* ======================== 3. Productos ======================== *@
+<section class="tarjeta">
+    <div class="tarjeta-cabecera">
+        <div class="tarjeta-cabecera-titulo">
+            <span class="tarjeta-icono"><i class="bi bi-list-ul"></i></span>
+            <div>
+                <h3 class="tarjeta-titulo">Productos de la orden</h3>
+                <p class="tarjeta-subtitulo">Detalle de lo que ingresó al almacén</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="table-responsive">
+        <table class="table tabla-portal mb-0">
+            <thead>
+                <tr>
+                    <th>Producto</th>
+                    <th>Lote</th>
+                    <th>Vencimiento del producto</th>
+                    <th class="text-end">Bultos</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var linea in Model.Lineas)
+                {
+                    <tr>
+                        <td>
+                            <span class="fw-medium">@linea.Producto</span>
+                            <small class="d-block text-secondary">@linea.CodigoProducto</small>
+                        </td>
+                        <td>@(linea.Lote ?? "—")</td>
+                        <td>@(linea.FechaVencimiento?.ToString("dd/MM/yyyy") ?? "—")</td>
+                        <td class="text-end">@linea.CantidadBultos.ToString("N0")</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</section>

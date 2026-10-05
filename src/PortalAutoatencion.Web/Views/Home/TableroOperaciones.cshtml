@@ -1,0 +1,122 @@
+@* ============================================================
+   Vista: TableroOperaciones
+   Tablero de los usuarios internos (Operaciones y Almacén).
+   Secciones:
+   1. Saludo
+   2. Indicadores de los objetivos (OE1 a OE4)
+   3. Contadores
+   4. Citas por aprobar
+   ============================================================ *@
+
+@model PortalAutoatencion.Web.Models.Tablero.TableroOperacionesViewModel
+@{
+    ViewData["Title"] = "Tablero";
+}
+
+@* ======================== 1. Saludo ======================== *@
+<div class="mb-4">
+    <h2 class="pagina-saludo">Hola, @User.Identity?.Name</h2>
+    <p class="pagina-subtitulo">Indicadores del portal y pendientes del día.</p>
+</div>
+
+@* ======================== 2. Indicadores ======================== *@
+<h3 class="seccion-titulo">Indicadores de los objetivos</h3>
+<div class="row g-3 mb-4">
+    @foreach (var ind in Model.Indicadores)
+    {
+        var avance = Math.Min(100, ind.Meta == 0 ? 0 : ind.Valor / ind.Meta * 100);
+
+        <div class="col-12 col-sm-6 col-xl-3">
+            <div class="tarjeta-dato">
+                <span class="tarjeta-dato-etiqueta">@ind.Codigo · @ind.Nombre</span>
+                <span class="tarjeta-dato-valor">@ind.Valor.ToString("0")%</span>
+
+                <div class="barra-avance">
+                    <div class="barra-avance-relleno @(ind.CumpleMeta ? "cumple" : "")" style="width: @avance.ToString("0", System.Globalization.CultureInfo.InvariantCulture)%"></div>
+                </div>
+
+                <span class="tarjeta-dato-nota">
+                    Meta @ind.Meta.ToString("0")%
+                    @if (ind.CumpleMeta)
+                    {
+                        <span class="text-success">· Cumplida</span>
+                    }
+                </span>
+            </div>
+        </div>
+    }
+</div>
+
+@* ======================== 3. Contadores ======================== *@
+<h3 class="seccion-titulo">Pendientes</h3>
+<div class="row g-3 mb-4">
+    <div class="col-12 col-md-4">
+        <div class="tarjeta-dato tarjeta-dato-fila">
+            <i class="bi bi-buildings tarjeta-dato-icono"></i>
+            <div>
+                <span class="tarjeta-dato-valor">@Model.ClientesActivos</span>
+                <span class="tarjeta-dato-nota">Clientes activos</span>
+            </div>
+        </div>
+    </div>
+    <div class="col-12 col-md-4">
+        <div class="tarjeta-dato tarjeta-dato-fila">
+            <i class="bi bi-calendar-check tarjeta-dato-icono"></i>
+            <div>
+                <span class="tarjeta-dato-valor">@Model.CitasPorAprobar</span>
+                <span class="tarjeta-dato-nota">Citas por aprobar</span>
+            </div>
+        </div>
+    </div>
+    <div class="col-12 col-md-4">
+        <div class="tarjeta-dato tarjeta-dato-fila @(Model.LotesPorVencer > 0 ? "tarjeta-dato-alerta" : "")">
+            <i class="bi bi-hourglass-split tarjeta-dato-icono"></i>
+            <div>
+                <span class="tarjeta-dato-valor">@Model.LotesPorVencer</span>
+                <span class="tarjeta-dato-nota">Lotes por vencer (todos los clientes)</span>
+            </div>
+        </div>
+    </div>
+</div>
+
+@* ======================== 4. Citas por aprobar ======================== *@
+<section class="tarjeta">
+    <div class="tarjeta-cabecera">
+        <div class="tarjeta-cabecera-titulo">
+            <span class="tarjeta-icono"><i class="bi bi-calendar-check"></i></span>
+            <div>
+                <h3 class="tarjeta-titulo">Citas por aprobar</h3>
+                <p class="tarjeta-subtitulo">Solicitudes de los clientes pendientes de respuesta</p>
+            </div>
+        </div>
+        <a href="#" class="tarjeta-enlace">Ver todas <i class="bi bi-arrow-right"></i></a>
+    </div>
+
+    <div class="table-responsive">
+        <table class="table tabla-portal mb-0">
+            <thead>
+                <tr>
+                    <th>Código</th>
+                    <th>Cliente</th>
+                    <th>Fecha y hora</th>
+                    <th>Operación</th>
+                    <th>Placa</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var cita in Model.CitasPendientes)
+                {
+                    <tr>
+                        <td class="fw-medium">@cita.CodigoCita</td>
+                        <td>@cita.RazonSocial</td>
+                        <td>@cita.Fecha.ToString("dd/MM/yyyy") · @cita.HoraInicio.ToString("hh\\:mm")</td>
+                        <td>@cita.TipoOperacion</td>
+                        <td>@cita.PlacaVehiculo</td>
+                        <td class="text-end"><a href="#" class="btn btn-sm btn-outline-portal">Revisar</a></td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</section>

@@ -1,0 +1,735 @@
+/* ============================================================
+   site.css
+   Estilos generales del portal (todas las pantallas menos el login).
+   Índice:
+   1. Colores
+   2. Base
+   3. Estructura (menú lateral + contenido)
+   4. Menú lateral
+   5. Barra superior
+   6. Tarjetas
+   7. Tablas
+   8. Estados (colores consistentes en todo el portal)
+   9. Botones y elementos varios
+   ============================================================ */
+
+/* ---------- 1. Colores ---------- */
+:root {
+    --azul-oscuro: #0b2545;
+    --azul: #13315c;
+    --azul-acento: #1d4e89;
+    --azul-suave: #eef3fa;
+    --fondo: #f1f3f6;
+    --borde: #e5e7eb;
+    --texto: #111827;
+    --texto-suave: #6b7280;
+    --menu-ancho: 252px;
+}
+
+/* ---------- 2. Base ---------- */
+body {
+    font-family: "Inter", system-ui, sans-serif;
+    font-size: 0.925rem;
+    color: var(--texto);
+    background: var(--fondo);
+}
+
+/* ---------- 3. Estructura ---------- */
+.portal {
+    display: flex;
+    min-height: 100vh;
+}
+
+.portal-contenido {
+    flex: 1;
+    min-width: 0;
+}
+
+.portal-pagina {
+    padding: 24px;
+}
+
+@media (min-width: 992px) {
+    .portal-menu-columna {
+        width: var(--menu-ancho);
+        flex-shrink: 0;
+        position: sticky;
+        top: 0;
+        height: 100vh;
+        background: #ffffff;
+        border-right: 1px solid var(--borde);
+    }
+
+    .portal-pagina {
+        padding: 32px;
+    }
+}
+
+/* ---------- 4. Menú lateral ---------- */
+.portal-menu-interior {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    width: 100%;
+}
+
+@media (min-width: 992px) {
+    .portal-menu,
+    .portal-menu-interior {
+        height: 100vh !important;
+    }
+}
+
+.portal-logo {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 20px;
+    font-weight: 600;
+    color: var(--azul-oscuro);
+}
+
+.marca-icono {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+    background: var(--azul-oscuro);
+    color: #ffffff;
+    font-size: 0.75rem;
+    font-weight: 600;
+}
+
+.portal-nav {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 8px 12px;
+    overflow-y: auto;
+}
+
+.portal-nav-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 12px;
+    border-radius: 8px;
+    color: #374151;
+    text-decoration: none;
+    font-weight: 500;
+}
+
+.portal-nav-item i {
+    font-size: 1rem;
+    color: var(--texto-suave);
+}
+
+.portal-nav-item:hover {
+    background: var(--fondo);
+    color: var(--texto);
+}
+
+.portal-nav-item.activo {
+    background: var(--azul-suave);
+    color: var(--azul-acento);
+}
+
+.portal-nav-item.activo i {
+    color: var(--azul-acento);
+}
+
+.portal-nav-grupo {
+    margin: 16px 12px 6px;
+    color: #9ca3af;
+    font-size: 0.7rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+}
+
+.portal-nav-grupo:first-child {
+    margin-top: 4px;
+}
+
+.portal-nav-item.pendiente {
+    color: #9ca3af;
+    cursor: default;
+}
+
+.portal-nav-item.pendiente i {
+    color: #c4c9d1;
+}
+
+.etiqueta-pronto {
+    margin-left: auto;
+    padding: 1px 6px;
+    border-radius: 4px;
+    background: var(--fondo);
+    color: #9ca3af;
+    font-size: 0.65rem;
+    font-weight: 500;
+}
+
+.portal-nav-item.pendiente:hover {
+    background: none;
+}
+
+/* Usuario al pie del menú */
+.portal-usuario {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 16px 20px;
+    border-top: 1px solid var(--borde);
+}
+
+.portal-usuario-avatar {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 34px;
+    flex-shrink: 0;
+    border-radius: 50%;
+    background: var(--azul-suave);
+    color: var(--azul-acento);
+    font-weight: 600;
+}
+
+.portal-usuario-datos {
+    flex: 1;
+    min-width: 0;
+    line-height: 1.25;
+}
+
+.portal-usuario-datos strong,
+.portal-usuario-datos small {
+    display: block;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.portal-usuario-datos small {
+    color: var(--texto-suave);
+}
+
+.btn-salir {
+    border: 0;
+    background: none;
+    color: var(--texto-suave);
+    font-size: 1.1rem;
+}
+
+.btn-salir:hover {
+    color: #b42318;
+}
+
+/* ---------- 5. Barra superior ---------- */
+.portal-barra {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    height: 64px;
+    padding: 0 24px;
+    background: #ffffff;
+    border-bottom: 1px solid var(--borde);
+}
+
+@media (min-width: 992px) {
+    .portal-barra {
+        padding: 0 32px;
+    }
+}
+
+.portal-titulo {
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 600;
+}
+
+.portal-fecha {
+    margin-left: auto;
+    color: var(--texto-suave);
+}
+
+.btn-menu {
+    border: 0;
+    background: none;
+    font-size: 1.4rem;
+    line-height: 1;
+    color: var(--texto);
+}
+
+.pagina-saludo {
+    font-size: 1.4rem;
+    font-weight: 600;
+    margin-bottom: 4px;
+}
+
+.pagina-subtitulo {
+    color: var(--texto-suave);
+    margin: 0;
+}
+
+/* ---------- 6. Tarjetas ---------- */
+.tarjeta {
+    display: flex;
+    flex-direction: column;
+    background: #ffffff;
+    border: 1px solid var(--borde);
+    border-radius: 12px;
+    box-shadow: 0 1px 2px rgba(16, 24, 40, 0.05);
+    overflow: hidden;
+}
+
+.tarjeta-cabecera {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 16px 20px;
+    border-bottom: 1px solid var(--borde);
+}
+
+.tarjeta-cabecera-titulo {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.tarjeta-icono {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    flex-shrink: 0;
+    border-radius: 9px;
+    background: var(--azul-suave);
+    color: var(--azul-acento);
+    font-size: 1.05rem;
+}
+
+.tarjeta-icono.alerta {
+    background: #fffaeb;
+    color: #b54708;
+}
+
+.tarjeta-titulo {
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 600;
+}
+
+.tarjeta-subtitulo {
+    margin: 2px 0 0;
+    color: var(--texto-suave);
+    font-size: 0.8rem;
+}
+
+.tarjeta-enlace {
+    white-space: nowrap;
+    color: var(--azul-acento);
+    font-size: 0.85rem;
+    font-weight: 500;
+    text-decoration: none;
+}
+
+/* Tarjeta con un dato grande */
+.tarjeta-dato {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    height: 100%;
+    padding: 18px 20px;
+    background: #ffffff;
+    border: 1px solid var(--borde);
+    border-radius: 12px;
+    box-shadow: 0 1px 2px rgba(16, 24, 40, 0.05);
+}
+
+.tarjeta-dato-etiqueta {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 6px;
+    color: var(--texto-suave);
+    font-size: 0.825rem;
+    font-weight: 500;
+}
+
+/* Ícono de la tarjeta en un cuadro de color */
+.tarjeta-dato-etiqueta i {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+    background: var(--azul-suave);
+    color: var(--azul-acento);
+    font-size: 0.95rem;
+}
+
+.tarjeta-dato-alerta .tarjeta-dato-etiqueta i {
+    background: #fef0c7;
+    color: #b54708;
+}
+
+.tarjeta-dato-valor {
+    font-size: 1.6rem;
+    font-weight: 600;
+    line-height: 1.2;
+}
+
+.tarjeta-dato-nota {
+    color: var(--texto-suave);
+    font-size: 0.8rem;
+}
+
+.tarjeta-dato-alerta {
+    border-color: #fedf89;
+    background: #fffcf5;
+}
+
+.tarjeta-dato-alerta .tarjeta-dato-valor {
+    color: #b54708;
+}
+
+.tarjeta-dato-peligro {
+    border-color: #fecdca;
+    background: #fffbfa;
+}
+
+.tarjeta-dato-peligro .tarjeta-dato-valor,
+.tarjeta-dato-peligro .tarjeta-dato-icono {
+    color: #b42318;
+}
+
+.tarjeta-dato-peligro .tarjeta-dato-icono {
+    background: #fee4e2;
+}
+
+.tarjeta-dato-alerta .tarjeta-dato-icono {
+    background: #fef0c7;
+    color: #b54708;
+}
+
+/* Tarjeta que funciona como enlace (filtra la tabla) */
+.tarjeta-enlazada {
+    color: inherit;
+    text-decoration: none;
+    transition: border-color 0.15s;
+}
+
+.tarjeta-enlazada:hover {
+    border-color: var(--azul-acento);
+    color: inherit;
+}
+
+/* Título de cada bloque de la página */
+.seccion-titulo {
+    margin: 0 0 12px;
+    color: var(--texto-suave);
+    font-size: 0.75rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+}
+
+.tarjeta-dato-fila {
+    flex-direction: row;
+    align-items: center;
+    gap: 16px;
+}
+
+.tarjeta-dato-fila .tarjeta-dato-valor,
+.tarjeta-dato-fila .tarjeta-dato-nota {
+    display: block;
+}
+
+.tarjeta-dato-icono {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 42px;
+    height: 42px;
+    border-radius: 10px;
+    background: var(--azul-suave);
+    color: var(--azul-acento);
+    font-size: 1.2rem;
+}
+
+/* Barra de avance de indicadores */
+.barra-avance {
+    height: 6px;
+    margin: 6px 0 2px;
+    border-radius: 3px;
+    background: #eef0f3;
+    overflow: hidden;
+}
+
+.barra-avance-relleno {
+    height: 100%;
+    border-radius: 3px;
+    background: var(--azul-acento);
+}
+
+.barra-avance-relleno.cumple {
+    background: #12b76a;
+}
+
+/* Lista de citas */
+.lista-citas {
+    list-style: none;
+    margin: 0 0 16px;
+    padding: 4px 20px 0;
+}
+
+.lista-citas li {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--borde);
+}
+
+.lista-citas li:last-child {
+    border-bottom: 0;
+}
+
+.cita-fecha {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    width: 46px;
+    height: 46px;
+    flex-shrink: 0;
+    border-radius: 10px;
+    background: var(--azul-suave);
+    color: var(--azul-acento);
+    line-height: 1.1;
+}
+
+.cita-fecha span {
+    font-size: 1.05rem;
+    font-weight: 600;
+}
+
+.cita-fecha small {
+    font-size: 0.7rem;
+    text-transform: uppercase;
+}
+
+/* ---------- 7. Tablas ---------- */
+.tabla-portal {
+    font-size: 0.85rem;
+}
+
+.tabla-portal th {
+    padding: 10px 20px;
+    background: var(--fondo);
+    color: var(--texto-suave);
+    font-size: 0.75rem;
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    white-space: nowrap;
+    border-bottom: 1px solid var(--borde);
+}
+
+.tabla-portal td {
+    padding: 12px 20px;
+    vertical-align: middle;
+    border-color: var(--borde);
+}
+
+.tabla-portal tbody tr:last-child td {
+    border-bottom: 0;
+}
+
+.tabla-portal tbody tr:hover td {
+    background: #f9fafb;
+}
+
+.tabla-pie {
+    padding: 12px 20px;
+    border-top: 1px solid var(--borde);
+    color: var(--texto-suave);
+    font-size: 0.8rem;
+}
+
+/* Barra de filtros */
+.filtros {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    padding: 16px 20px;
+    border-bottom: 1px solid var(--borde);
+}
+
+.filtros .form-control,
+.filtros .form-select {
+    height: 40px;
+    border-color: var(--borde);
+    border-radius: 8px;
+    font-size: 0.875rem;
+}
+
+.filtros .form-select {
+    width: auto;
+}
+
+.filtros .btn {
+    height: 40px;
+}
+
+.filtro-buscar {
+    position: relative;
+    flex: 1;
+    min-width: 220px;
+}
+
+.filtro-buscar i {
+    position: absolute;
+    top: 50%;
+    left: 12px;
+    transform: translateY(-50%);
+    color: var(--texto-suave);
+}
+
+.filtro-buscar .form-control {
+    padding-left: 36px;
+}
+
+/* Mensaje cuando no hay resultados */
+.sin-resultados {
+    padding: 48px 20px;
+    text-align: center;
+    color: var(--texto-suave);
+}
+
+.sin-resultados i {
+    font-size: 2rem;
+}
+
+.sin-resultados p {
+    margin: 8px 0 0;
+}
+
+/* Filtro de fecha con su etiqueta */
+.filtro-fecha {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.filtro-fecha label {
+    color: var(--texto-suave);
+    font-size: 0.8rem;
+    white-space: nowrap;
+}
+
+/* Enlaces */
+.enlace-tabla {
+    color: var(--azul-acento);
+    text-decoration: none;
+}
+
+.enlace-tabla:hover {
+    text-decoration: underline;
+}
+
+.enlace-volver {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 12px;
+    color: var(--texto-suave);
+    font-size: 0.85rem;
+    text-decoration: none;
+}
+
+.enlace-volver:hover {
+    color: var(--azul-acento);
+}
+
+/* Grilla de datos (etiqueta + valor) */
+.datos-grilla {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 20px;
+    padding: 20px;
+}
+
+.dato-etiqueta {
+    display: block;
+    margin-bottom: 4px;
+    color: var(--texto-suave);
+    font-size: 0.8rem;
+}
+
+.dato-valor {
+    font-weight: 500;
+}
+
+/* ---------- 8. Estados ---------- */
+/* Misma forma y colores en todo el portal */
+.estado {
+    display: inline-block;
+    padding: 3px 10px;
+    border-radius: 999px;
+    font-size: 0.75rem;
+    font-weight: 500;
+    white-space: nowrap;
+}
+
+.estado-en-plazo  { background: #ecfdf3; color: #067647; }
+.estado-por-vencer { background: #fffaeb; color: #b54708; }
+.estado-vencido   { background: #fef3f2; color: #b42318; }
+.estado-abandono  { background: #1f2937; color: #ffffff; }
+.estado-cerrado   { background: #f2f4f7; color: #475467; }
+
+/* Tipo de ingreso */
+.tipo-aduanero    { background: var(--azul-suave); color: var(--azul-acento); }
+
+/* Tipo de movimiento */
+.movimiento {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-weight: 500;
+}
+
+.movimiento-ingreso  { color: #067647; }
+.movimiento-despacho { color: var(--azul-acento); }
+
+/* ---------- 9. Botones ---------- */
+.btn-portal {
+    background: var(--azul-oscuro);
+    color: #ffffff;
+    border-radius: 8px;
+    font-weight: 500;
+}
+
+.btn-portal:hover {
+    background: var(--azul);
+    color: #ffffff;
+}
+
+.btn-outline-portal {
+    border: 1px solid var(--borde);
+    border-radius: 8px;
+    color: var(--texto);
+    font-weight: 500;
+}
+
+.btn-outline-portal:hover {
+    border-color: var(--azul-acento);
+    color: var(--azul-acento);
+}

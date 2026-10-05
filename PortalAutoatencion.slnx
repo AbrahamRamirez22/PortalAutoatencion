@@ -1,0 +1,5 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/PortalAutoatencion.Web/PortalAutoatencion.Web.csproj" />
+  </Folder>
+</Solution>

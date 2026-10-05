@@ -1,0 +1,139 @@
+@* ============================================================
+   Vista: Existencias
+   Saldos de mercadería del cliente y su plazo aduanero.
+   Secciones:
+   1. Resumen (atajos que filtran la tabla)
+   2. Filtros
+   3. Tabla de existencias
+   ============================================================ *@
+
+@model PortalAutoatencion.Web.Models.Existencias.ExistenciasViewModel
+@{
+    ViewData["Title"] = "Existencias";
+    var hayFiltros = !string.IsNullOrEmpty(Model.Filtro.Buscar)
+                  || !string.IsNullOrEmpty(Model.Filtro.Estado)
+                  || !string.IsNullOrEmpty(Model.Filtro.Tipo);
+}
+
+<div class="mb-4">
+    <h2 class="pagina-saludo">Existencias</h2>
+    <p class="pagina-subtitulo">Saldos de tu mercadería en el almacén y plazo de permanencia aduanera.</p>
+</div>
+
+@* ======================== 1. Resumen ======================== *@
+<div class="row g-3 mb-4">
+    <div class="col-12 col-md-4">
+        <a class="tarjeta-dato tarjeta-dato-fila tarjeta-enlazada" asp-action="Index">
+            <i class="bi bi-box-seam tarjeta-dato-icono"></i>
+            <div>
+                <span class="tarjeta-dato-valor">@Model.TotalLotes</span>
+                <span class="tarjeta-dato-nota">Productos en almacén</span>
+            </div>
+        </a>
+    </div>
+    <div class="col-12 col-md-4">
+        <a class="tarjeta-dato tarjeta-dato-fila tarjeta-enlazada @(Model.LotesPorVencer > 0 ? "tarjeta-dato-alerta" : "")"
+           asp-action="Index" asp-route-estado="@EstadoAduanero.PorVencer">
+            <i class="bi bi-hourglass-split tarjeta-dato-icono"></i>
+            <div>
+                <span class="tarjeta-dato-valor">@Model.LotesPorVencer</span>
+                <span class="tarjeta-dato-nota">Por vencer (próximos @EstadoAduanero.DiasAlerta días)</span>
+            </div>
+        </a>
+    </div>
+    <div class="col-12 col-md-4">
+        <a class="tarjeta-dato tarjeta-dato-fila tarjeta-enlazada @(Model.LotesVencidos > 0 ? "tarjeta-dato-peligro" : "")"
+           asp-action="Index" asp-route-estado="@EstadoAduanero.Vencido">
+            <i class="bi bi-exclamation-octagon tarjeta-dato-icono"></i>
+            <div>
+                <span class="tarjeta-dato-valor">@Model.LotesVencidos</span>
+                <span class="tarjeta-dato-nota">Plazo vencido</span>
+            </div>
+        </a>
+    </div>
+</div>
+
+<section class="tarjeta">
+
+    @* ======================== 2. Filtros ======================== *@
+    <form method="get" asp-action="Index" class="filtros">
+        <div class="filtro-buscar">
+            <i class="bi bi-search"></i>
+            <input type="search" name="buscar" value="@Model.Filtro.Buscar" class="form-control" placeholder="Buscar producto, código o lote" />
+        </div>
+
+        <select name="estado" class="form-select" data-autoenvio>
+            <option value="">Todos los estados</option>
+            <option value="@EstadoAduanero.EnPlazo" selected="@(Model.Filtro.Estado == EstadoAduanero.EnPlazo)">En plazo</option>
+            <option value="@EstadoAduanero.PorVencer" selected="@(Model.Filtro.Estado == EstadoAduanero.PorVencer)">Por vencer</option>
+            <option value="@EstadoAduanero.Vencido" selected="@(Model.Filtro.Estado == EstadoAduanero.Vencido)">Vencido</option>
+        </select>
+
+        <select name="tipo" class="form-select" data-autoenvio>
+            <option value="">Aduanero y nacionalizado</option>
+            <option value="Aduanero" selected="@(Model.Filtro.Tipo == "Aduanero")">Solo depósito aduanero</option>
+            <option value="Nacionalizado" selected="@(Model.Filtro.Tipo == "Nacionalizado")">Solo nacionalizado</option>
+        </select>
+
+        <button type="submit" class="btn btn-portal">Buscar</button>
+
+        @if (hayFiltros)
+        {
+            <a asp-action="Index" class="btn btn-outline-portal">Limpiar</a>
+        }
+    </form>
+
+    @* ======================== 3. Tabla ======================== *@
+    @if (Model.Items.Count == 0)
+    {
+        <div class="sin-resultados">
+            <i class="bi bi-inbox"></i>
+            <p>No se encontraron existencias con esos filtros.</p>
+        </div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table tabla-portal mb-0">
+                <thead>
+                    <tr>
+                        <th>Producto</th>
+                        <th>Lote</th>
+                        <th>Orden de ingreso</th>
+                        <th class="text-end">Saldo</th>
+                        <th>Vence (aduana)</th>
+                        <th class="text-end">Días</th>
+                        <th>Estado</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var item in Model.Items)
+                    {
+                        <tr>
+                            <td>
+                                <span class="fw-medium">@item.Producto</span>
+                                <small class="d-block text-secondary">@item.CodigoProducto</small>
+                            </td>
+                            <td>@(item.NumeroLote ?? "—")</td>
+                            <td>
+                                @item.NumeroOrdenIngreso
+                                <small class="d-block text-secondary">Ingresó el @item.FechaIngreso.ToString("dd/MM/yyyy")</small>
+                            </td>
+                            <td class="text-end">
+                                @item.Saldo.ToString("N0")
+                                <small class="d-block text-secondary">@item.UnidadMedida</small>
+                            </td>
+                            <td>@(item.FechaVencimientoAduanero?.ToString("dd/MM/yyyy") ?? "—")</td>
+                            <td class="text-end">@(item.DiasRestantes?.ToString() ?? "—")</td>
+                            <td><span class="estado @EstadoAduanero.ClaseCss(item.Estado)">@item.Estado</span></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+
+        <div class="tabla-pie">
+            Mostrando @Model.Items.Count de @Model.TotalLotes productos
+        </div>
+    }
+</section>
