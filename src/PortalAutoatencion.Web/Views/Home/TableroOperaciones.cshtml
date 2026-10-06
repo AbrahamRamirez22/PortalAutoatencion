@@ -108,8 +108,8 @@
                 @foreach (var cita in Model.CitasPendientes)
                 {
                     <tr>
-                        <td class="fw-medium">@cita.CodigoCita</td>
-                        <td>@cita.RazonSocial</td>
+                        <td class="fw-medium">@cita.Codigo</td>
+                        <td>@cita.NombreCliente</td>
                         <td>@cita.Fecha.ToString("dd/MM/yyyy") · @cita.HoraInicio.ToString("hh\\:mm")</td>
                         <td>@cita.TipoOperacion</td>
                         <td>@cita.PlacaVehiculo</td>

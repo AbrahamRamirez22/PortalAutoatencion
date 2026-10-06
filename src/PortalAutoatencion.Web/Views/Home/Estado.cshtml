@@ -1,0 +1,32 @@
+@* ============================================================
+   Vista: Estado
+   Página para códigos de error HTTP (por ejemplo 404 cuando
+   la página no existe o el registro no pertenece al cliente).
+   ============================================================ *@
+
+@model int
+@{
+    ViewData["Title"] = Model switch { 404 => "No encontrado", 403 => "Sin permiso", _ => "Aviso" };
+}
+
+<div class="pagina-estado">
+    @if (Model == 404)
+    {
+        <i class="bi bi-search"></i>
+        <h2>No encontramos lo que buscas</h2>
+        <p>La página no existe o no tienes acceso a ese registro.</p>
+    }
+    else if (Model == 403)
+    {
+        <i class="bi bi-shield-lock"></i>
+        <h2>No tienes permiso para ver esta página</h2>
+        <p>Esta sección no está disponible para tu perfil.</p>
+    }
+    else
+    {
+        <i class="bi bi-exclamation-circle"></i>
+        <h2>No se pudo completar la solicitud</h2>
+        <p>Código @Model.</p>
+    }
+    <a asp-controller="Home" asp-action="Index" class="btn btn-portal mt-3">Volver al inicio</a>
+</div>

@@ -42,7 +42,7 @@ public class ExistenciasController : Controller
             resultado = resultado.Where(e =>
                 e.Producto.Contains(texto, StringComparison.OrdinalIgnoreCase) ||
                 e.CodigoProducto.Contains(texto, StringComparison.OrdinalIgnoreCase) ||
-                (e.NumeroLote ?? "").Contains(texto, StringComparison.OrdinalIgnoreCase));
+                (e.Lote ?? "").Contains(texto, StringComparison.OrdinalIgnoreCase));
         }
 
         if (!string.IsNullOrEmpty(filtro.Estado))

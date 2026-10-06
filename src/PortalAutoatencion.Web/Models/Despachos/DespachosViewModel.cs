@@ -84,10 +84,11 @@ public class VehiculoItem
 // Producto autorizado a retirar (DetAutorizacionRetiros)
 public class DetalleRetiroItem
 {
-    public string CodigoProducto { get; set; } = "";
-    public string Producto { get; set; } = "";
+    public string CodigoProducto { get; set; } = "";      // Productos.Codigo
+    public string Producto { get; set; } = "";            // Productos.DescripcionProducto1
     public string? Lote { get; set; }
-    public string NumeroOrdenIngreso { get; set; } = "";  // de qué ingreso sale
+    public int IdOrdenIngreso { get; set; }                // de qué ingreso sale (vía IdDetOrdenIngreso)
+    public string NumeroOrdenIngreso { get; set; } = "";  // Ej.: OI-2026-0402 (para mostrar)
     public string SerieGuia { get; set; } = "";
     public string NumeroGuia { get; set; } = "";
     public decimal CantidadBultos { get; set; }            // autorizados

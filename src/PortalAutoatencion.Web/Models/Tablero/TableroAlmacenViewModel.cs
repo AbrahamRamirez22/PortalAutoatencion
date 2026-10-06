@@ -12,6 +12,6 @@ public class TableroAlmacenViewModel
 
     // --- Contadores (calculados desde la lista) ---
     public int TotalHoy => CitasHoy.Count;
-    public int PorAtender => CitasHoy.Count(c => c.EstadoCita == "Aprobada");
-    public int Atendidas => CitasHoy.Count(c => c.EstadoCita == "Atendida");
+    public int PorAtender => CitasHoy.Count(c => c.Estado == "Aprobada");
+    public int Atendidas => CitasHoy.Count(c => c.Estado == "Atendida");
 }

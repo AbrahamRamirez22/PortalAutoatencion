@@ -45,6 +45,25 @@ public class HomeController : Controller
     }
 
     // ------------------------------------------------------------
+    // GET /Home/Estado?codigo=404  (no encontrado, sin permiso, etc.)
+    // ------------------------------------------------------------
+    [AllowAnonymous]
+    public IActionResult Estado(int codigo)
+    {
+        return View(codigo);
+    }
+
+    // ------------------------------------------------------------
+    // GET /Home/SinPermiso  (el perfil no puede ver esa página)
+    // ------------------------------------------------------------
+    [AllowAnonymous]
+    public IActionResult SinPermiso()
+    {
+        Response.StatusCode = 403;
+        return View("Estado", 403);
+    }
+
+    // ------------------------------------------------------------
     // GET /Home/Error  (página de error, visible sin sesión)
     // ------------------------------------------------------------
     [AllowAnonymous]

@@ -16,7 +16,7 @@
 
 @* ======================== 1. Saludo ======================== *@
 <div class="mb-4">
-    <h2 class="pagina-saludo">Hola, @Model.RazonSocial</h2>
+    <h2 class="pagina-saludo">Hola, @Model.NombreCliente</h2>
     <p class="pagina-subtitulo">Este es el resumen de tu mercadería en el almacén.</p>
 </div>
 
@@ -27,22 +27,23 @@
         <div class="tarjeta-dato">
             <span class="tarjeta-dato-etiqueta"><i class="bi bi-box-seam"></i> Productos en almacén</span>
             <span class="tarjeta-dato-valor">@Model.ProductosEnAlmacen</span>
-            <span class="tarjeta-dato-nota">SKU con saldo</span>
+            <span class="tarjeta-dato-nota">Con saldo en el almacén</span>
         </div>
     </div>
     <div class="col-12 col-sm-6 col-xl-3">
         <div class="tarjeta-dato">
-            <span class="tarjeta-dato-etiqueta"><i class="bi bi-stack"></i> Unidades disponibles</span>
-            <span class="tarjeta-dato-valor">@Model.UnidadesDisponibles.ToString("N0")</span>
-            <span class="tarjeta-dato-nota">Listas para despacho</span>
+            <span class="tarjeta-dato-etiqueta"><i class="bi bi-stack"></i> Bultos en almacén</span>
+            <span class="tarjeta-dato-valor">@Model.BultosEnAlmacen.ToString("N0")</span>
+            <span class="tarjeta-dato-nota">Saldo total de tu mercadería</span>
         </div>
     </div>
     <div class="col-12 col-sm-6 col-xl-3">
-        <div class="tarjeta-dato @(Model.LotesPorVencer > 0 ? "tarjeta-dato-alerta" : "")">
-            <span class="tarjeta-dato-etiqueta"><i class="bi bi-hourglass-split"></i> Lotes por vencer</span>
+        <a class="tarjeta-dato tarjeta-enlazada @(Model.LotesPorVencer > 0 ? "tarjeta-dato-alerta" : "")"
+           asp-controller="Existencias" asp-action="Index" asp-route-estado="@EstadoAduanero.PorVencer">
+            <span class="tarjeta-dato-etiqueta"><i class="bi bi-hourglass-split"></i> Por vencer (aduana)</span>
             <span class="tarjeta-dato-valor">@Model.LotesPorVencer</span>
-            <span class="tarjeta-dato-nota">En los próximos @EstadoAduanero.DiasAlerta días</span>
-        </div>
+            <span class="tarjeta-dato-nota">En los próximos @EstadoAduanero.DiasAlerta días · ver detalle</span>
+        </a>
     </div>
     <div class="col-12 col-sm-6 col-xl-3">
         <div class="tarjeta-dato">
@@ -76,7 +77,7 @@
                         <tr>
                             <th>Lote</th>
                             <th>Producto</th>
-                            <th class="text-end">Saldo</th>
+                            <th class="text-end">Saldo (bultos)</th>
                             <th>Vence</th>
                             <th class="text-end">Días</th>
                             <th>Estado</th>
@@ -86,13 +87,13 @@
                         @foreach (var lote in Model.LotesPlazo)
                         {
                             <tr>
-                                <td class="fw-medium">@lote.NumeroLote</td>
+                                <td class="fw-medium">@(lote.Lote ?? "—")</td>
                                 <td>
                                     @lote.Producto
                                     <small class="d-block text-secondary">Orden @lote.NumeroOrdenIngreso</small>
                                 </td>
-                                <td class="text-end">@lote.SaldoDisponible.ToString("N0")</td>
-                                <td>@lote.FechaVencimientoRegimen.ToString("dd/MM/yyyy")</td>
+                                <td class="text-end">@lote.SaldoBultos.ToString("N0")</td>
+                                <td>@lote.FechaVencimientoRegimen?.ToString("dd/MM/yyyy")</td>
                                 <td class="text-end">@lote.DiasRestantes</td>
                                 <td><span class="estado @EstadoAduanero.ClaseCss(lote.Estado)">@lote.Estado</span></td>
                             </tr>
@@ -131,9 +132,9 @@
                         </div>
                         <div class="flex-grow-1">
                             <strong>@cita.TipoOperacion · @cita.HoraInicio.ToString("hh\\:mm")</strong>
-                            <small class="d-block text-secondary">@cita.CodigoCita · Placa @cita.PlacaVehiculo</small>
+                            <small class="d-block text-secondary">@cita.Codigo · Placa @cita.PlacaVehiculo</small>
                         </div>
-                        <span class="estado @(cita.EstadoCita == "Aprobada" ? "estado-en-plazo" : "estado-cerrado")">@cita.EstadoCita</span>
+                        <span class="estado @(cita.Estado == "Aprobada" ? "estado-en-plazo" : "estado-cerrado")">@cita.Estado</span>
                     </li>
                 }
             </ul>
@@ -166,8 +167,8 @@
                     <th>Tipo</th>
                     <th>Producto</th>
                     <th>Lote</th>
-                    <th class="text-end">Cantidad</th>
-                    <th>Guía de remisión</th>
+                    <th class="text-end">Bultos</th>
+                    <th>Documento</th>
                 </tr>
             </thead>
             <tbody>
@@ -182,9 +183,9 @@
                             </span>
                         </td>
                         <td>@mov.Producto</td>
-                        <td>@mov.NumeroLote</td>
+                        <td>@(mov.Lote ?? "—")</td>
                         <td class="text-end">@mov.Cantidad.ToString("N0")</td>
-                        <td>@mov.GuiaRemision</td>
+                        <td>@mov.Documento</td>
                     </tr>
                 }
             </tbody>

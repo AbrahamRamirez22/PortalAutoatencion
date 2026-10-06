@@ -42,6 +42,12 @@ public class IngresoServiceFake : IIngresoService
             Linea("TP-E14", "Laptop ThinkPad E14", "L-2026-0402", null, 150),
             Linea("TP-DCK", "Docking USB-C",       "L-2026-0403", null, 80)),
 
+        Orden(1, 109, 318, -368, true,  "Repuestos hidráulicos",
+            Linea("HX-200", "Repuestos hidráulicos HX-200", "L-2026-0318", null, 40)),
+
+        Orden(1, 110, 290, -150, false, "Mobiliario de oficina",
+            Linea("SL-OF01", "Silla de oficina ergonómica", null, null, 300)),
+
         // Orden de OTRO cliente: sirve para probar que no se puede ver
         Orden(2, 201, 455, -20,  true,  "Fertilizantes",
             Linea("FT-NPK", "Fertilizante NPK 50 kg", "L-2026-0455", Hoy.AddMonths(18), 500)),

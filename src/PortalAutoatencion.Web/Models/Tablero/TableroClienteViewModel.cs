@@ -1,40 +1,28 @@
 // ============================================================
 // TableroClienteViewModel
 // Datos del tablero que ve el Cliente Depositante al ingresar.
+// Sus números salen de las mismas fuentes que Existencias,
+// Ingresos y Despachos, así que siempre cuadran entre pantallas.
 // ============================================================
+
+using PortalAutoatencion.Web.Models.Existencias;
 
 namespace PortalAutoatencion.Web.Models.Tablero;
 
 public class TableroClienteViewModel
 {
-    public string RazonSocial { get; set; } = "";
+    public string NombreCliente { get; set; } = "";        // Clientes.NombreCliente
 
     // --- Tarjetas de resumen ---
     public int ProductosEnAlmacen { get; set; }
-    public decimal UnidadesDisponibles { get; set; }
+    public decimal BultosEnAlmacen { get; set; }
     public int LotesPorVencer { get; set; }
-    public decimal SaldoPendiente { get; set; }
+    public decimal SaldoPendiente { get; set; }           // Facturados.Saldo (suma)
 
     // --- Listas ---
-    public List<LotePlazoItem> LotesPlazo { get; set; } = [];
+    public List<ExistenciaItem> LotesPlazo { get; set; } = [];   // solo depósito aduanero
     public List<CitaItem> ProximasCitas { get; set; } = [];
     public List<MovimientoItem> UltimosMovimientos { get; set; } = [];
-}
-
-// ------------------------------------------------------------
-// Lote con su plazo de permanencia aduanera
-// ------------------------------------------------------------
-public class LotePlazoItem
-{
-    public string NumeroLote { get; set; } = "";
-    public string Producto { get; set; } = "";
-    public string NumeroOrdenIngreso { get; set; } = "";
-    public DateTime FechaVencimientoRegimen { get; set; }
-    public decimal SaldoDisponible { get; set; }
-
-    // Calculados: días que faltan y estado
-    public int DiasRestantes => (FechaVencimientoRegimen.Date - DateTime.Today).Days;
-    public string Estado => EstadoAduanero.SegunDias(DiasRestantes);
 }
 
 // ------------------------------------------------------------
@@ -45,21 +33,21 @@ public class MovimientoItem
     public DateTime FechaHora { get; set; }
     public string TipoMovimiento { get; set; } = ""; // Ingreso / Despacho
     public string Producto { get; set; } = "";
-    public string NumeroLote { get; set; } = "";
-    public decimal Cantidad { get; set; }
-    public string GuiaRemision { get; set; } = "";
+    public string? Lote { get; set; }
+    public decimal Cantidad { get; set; }            // bultos
+    public string Documento { get; set; } = "";      // N° de orden (ingreso) o guía de remisión (despacho)
 }
 
 // ------------------------------------------------------------
-// Cita de atención en muelle
+// Cita de atención en muelle (Cita + FranjaHoraria, Tabla 7)
 // ------------------------------------------------------------
 public class CitaItem
 {
-    public string CodigoCita { get; set; } = "";
-    public string? RazonSocial { get; set; } // solo se muestra a usuarios internos
+    public string Codigo { get; set; } = "";
+    public string? NombreCliente { get; set; } // solo se muestra a usuarios internos
     public DateTime Fecha { get; set; }
     public TimeSpan HoraInicio { get; set; }
     public string TipoOperacion { get; set; } = ""; // Ingreso / Despacho
     public string PlacaVehiculo { get; set; } = "";
-    public string EstadoCita { get; set; } = "";
+    public string Estado { get; set; } = "";
 }

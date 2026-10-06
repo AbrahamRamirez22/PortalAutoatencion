@@ -33,6 +33,7 @@ builder.Services
     {
         opciones.LoginPath = "/Cuenta/Login";
         opciones.LogoutPath = "/Cuenta/Salir";
+        opciones.AccessDeniedPath = "/Home/SinPermiso"; // perfil sin permiso
         opciones.ExpireTimeSpan = TimeSpan.FromHours(8);
         opciones.SlidingExpiration = true;
     });
@@ -54,6 +55,9 @@ if (!app.Environment.IsDevelopment())
     app.UseExceptionHandler("/Home/Error");
     app.UseHsts();
 }
+
+// Páginas propias para "no encontrado", "sin permiso", etc.
+app.UseStatusCodePagesWithReExecute("/Home/Estado", "?codigo={0}");
 
 app.UseHttpsRedirection();
 app.UseRouting();

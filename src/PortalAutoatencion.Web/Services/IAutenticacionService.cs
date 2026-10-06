@@ -13,5 +13,5 @@ namespace PortalAutoatencion.Web.Services;
 public interface IAutenticacionService
 {
     // Devuelve el usuario si las credenciales son correctas; null si no.
-    UsuarioSesion? Validar(string nombreUsuario, string password);
+    UsuarioSesion? Validar(string correo, string password);
 }

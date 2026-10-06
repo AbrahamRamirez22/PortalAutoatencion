@@ -64,11 +64,11 @@
                     @* Errores generales (ej. usuario o contraseña incorrectos) *@
                     <div asp-validation-summary="ModelOnly" class="login-alerta" role="alert"></div>
 
-                    @* Usuario *@
+                    @* Correo *@
                     <div class="mb-3">
-                        <label asp-for="NombreUsuario" class="form-label"></label>
-                        <input asp-for="NombreUsuario" class="form-control" placeholder="Tu usuario" autocomplete="username" autofocus />
-                        <span asp-validation-for="NombreUsuario" class="login-error"></span>
+                        <label asp-for="Correo" class="form-label"></label>
+                        <input asp-for="Correo" type="email" class="form-control" placeholder="nombre@empresa.com" autocomplete="username" autofocus />
+                        <span asp-validation-for="Correo" class="login-error"></span>
                     </div>
 
                     @* Contraseña (con botón para mostrar / ocultar) *@

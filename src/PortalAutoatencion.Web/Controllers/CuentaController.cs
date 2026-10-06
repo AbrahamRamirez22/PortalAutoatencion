@@ -56,25 +56,26 @@ public class CuentaController : Controller
         }
 
         // 2. Validar usuario y contraseña
-        var usuario = _autenticacion.Validar(model.NombreUsuario, model.Password);
+        var usuario = _autenticacion.Validar(model.Correo, model.Password);
         if (usuario is null)
         {
-            ModelState.AddModelError(string.Empty, "Usuario o contraseña incorrectos.");
+            ModelState.AddModelError(string.Empty, "Correo o contraseña incorrectos.");
             return View(model);
         }
 
         // 3. Datos que se guardan en la cookie de sesión (claims)
         var claims = new List<Claim>
         {
-            new(ClaimTypes.NameIdentifier, usuario.IdUsuario.ToString()),
-            new(ClaimTypes.Name, usuario.NombreUsuario),
+            new(ClaimTypes.NameIdentifier, usuario.IdUsuarioPortal.ToString()),
+            new(ClaimTypes.Name, usuario.NombreCompleto),
+            new(ClaimTypes.Email, usuario.Correo),
             new(ClaimTypes.Role, usuario.Perfil),
         };
 
         if (usuario.IdCliente is not null)
         {
             claims.Add(new("IdCliente", usuario.IdCliente.Value.ToString()));
-            claims.Add(new("RazonSocial", usuario.RazonSocial ?? ""));
+            claims.Add(new("NombreCliente", usuario.NombreCliente ?? ""));
         }
 
         var identidad = new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme);

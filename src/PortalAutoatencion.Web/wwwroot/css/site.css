@@ -678,6 +678,28 @@ body {
     font-weight: 500;
 }
 
+/* Páginas de aviso (no encontrado, sin permiso, error) */
+.pagina-estado {
+    max-width: 460px;
+    margin: 64px auto;
+    text-align: center;
+}
+
+.pagina-estado > i {
+    font-size: 2.5rem;
+    color: var(--azul-acento);
+}
+
+.pagina-estado h2 {
+    margin: 12px 0 8px;
+    font-size: 1.25rem;
+    font-weight: 600;
+}
+
+.pagina-estado p {
+    color: var(--texto-suave);
+}
+
 /* ---------- 8. Estados ---------- */
 /* Misma forma y colores en todo el portal */
 .estado {

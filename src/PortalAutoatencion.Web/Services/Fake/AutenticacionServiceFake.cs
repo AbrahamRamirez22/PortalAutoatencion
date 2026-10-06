@@ -13,19 +13,21 @@ public class AutenticacionServiceFake : IAutenticacionService
     // --- Usuarios de prueba (contraseña de todos: 123456) ---
     private static readonly List<(UsuarioSesion Usuario, string Password)> _usuarios =
     [
-        (new UsuarioSesion { IdUsuario = 1, NombreUsuario = "cliente", Perfil = Perfiles.Cliente,
-                             IdCliente = 1, RazonSocial = "Importaciones Andinas S.A.C." }, "123456"),
+        (new UsuarioSesion { IdUsuarioPortal = 1, Nombres = "María", Apellidos = "Quispe Torres", Correo = "cliente@andinas.pe",
+                             Perfil = Perfiles.Cliente, IdCliente = 1, NombreCliente = "Importaciones Andinas S.A.C." }, "123456"),
 
-        (new UsuarioSesion { IdUsuario = 2, NombreUsuario = "admin", Perfil = Perfiles.Administrador }, "123456"),
+        (new UsuarioSesion { IdUsuarioPortal = 2, Nombres = "Rosa", Apellidos = "Gutiérrez Salas", Correo = "admin@operador.pe",
+                             Perfil = Perfiles.Administrador }, "123456"),
 
-        (new UsuarioSesion { IdUsuario = 3, NombreUsuario = "almacen", Perfil = Perfiles.OperadorAlmacen }, "123456"),
+        (new UsuarioSesion { IdUsuarioPortal = 3, Nombres = "Pedro", Apellidos = "Huamán Ríos", Correo = "almacen@operador.pe",
+                             Perfil = Perfiles.OperadorAlmacen }, "123456"),
     ];
 
     // --- Validar credenciales ---
-    public UsuarioSesion? Validar(string nombreUsuario, string password)
+    public UsuarioSesion? Validar(string correo, string password)
     {
         var encontrado = _usuarios.FirstOrDefault(u =>
-            u.Usuario.NombreUsuario.Equals(nombreUsuario, StringComparison.OrdinalIgnoreCase) &&
+            u.Usuario.Correo.Equals(correo.Trim(), StringComparison.OrdinalIgnoreCase) &&
             u.Password == password);
 
         return encontrado.Usuario;

@@ -8,7 +8,7 @@
 
 @using System.Security.Claims
 @{
-    var razonSocial = User.FindFirstValue("RazonSocial");
+    var nombreCliente = User.FindFirstValue("NombreCliente");
     var perfil = User.FindFirstValue(ClaimTypes.Role);
 
     // Fecha de hoy con solo la primera letra en mayúscula
@@ -56,7 +56,7 @@
                         <div class="portal-usuario">
                             <div class="portal-usuario-avatar">@(User.Identity!.Name![0].ToString().ToUpper())</div>
                             <div class="portal-usuario-datos">
-                                <strong>@(razonSocial ?? User.Identity.Name)</strong>
+                                <strong>@(nombreCliente ?? User.Identity.Name)</strong>
                                 <small>@perfil</small>
                             </div>
                             <form asp-controller="Cuenta" asp-action="Salir" method="post">
@@ -76,9 +76,12 @@
 
             @* Barra superior *@
             <header class="portal-barra">
-                <button class="btn-menu d-lg-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#menuLateral" aria-label="Abrir menú">
-                    <i class="bi bi-list"></i>
-                </button>
+                @if (User.Identity?.IsAuthenticated == true)
+                {
+                    <button class="btn-menu d-lg-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#menuLateral" aria-label="Abrir menú">
+                        <i class="bi bi-list"></i>
+                    </button>
+                }
                 <h1 class="portal-titulo">@ViewData["Title"]</h1>
                 <span class="portal-fecha d-none d-md-inline">@fecha</span>
             </header>

@@ -73,9 +73,9 @@ public class OrdenIngresoDetalleViewModel
 
 public class DetalleIngresoItem
 {
-    public string CodigoProducto { get; set; } = "";
-    public string Producto { get; set; } = "";
+    public string CodigoProducto { get; set; } = "";  // Productos.Codigo
+    public string Producto { get; set; } = "";        // Productos.DescripcionProducto1
     public string? Lote { get; set; }                 // opcional
     public DateTime? FechaVencimiento { get; set; }   // vencimiento del producto, opcional
-    public decimal CantidadBultos { get; set; }
+    public decimal CantidadBultos { get; set; }       // DetOrdenIngresos.CantidadBulto
 }

@@ -81,15 +81,15 @@
                 {
                     <tr>
                         <td class="fw-medium">@cita.HoraInicio.ToString("hh\\:mm")</td>
-                        <td>@cita.CodigoCita</td>
-                        <td>@cita.RazonSocial</td>
+                        <td>@cita.Codigo</td>
+                        <td>@cita.NombreCliente</td>
                         <td>@cita.TipoOperacion</td>
                         <td>@cita.PlacaVehiculo</td>
                         <td>
-                            <span class="estado @(cita.EstadoCita == "Atendida" ? "estado-en-plazo" : "tipo-aduanero")">@cita.EstadoCita</span>
+                            <span class="estado @(cita.Estado == "Atendida" ? "estado-en-plazo" : "tipo-aduanero")">@cita.Estado</span>
                         </td>
                         <td class="text-end">
-                            @if (cita.EstadoCita == "Aprobada")
+                            @if (cita.Estado == "Aprobada")
                             {
                                 @* Se activa cuando exista el módulo de citas *@
                                 <button type="button" class="btn btn-sm btn-outline-portal" disabled title="Próximamente">Marcar atendida</button>

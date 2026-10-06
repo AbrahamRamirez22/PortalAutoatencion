@@ -2,6 +2,8 @@
 // ExistenciasViewModel
 // Datos de la pantalla de existencias del cliente:
 // filtros, resumen y lista de productos con su plazo aduanero.
+// Saldo = bultos ingresados (DetOrdenIngresos)
+//       − bultos entregados (DetConstanciaEntregas).
 // ============================================================
 
 namespace PortalAutoatencion.Web.Models.Existencias;
@@ -31,21 +33,20 @@ public class ExistenciasFiltro
 }
 
 // ------------------------------------------------------------
-// Una fila: producto de una orden de ingreso con su saldo
+// Una fila: un producto de una orden de ingreso con saldo
 // ------------------------------------------------------------
 public class ExistenciaItem
 {
-    public string CodigoProducto { get; set; } = "";
-    public string Producto { get; set; } = "";
-    public string? NumeroLote { get; set; }          // no todos tienen lote
+    public string CodigoProducto { get; set; } = "";      // Productos.Codigo
+    public string Producto { get; set; } = "";            // Productos.DescripcionProducto1
+    public string? Lote { get; set; }                     // DetOrdenIngresos.Lote (opcional)
     public string NumeroOrdenIngreso { get; set; } = "";
-    public DateTime FechaIngreso { get; set; }
-    public decimal Saldo { get; set; }
-    public string UnidadMedida { get; set; } = "";
+    public DateTime FechaIngreso { get; set; }            // OrdenIngresos.FechaIngreso
+    public decimal SaldoBultos { get; set; }
 
     // --- Plazo aduanero (solo si la mercadería está en depósito aduanero) ---
-    public bool EsAduanero { get; set; }
-    public DateTime? FechaVencimientoRegimen { get; set; }
+    public bool EsAduanero { get; set; }                  // OrdenIngresos.IsAduanero
+    public DateTime? FechaVencimientoRegimen { get; set; } // OrdenIngresos.FechaVencimientoRegimen
 
     // Calculados: días que faltan y estado
     public int? DiasRestantes => FechaVencimientoRegimen is null
