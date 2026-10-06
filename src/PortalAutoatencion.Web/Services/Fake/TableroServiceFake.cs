@@ -20,12 +20,12 @@ public class TableroServiceFake : ITableroService
     {
         var lotes = new List<LotePlazoItem>
         {
-            new() { NumeroLote = "L-2026-0318", Producto = "Repuestos hidráulicos HX-200",  NumeroDAM = "118-2026-70-004512", FechaVencimientoAduanero = Hoy.AddDays(-3),  SaldoDisponible = 40 },
-            new() { NumeroLote = "L-2026-0402", Producto = "Laptop ThinkPad E14",           NumeroDAM = "118-2026-70-005107", FechaVencimientoAduanero = Hoy.AddDays(6),   SaldoDisponible = 120 },
-            new() { NumeroLote = "L-2026-0415", Producto = "Monitor 27\" IPS",               NumeroDAM = "118-2026-70-005388", FechaVencimientoAduanero = Hoy.AddDays(18),  SaldoDisponible = 75 },
-            new() { NumeroLote = "L-2026-0433", Producto = "Neumáticos 205/55 R16",         NumeroDAM = "118-2026-70-005620", FechaVencimientoAduanero = Hoy.AddDays(27),  SaldoDisponible = 300 },
-            new() { NumeroLote = "L-2026-0507", Producto = "Paneles solares 450 W",         NumeroDAM = "118-2026-70-006241", FechaVencimientoAduanero = Hoy.AddDays(64),  SaldoDisponible = 180 },
-            new() { NumeroLote = "L-2026-0521", Producto = "Impresora térmica TM-T20",      NumeroDAM = "118-2026-70-006530", FechaVencimientoAduanero = Hoy.AddDays(132), SaldoDisponible = 60 },
+            new() { NumeroLote = "L-2026-0318", Producto = "Repuestos hidráulicos HX-200",  NumeroOrdenIngreso = "OI-2026-0318", FechaVencimientoRegimen = Hoy.AddDays(-3),  SaldoDisponible = 40 },
+            new() { NumeroLote = "L-2026-0402", Producto = "Laptop ThinkPad E14",           NumeroOrdenIngreso = "OI-2026-0402", FechaVencimientoRegimen = Hoy.AddDays(6),   SaldoDisponible = 120 },
+            new() { NumeroLote = "L-2026-0415", Producto = "Monitor 27\" IPS",               NumeroOrdenIngreso = "OI-2026-0415", FechaVencimientoRegimen = Hoy.AddDays(18),  SaldoDisponible = 75 },
+            new() { NumeroLote = "L-2026-0433", Producto = "Neumáticos 205/55 R16",         NumeroOrdenIngreso = "OI-2026-0433", FechaVencimientoRegimen = Hoy.AddDays(27),  SaldoDisponible = 300 },
+            new() { NumeroLote = "L-2026-0507", Producto = "Paneles solares 450 W",         NumeroOrdenIngreso = "OI-2026-0507", FechaVencimientoRegimen = Hoy.AddDays(64),  SaldoDisponible = 180 },
+            new() { NumeroLote = "L-2026-0521", Producto = "Impresora térmica TM-T20",      NumeroOrdenIngreso = "OI-2026-0521", FechaVencimientoRegimen = Hoy.AddDays(132), SaldoDisponible = 60 },
         };
 
         return new TableroClienteViewModel
@@ -86,6 +86,24 @@ public class TableroServiceFake : ITableroService
             LotesPorVencer = 14,
 
             CitasPendientes = pendientes.OrderBy(c => c.Fecha).ThenBy(c => c.HoraInicio).ToList(),
+        };
+    }
+
+    // ------------------------------------------------------------
+    // Tablero del Operador de Almacén (citas de hoy)
+    // ------------------------------------------------------------
+    public TableroAlmacenViewModel ObtenerTableroAlmacen()
+    {
+        return new TableroAlmacenViewModel
+        {
+            CitasHoy =
+            [
+                new() { CodigoCita = "CT-01848", RazonSocial = "Agroexport Norte S.A.C.",         Fecha = Hoy, HoraInicio = new(8, 0, 0),   TipoOperacion = "Ingreso",  PlacaVehiculo = "M1R-702", EstadoCita = "Atendida" },
+                new() { CodigoCita = "CT-01850", RazonSocial = "Importaciones Andinas S.A.C.",    Fecha = Hoy, HoraInicio = new(9, 30, 0),  TipoOperacion = "Despacho", PlacaVehiculo = "B7K-410", EstadoCita = "Atendida" },
+                new() { CodigoCita = "CT-01851", RazonSocial = "Tecnología Global E.I.R.L.",      Fecha = Hoy, HoraInicio = new(11, 0, 0),  TipoOperacion = "Despacho", PlacaVehiculo = "D9P-221", EstadoCita = "Aprobada" },
+                new() { CodigoCita = "CT-01853", RazonSocial = "Distribuidora del Pacífico S.A.", Fecha = Hoy, HoraInicio = new(14, 0, 0),  TipoOperacion = "Ingreso",  PlacaVehiculo = "A4F-198", EstadoCita = "Aprobada" },
+                new() { CodigoCita = "CT-01855", RazonSocial = "Importaciones Andinas S.A.C.",    Fecha = Hoy, HoraInicio = new(16, 30, 0), TipoOperacion = "Ingreso",  PlacaVehiculo = "C2M-877", EstadoCita = "Aprobada" },
+            ],
         };
     }
 }

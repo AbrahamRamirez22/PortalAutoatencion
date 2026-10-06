@@ -123,7 +123,7 @@
                                 @item.Saldo.ToString("N0")
                                 <small class="d-block text-secondary">@item.UnidadMedida</small>
                             </td>
-                            <td>@(item.FechaVencimientoAduanero?.ToString("dd/MM/yyyy") ?? "—")</td>
+                            <td>@(item.FechaVencimientoRegimen?.ToString("dd/MM/yyyy") ?? "—")</td>
                             <td class="text-end">@(item.DiasRestantes?.ToString() ?? "—")</td>
                             <td><span class="estado @EstadoAduanero.ClaseCss(item.Estado)">@item.Estado</span></td>
                         </tr>

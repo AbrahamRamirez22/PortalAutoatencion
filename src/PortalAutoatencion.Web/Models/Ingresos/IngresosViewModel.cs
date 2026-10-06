@@ -41,12 +41,22 @@ public class OrdenIngresoItem
     public int Correlativo { get; set; }
     public DateTime FechaIngreso { get; set; }
     public bool EsAduanero { get; set; }
+    public DateTime? FechaVencimientoRegimen { get; set; } // solo depósito aduanero
     public string DescripcionMercaderia { get; set; } = "";
     public int CantidadProductos { get; set; }
     public decimal TotalBultos { get; set; }
 
     // Ej.: OI-2026-0318
     public string NumeroOrden => $"OI-{Anio}-{Correlativo:0000}";
+
+    // Plazo aduanero: días que faltan y estado (null si es nacionalizado)
+    public int? DiasRestantes => FechaVencimientoRegimen is null
+        ? null
+        : (FechaVencimientoRegimen.Value.Date - DateTime.Today).Days;
+
+    public string Estado => DiasRestantes is null
+        ? EstadoAduanero.Nacionalizado
+        : EstadoAduanero.SegunDias(DiasRestantes.Value);
 
     // Usado por la búsqueda: nombres de los productos del detalle
     public string ProductosTexto { get; set; } = "";

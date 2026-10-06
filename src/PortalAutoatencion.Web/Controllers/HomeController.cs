@@ -2,7 +2,8 @@
 // HomeController
 // Página principal: muestra el tablero según el perfil.
 // - Cliente Depositante  → tablero del cliente
-// - Usuarios internos    → tablero de operaciones
+// - Administrador        → tablero de operaciones
+// - Operador de Almacén  → citas del día
 // ============================================================
 
 using System.Diagnostics;
@@ -33,6 +34,11 @@ public class HomeController : Controller
             // El IdCliente sale de la sesión, nunca de la pantalla
             var idCliente = int.Parse(User.FindFirstValue("IdCliente")!);
             return View("TableroCliente", _tablero.ObtenerTableroCliente(idCliente));
+        }
+
+        if (User.IsInRole(Perfiles.OperadorAlmacen))
+        {
+            return View("TableroAlmacen", _tablero.ObtenerTableroAlmacen());
         }
 
         return View("TableroOperaciones", _tablero.ObtenerTableroOperaciones());

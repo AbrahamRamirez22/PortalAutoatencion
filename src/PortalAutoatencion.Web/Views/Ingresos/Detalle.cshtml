@@ -35,6 +35,23 @@
             <span class="dato-valor">@o.DescripcionMercaderia</span>
         </div>
         <div>
+            <span class="dato-etiqueta">Vencimiento del régimen</span>
+            @if (o.FechaVencimientoRegimen is not null)
+            {
+                <span class="dato-valor">
+                    @o.FechaVencimientoRegimen.Value.ToString("dd/MM/yyyy")
+                    <span class="estado @EstadoAduanero.ClaseCss(o.Estado) ms-1">@o.Estado</span>
+                </span>
+                <small class="d-block text-secondary mt-1">
+                    @(o.DiasRestantes >= 0 ? $"Faltan {o.DiasRestantes} días" : $"Venció hace {-o.DiasRestantes} días")
+                </small>
+            }
+            else
+            {
+                <span class="dato-valor">No aplica (nacionalizado)</span>
+            }
+        </div>
+        <div>
             <span class="dato-etiqueta">Productos</span>
             <span class="dato-valor">@o.CantidadProductos</span>
         </div>

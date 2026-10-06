@@ -16,4 +16,7 @@ public interface ITableroService
 
     // Tablero de usuarios internos: datos de todos los clientes
     TableroOperacionesViewModel ObtenerTableroOperaciones();
+
+    // Tablero del Operador de Almacén: citas de hoy
+    TableroAlmacenViewModel ObtenerTableroAlmacen();
 }

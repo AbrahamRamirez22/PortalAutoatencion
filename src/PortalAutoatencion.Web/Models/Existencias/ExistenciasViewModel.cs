@@ -45,12 +45,12 @@ public class ExistenciaItem
 
     // --- Plazo aduanero (solo si la mercadería está en depósito aduanero) ---
     public bool EsAduanero { get; set; }
-    public DateTime? FechaVencimientoAduanero { get; set; }
+    public DateTime? FechaVencimientoRegimen { get; set; }
 
     // Calculados: días que faltan y estado
-    public int? DiasRestantes => FechaVencimientoAduanero is null
+    public int? DiasRestantes => FechaVencimientoRegimen is null
         ? null
-        : (FechaVencimientoAduanero.Value.Date - DateTime.Today).Days;
+        : (FechaVencimientoRegimen.Value.Date - DateTime.Today).Days;
 
     public string Estado => DiasRestantes is null
         ? EstadoAduanero.Nacionalizado

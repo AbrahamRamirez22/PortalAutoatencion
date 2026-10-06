@@ -42,6 +42,7 @@ builder.Services.AddScoped<IAutenticacionService, AutenticacionServiceFake>();
 builder.Services.AddScoped<ITableroService, TableroServiceFake>();
 builder.Services.AddScoped<IExistenciaService, ExistenciaServiceFake>();
 builder.Services.AddScoped<IIngresoService, IngresoServiceFake>();
+builder.Services.AddScoped<IDespachoService, DespachoServiceFake>();
 
 var app = builder.Build();
 

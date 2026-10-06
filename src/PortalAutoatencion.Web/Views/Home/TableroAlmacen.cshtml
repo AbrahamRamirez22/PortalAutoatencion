@@ -1,0 +1,103 @@
+@* ============================================================
+   Vista: TableroAlmacen
+   Tablero del Operador de Almacén: citas de hoy en el muelle.
+   Al terminar la atención, la cita pasa a "Atendida".
+   Secciones:
+   1. Saludo
+   2. Contadores del día
+   3. Citas de hoy
+   ============================================================ *@
+
+@model PortalAutoatencion.Web.Models.Tablero.TableroAlmacenViewModel
+@{
+    ViewData["Title"] = "Tablero";
+}
+
+@* ======================== 1. Saludo ======================== *@
+<div class="mb-4">
+    <h2 class="pagina-saludo">Hola, @User.Identity?.Name</h2>
+    <p class="pagina-subtitulo">Citas programadas para hoy en el muelle.</p>
+</div>
+
+@* ======================== 2. Contadores ======================== *@
+<h3 class="seccion-titulo">Hoy</h3>
+<div class="row g-3 mb-4">
+    <div class="col-12 col-md-4">
+        <div class="tarjeta-dato tarjeta-dato-fila">
+            <i class="bi bi-calendar-event tarjeta-dato-icono"></i>
+            <div>
+                <span class="tarjeta-dato-valor">@Model.TotalHoy</span>
+                <span class="tarjeta-dato-nota">Citas programadas</span>
+            </div>
+        </div>
+    </div>
+    <div class="col-12 col-md-4">
+        <div class="tarjeta-dato tarjeta-dato-fila @(Model.PorAtender > 0 ? "tarjeta-dato-alerta" : "")">
+            <i class="bi bi-truck tarjeta-dato-icono"></i>
+            <div>
+                <span class="tarjeta-dato-valor">@Model.PorAtender</span>
+                <span class="tarjeta-dato-nota">Por atender</span>
+            </div>
+        </div>
+    </div>
+    <div class="col-12 col-md-4">
+        <div class="tarjeta-dato tarjeta-dato-fila">
+            <i class="bi bi-check2-circle tarjeta-dato-icono"></i>
+            <div>
+                <span class="tarjeta-dato-valor">@Model.Atendidas</span>
+                <span class="tarjeta-dato-nota">Atendidas</span>
+            </div>
+        </div>
+    </div>
+</div>
+
+@* ======================== 3. Citas de hoy ======================== *@
+<section class="tarjeta">
+    <div class="tarjeta-cabecera">
+        <div class="tarjeta-cabecera-titulo">
+            <span class="tarjeta-icono"><i class="bi bi-clock"></i></span>
+            <div>
+                <h3 class="tarjeta-titulo">Citas de hoy</h3>
+                <p class="tarjeta-subtitulo">Ordenadas por hora de llegada</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="table-responsive">
+        <table class="table tabla-portal mb-0">
+            <thead>
+                <tr>
+                    <th>Hora</th>
+                    <th>Código</th>
+                    <th>Cliente</th>
+                    <th>Operación</th>
+                    <th>Placa</th>
+                    <th>Estado</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var cita in Model.CitasHoy.OrderBy(c => c.HoraInicio))
+                {
+                    <tr>
+                        <td class="fw-medium">@cita.HoraInicio.ToString("hh\\:mm")</td>
+                        <td>@cita.CodigoCita</td>
+                        <td>@cita.RazonSocial</td>
+                        <td>@cita.TipoOperacion</td>
+                        <td>@cita.PlacaVehiculo</td>
+                        <td>
+                            <span class="estado @(cita.EstadoCita == "Atendida" ? "estado-en-plazo" : "tipo-aduanero")">@cita.EstadoCita</span>
+                        </td>
+                        <td class="text-end">
+                            @if (cita.EstadoCita == "Aprobada")
+                            {
+                                @* Se activa cuando exista el módulo de citas *@
+                                <button type="button" class="btn btn-sm btn-outline-portal" disabled title="Próximamente">Marcar atendida</button>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</section>

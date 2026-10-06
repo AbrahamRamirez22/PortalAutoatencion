@@ -17,7 +17,7 @@
         opciones.Add(("General", "Tablero", "bi-grid-1x2", "Home", true));
         opciones.Add(("Mi mercadería", "Existencias", "bi-box-seam", "Existencias", true));
         opciones.Add(("Mi mercadería", "Ingresos", "bi-box-arrow-in-down", "Ingresos", true));
-        opciones.Add(("Mi mercadería", "Despachos", "bi-box-arrow-up", "Despachos", false));
+        opciones.Add(("Mi mercadería", "Despachos", "bi-box-arrow-up", "Despachos", true));
         opciones.Add(("Atención", "Citas", "bi-calendar-check", "Citas", false));
         opciones.Add(("Documentos", "Facturas", "bi-receipt", "Facturas", false));
         opciones.Add(("Documentos", "Estados de cuenta", "bi-file-earmark-text", "EstadosCuenta", false));
@@ -34,12 +34,11 @@
         opciones.Add(("Configuración", "Reglas de plazo", "bi-hourglass-split", "ReglasPlazo", false));
         opciones.Add(("Auditoría", "Bitácora", "bi-journal-text", "Bitacora", false));
     }
-    // --- Operador de Almacén ---
+    // --- Operador de Almacén (atiende las citas en el muelle) ---
     else
     {
         opciones.Add(("General", "Tablero", "bi-grid-1x2", "Home", true));
         opciones.Add(("Atención", "Citas", "bi-calendar-check", "Citas", false));
-        opciones.Add(("Atención", "Capacidad de atención", "bi-clock", "Capacidad", false));
     }
 
     string? grupoAnterior = null;

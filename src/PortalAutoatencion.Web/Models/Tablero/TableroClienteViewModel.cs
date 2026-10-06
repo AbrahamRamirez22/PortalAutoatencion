@@ -28,12 +28,12 @@ public class LotePlazoItem
 {
     public string NumeroLote { get; set; } = "";
     public string Producto { get; set; } = "";
-    public string NumeroDAM { get; set; } = "";
-    public DateTime FechaVencimientoAduanero { get; set; }
+    public string NumeroOrdenIngreso { get; set; } = "";
+    public DateTime FechaVencimientoRegimen { get; set; }
     public decimal SaldoDisponible { get; set; }
 
     // Calculados: días que faltan y estado
-    public int DiasRestantes => (FechaVencimientoAduanero.Date - DateTime.Today).Days;
+    public int DiasRestantes => (FechaVencimientoRegimen.Date - DateTime.Today).Days;
     public string Estado => EstadoAduanero.SegunDias(DiasRestantes);
 }
 

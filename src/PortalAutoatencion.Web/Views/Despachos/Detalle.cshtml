@@ -1,0 +1,146 @@
+@* ============================================================
+   Vista: Detalle de despacho
+   Una autorización de retiro: productos, guías de remisión
+   y el vehículo que retiró la mercadería.
+   Secciones:
+   1. Volver + encabezado
+   2. Datos del despacho
+   3. Vehículo y conductor (solo si ya se entregó)
+   4. Productos despachados
+   ============================================================ *@
+
+@model PortalAutoatencion.Web.Models.Despachos.DespachoDetalleViewModel
+@{
+    ViewData["Title"] = "Despachos";
+    var a = Model.Autorizacion;
+    var v = Model.Vehiculo;
+}
+
+@* ======================== 1. Volver + encabezado ======================== *@
+<a asp-action="Index" class="enlace-volver"><i class="bi bi-arrow-left"></i> Volver a despachos</a>
+
+<div class="d-flex flex-wrap align-items-center gap-2 mb-4">
+    <h2 class="pagina-saludo mb-0">Despacho @a.NumeroAutorizacion</h2>
+    <span class="estado @(a.TieneConstancia ? "estado-en-plazo" : "estado-por-vencer")">
+        @(a.TieneConstancia ? "Entregado" : "Pendiente de retiro")
+    </span>
+</div>
+
+<div class="row g-3 mb-4">
+
+    @* ======================== 2. Datos del despacho ======================== *@
+    <div class="col-12 col-xl-6">
+        <section class="tarjeta h-100">
+            <div class="tarjeta-cabecera">
+                <div class="tarjeta-cabecera-titulo">
+                    <span class="tarjeta-icono"><i class="bi bi-file-earmark-check"></i></span>
+                    <h3 class="tarjeta-titulo">Autorización de retiro</h3>
+                </div>
+            </div>
+            <div class="datos-grilla">
+                <div>
+                    <span class="dato-etiqueta">Fecha de autorización</span>
+                    <span class="dato-valor">@a.FechaAutorizacion.ToString("dd/MM/yyyy HH:mm")</span>
+                </div>
+                <div>
+                    <span class="dato-etiqueta">Documento de referencia</span>
+                    <span class="dato-valor">@a.NumDocumentoRef</span>
+                </div>
+                <div>
+                    <span class="dato-etiqueta">Productos</span>
+                    <span class="dato-valor">@a.CantidadProductos</span>
+                </div>
+                <div>
+                    <span class="dato-etiqueta">Total de bultos</span>
+                    <span class="dato-valor">@a.TotalBultos.ToString("N0")</span>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    @* ======================== 3. Vehículo y conductor ======================== *@
+    <div class="col-12 col-xl-6">
+        <section class="tarjeta h-100">
+            <div class="tarjeta-cabecera">
+                <div class="tarjeta-cabecera-titulo">
+                    <span class="tarjeta-icono"><i class="bi bi-truck"></i></span>
+                    <h3 class="tarjeta-titulo">Vehículo que retiró</h3>
+                </div>
+            </div>
+
+            @if (v is null)
+            {
+                <div class="sin-resultados py-4">
+                    <i class="bi bi-hourglass"></i>
+                    <p>La mercadería aún no ha sido retirada.</p>
+                </div>
+            }
+            else
+            {
+                <div class="datos-grilla">
+                    <div>
+                        <span class="dato-etiqueta">Placa</span>
+                        <span class="dato-valor">@v.Placa</span>
+                    </div>
+                    <div>
+                        <span class="dato-etiqueta">Conductor</span>
+                        <span class="dato-valor">@v.NombreConductor</span>
+                        <small class="d-block text-secondary">Licencia @v.Licencia</small>
+                    </div>
+                    <div>
+                        <span class="dato-etiqueta">Ingreso al almacén</span>
+                        <span class="dato-valor">@v.FechaIngreso.ToString("dd/MM/yyyy HH:mm")</span>
+                    </div>
+                    <div>
+                        <span class="dato-etiqueta">Salida</span>
+                        <span class="dato-valor">@(v.FechaSalida?.ToString("dd/MM/yyyy HH:mm") ?? "—")</span>
+                    </div>
+                </div>
+            }
+        </section>
+    </div>
+</div>
+
+@* ======================== 4. Productos despachados ======================== *@
+<section class="tarjeta">
+    <div class="tarjeta-cabecera">
+        <div class="tarjeta-cabecera-titulo">
+            <span class="tarjeta-icono"><i class="bi bi-list-ul"></i></span>
+            <div>
+                <h3 class="tarjeta-titulo">Productos del despacho</h3>
+                <p class="tarjeta-subtitulo">Con su guía de remisión y la orden de ingreso de la que salen</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="table-responsive">
+        <table class="table tabla-portal mb-0">
+            <thead>
+                <tr>
+                    <th>Producto</th>
+                    <th>Lote</th>
+                    <th>Orden de ingreso</th>
+                    <th>Guía de remisión</th>
+                    <th class="text-end">Autorizados</th>
+                    <th class="text-end">Entregados</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var linea in Model.Lineas)
+                {
+                    <tr>
+                        <td>
+                            <span class="fw-medium">@linea.Producto</span>
+                            <small class="d-block text-secondary">@linea.CodigoProducto</small>
+                        </td>
+                        <td>@(linea.Lote ?? "—")</td>
+                        <td>@linea.NumeroOrdenIngreso</td>
+                        <td>@linea.GuiaRemision</td>
+                        <td class="text-end">@linea.CantidadBultos.ToString("N0")</td>
+                        <td class="text-end">@linea.BultosEntregados.ToString("N0")</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</section>

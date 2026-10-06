@@ -83,6 +83,9 @@ public class IngresoServiceFake : IIngresoService
             Correlativo = correlativo,
             FechaIngreso = fecha.AddHours(9),
             EsAduanero = aduanero,
+            // Prueba: depósito aduanero = 12 meses desde el ingreso.
+            // En la versión real esta fecha viene ya calculada del ERP.
+            FechaVencimientoRegimen = aduanero ? fecha.Date.AddDays(365) : null,
             DescripcionMercaderia = descripcion,
             CantidadProductos = lineas.Length,
             TotalBultos = lineas.Sum(l => l.CantidadBultos),

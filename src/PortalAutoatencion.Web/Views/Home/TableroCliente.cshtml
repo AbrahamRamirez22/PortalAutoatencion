@@ -89,10 +89,10 @@
                                 <td class="fw-medium">@lote.NumeroLote</td>
                                 <td>
                                     @lote.Producto
-                                    <small class="d-block text-secondary">DAM @lote.NumeroDAM</small>
+                                    <small class="d-block text-secondary">Orden @lote.NumeroOrdenIngreso</small>
                                 </td>
                                 <td class="text-end">@lote.SaldoDisponible.ToString("N0")</td>
-                                <td>@lote.FechaVencimientoAduanero.ToString("dd/MM/yyyy")</td>
+                                <td>@lote.FechaVencimientoRegimen.ToString("dd/MM/yyyy")</td>
                                 <td class="text-end">@lote.DiasRestantes</td>
                                 <td><span class="estado @EstadoAduanero.ClaseCss(lote.Estado)">@lote.Estado</span></td>
                             </tr>
