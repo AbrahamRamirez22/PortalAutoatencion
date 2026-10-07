@@ -101,12 +101,12 @@ public class TableroServiceFake : ITableroService
 
         return new TableroOperacionesViewModel
         {
-            // Valores de ejemplo; las metas son las del informe (Cap. 2.1)
+            // Valores de ejemplo; nombres y metas según los OE rev02 (Cap. 2.1)
             Indicadores =
             [
-                new() { Codigo = "PCR", Nombre = "Reportes entregados en plazo",     Valor = 92, Meta = 100 },
-                new() { Codigo = "PA",  Nombre = "Consultas resueltas por autoservicio", Valor = 48, Meta = 60 },
-                new() { Codigo = "PCA", Nombre = "Lotes con plazo visible y alerta",  Valor = 100, Meta = 100 },
+                new() { Codigo = "PCR", Nombre = "Reportes periódicos enviados en plazo",     Valor = 92, Meta = 100 },
+                new() { Codigo = "PA",  Nombre = "Consultas resueltas en el portal", Valor = 48, Meta = 60 },
+                new() { Codigo = "PCA", Nombre = "Ingresos aduaneros con alerta emitida",  Valor = 100, Meta = 100 },
                 new() { Codigo = "PCL", Nombre = "Citas solicitadas por el portal",   Valor = 63, Meta = 70 },
             ],
 

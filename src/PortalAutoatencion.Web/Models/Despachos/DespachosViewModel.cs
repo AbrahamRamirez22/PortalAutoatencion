@@ -47,6 +47,7 @@ public static class EstadoDespacho
 public class AutorizacionRetiroItem
 {
     public int IdAutorizacionRetiro { get; set; }
+    public int Correlativo { get; set; }                 // AutorizacionRetiros.Correlativo
     public DateTime FechaAutorizacion { get; set; }
     public string NumDocumentoRef { get; set; } = "";   // documento del cliente que pidió el retiro
     public int CantidadProductos { get; set; }
@@ -54,7 +55,7 @@ public class AutorizacionRetiroItem
     public bool TieneConstancia { get; set; }            // ¿ya se entregó?
 
     // Ej.: AR-2026-0187
-    public string NumeroAutorizacion => $"AR-{FechaAutorizacion.Year}-{IdAutorizacionRetiro:0000}";
+    public string NumeroAutorizacion => $"AR-{FechaAutorizacion.Year}-{Correlativo:0000}";
     public string Estado => TieneConstancia ? EstadoDespacho.Entregado : EstadoDespacho.Pendiente;
 
     // Usado por la búsqueda: productos y guías del detalle
@@ -68,6 +69,11 @@ public class DespachoDetalleViewModel
 {
     public AutorizacionRetiroItem Autorizacion { get; set; } = new();
     public VehiculoItem? Vehiculo { get; set; }          // null si aún no se retiró
+
+    // --- Constancia de entrega (ConstanciaEntregas) ---
+    public int? CorrelativoConstancia { get; set; }
+    public DateTime? FechaConstancia { get; set; }
+    public string? NumeroConstancia => CorrelativoConstancia is null ? null : $"CE-{CorrelativoConstancia:0000}";
     public List<DetalleRetiroItem> Lineas { get; set; } = [];
 }
 

@@ -95,6 +95,11 @@
                         <span class="dato-etiqueta">Salida</span>
                         <span class="dato-valor">@(v.FechaSalida?.ToString("dd/MM/yyyy HH:mm") ?? "—")</span>
                     </div>
+                    <div>
+                        <span class="dato-etiqueta">Constancia de entrega</span>
+                        <span class="dato-valor">@Model.NumeroConstancia</span>
+                        <small class="d-block text-secondary">@Model.FechaConstancia?.ToString("dd/MM/yyyy HH:mm")</small>
+                    </div>
                 </div>
             }
         </section>

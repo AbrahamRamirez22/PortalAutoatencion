@@ -5,6 +5,7 @@
    1. Volver + encabezado
    2. Datos de la orden
    3. Productos (detalle)
+   4. Guías de remisión (con bultos buenos y dañados)
    ============================================================ *@
 
 @model PortalAutoatencion.Web.Models.Ingresos.OrdenIngresoDetalleViewModel
@@ -94,7 +95,58 @@
                         </td>
                         <td>@(linea.Lote ?? "—")</td>
                         <td>@(linea.FechaVencimiento?.ToString("dd/MM/yyyy") ?? "—")</td>
-                        <td class="text-end">@linea.CantidadBultos.ToString("N0")</td>
+                        <td class="text-end">
+                            @linea.CantidadBultos.ToString("N0")
+                            <small class="d-block text-secondary">@linea.UnidadBulto</small>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</section>
+
+@* ======================== 4. Guías de remisión ======================== *@
+<section class="tarjeta mt-4">
+    <div class="tarjeta-cabecera">
+        <div class="tarjeta-cabecera-titulo">
+            <span class="tarjeta-icono"><i class="bi bi-file-earmark-text"></i></span>
+            <div>
+                <h3 class="tarjeta-titulo">Guías de remisión</h3>
+                <p class="tarjeta-subtitulo">Documentos con los que llegó la mercadería</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="table-responsive">
+        <table class="table tabla-portal mb-0">
+            <thead>
+                <tr>
+                    <th>Guía</th>
+                    <th>Emisión</th>
+                    <th class="text-end">Bultos</th>
+                    <th class="text-end">En buen estado</th>
+                    <th class="text-end">Dañados</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var guia in Model.Guias)
+                {
+                    <tr>
+                        <td class="fw-medium">@guia.Guia</td>
+                        <td>@guia.FechaEmision.ToString("dd/MM/yyyy")</td>
+                        <td class="text-end">@guia.CantidadBultos.ToString("N0")</td>
+                        <td class="text-end">@guia.CantidadBuenos.ToString("N0")</td>
+                        <td class="text-end">
+                            @if (guia.CantidadMalos > 0)
+                            {
+                                <span class="estado estado-vencido">@guia.CantidadMalos.ToString("N0")</span>
+                            }
+                            else
+                            {
+                                <span>0</span>
+                            }
+                        </td>
                     </tr>
                 }
             </tbody>

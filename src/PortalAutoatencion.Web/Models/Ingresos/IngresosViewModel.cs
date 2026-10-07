@@ -69,6 +69,23 @@ public class OrdenIngresoDetalleViewModel
 {
     public OrdenIngresoItem Orden { get; set; } = new();
     public List<DetalleIngresoItem> Lineas { get; set; } = [];
+    public List<GuiaIngresoItem> Guias { get; set; } = [];
+}
+
+// ------------------------------------------------------------
+// Guía de remisión con la que llegó la mercadería
+// (GuiaRemisions + DetVigilanciaGuias, Tabla 7)
+// ------------------------------------------------------------
+public class GuiaIngresoItem
+{
+    public string SerieGuia { get; set; } = "";
+    public string NumGuia { get; set; } = "";
+    public DateTime FechaEmision { get; set; }
+    public decimal CantidadBultos { get; set; }
+    public decimal CantidadBuenos { get; set; }   // llegaron en buen estado
+    public decimal CantidadMalos { get; set; }    // llegaron dañados
+
+    public string Guia => $"{SerieGuia}-{NumGuia}";
 }
 
 public class DetalleIngresoItem
@@ -78,4 +95,5 @@ public class DetalleIngresoItem
     public string? Lote { get; set; }                 // opcional
     public DateTime? FechaVencimiento { get; set; }   // vencimiento del producto, opcional
     public decimal CantidadBultos { get; set; }       // DetOrdenIngresos.CantidadBulto
+    public string UnidadBulto { get; set; } = "";     // UnidadBulto.NombreUnidadBulto
 }

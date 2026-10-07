@@ -54,6 +54,7 @@ public class ExistenciaServiceFake : IExistenciaService
                     NumeroOrdenIngreso = orden.NumeroOrden,
                     FechaIngreso = orden.FechaIngreso,
                     SaldoBultos = saldo,
+                    UnidadBulto = linea.UnidadBulto,
                     EsAduanero = orden.EsAduanero,
                     FechaVencimientoRegimen = orden.FechaVencimientoRegimen,
                 });

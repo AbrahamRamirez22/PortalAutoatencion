@@ -100,7 +100,7 @@
                         <th>Producto</th>
                         <th>Lote</th>
                         <th>Orden de ingreso</th>
-                        <th class="text-end">Saldo (bultos)</th>
+                        <th class="text-end">Saldo</th>
                         <th>Vence (aduana)</th>
                         <th class="text-end">Días</th>
                         <th>Estado</th>
@@ -119,7 +119,10 @@
                                 @item.NumeroOrdenIngreso
                                 <small class="d-block text-secondary">Ingresó el @item.FechaIngreso.ToString("dd/MM/yyyy")</small>
                             </td>
-                            <td class="text-end">@item.SaldoBultos.ToString("N0")</td>
+                            <td class="text-end">
+                                @item.SaldoBultos.ToString("N0")
+                                <small class="d-block text-secondary">@item.UnidadBulto</small>
+                            </td>
                             <td>@(item.FechaVencimientoRegimen?.ToString("dd/MM/yyyy") ?? "—")</td>
                             <td class="text-end">@(item.DiasRestantes?.ToString() ?? "—")</td>
                             <td><span class="estado @EstadoAduanero.ClaseCss(item.Estado)">@item.Estado</span></td>

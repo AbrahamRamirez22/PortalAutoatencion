@@ -43,6 +43,7 @@ public class ExistenciaItem
     public string NumeroOrdenIngreso { get; set; } = "";
     public DateTime FechaIngreso { get; set; }            // OrdenIngresos.FechaIngreso
     public decimal SaldoBultos { get; set; }
+    public string UnidadBulto { get; set; } = "";         // UnidadBulto.NombreUnidadBulto
 
     // --- Plazo aduanero (solo si la mercadería está en depósito aduanero) ---
     public bool EsAduanero { get; set; }                  // OrdenIngresos.IsAduanero
