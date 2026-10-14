@@ -1,0 +1,27 @@
+@* ============================================================
+   Vista: Recuperar
+   "¿Olvidaste tu contraseña?": pide el correo para enviar el enlace.
+   ============================================================ *@
+
+@model RecuperarViewModel
+@{
+    Layout = "_LayoutCuenta";
+    ViewData["Title"] = "Recuperar contraseña";
+}
+
+<h1 class="login-titulo">¿Olvidaste tu contraseña?</h1>
+<p class="login-subtitulo">Ingresa tu correo y te enviaremos un enlace para crear una nueva. El enlace vence en 15 minutos.</p>
+
+<form asp-action="Recuperar" method="post" novalidate>
+
+    @* Correo *@
+    <div class="mb-4">
+        <label asp-for="Correo" class="form-label"></label>
+        <input asp-for="Correo" type="email" class="form-control" placeholder="nombre@empresa.com" autocomplete="username" autofocus />
+        <span asp-validation-for="Correo" class="login-error"></span>
+    </div>
+
+    <button type="submit" class="btn btn-ingresar w-100">Enviar enlace</button>
+</form>
+
+<p class="login-ayuda"><a asp-action="Login" class="login-enlace">← Volver a iniciar sesión</a></p>

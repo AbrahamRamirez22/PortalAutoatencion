@@ -1,0 +1,63 @@
+@* ============================================================
+   Plantilla: _LayoutCuenta
+   Diseño común de las pantallas sin sesión (login y recuperación):
+   - Izquierda: marca del portal (se oculta en celular)
+   - Derecha: el contenido de cada pantalla (RenderBody)
+   ============================================================ *@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - Portal de Autoatención</title>
+
+    @* --- Tipografía (Inter) --- *@
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+
+    @* --- Estilos: Bootstrap + estilos propios de estas pantallas --- *@
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/login.css" asp-append-version="true" />
+</head>
+<body>
+    <div class="login-contenedor">
+
+        @* ======================== Columna izquierda: marca ======================== *@
+        <aside class="login-marca d-none d-lg-flex">
+            <div class="marca-logo">
+                <span class="marca-icono">PA</span>
+                <span>Portal de Autoatención</span>
+            </div>
+
+            <div>
+                <h2 class="marca-titulo">Tu mercadería, a un clic.</h2>
+                <p class="marca-texto">Consulta existencias, documentos y plazos aduaneros, y programa tus citas sin llamadas ni correos.</p>
+            </div>
+
+            <small class="marca-pie">&copy; @DateTime.Now.Year · Operador logístico · Callao</small>
+        </aside>
+
+        @* ======================== Columna derecha: contenido ======================== *@
+        <main class="login-panel">
+            <div class="login-formulario">
+
+                @* --- Logo (solo en celular, donde no se ve la columna izquierda) --- *@
+                <div class="marca-logo marca-logo-movil d-lg-none">
+                    <span class="marca-icono">PA</span>
+                    <span>Portal de Autoatención</span>
+                </div>
+
+                @RenderBody()
+            </div>
+        </main>
+
+    </div>
+
+    @* --- Scripts: validación en el navegador + los de cada pantalla --- *@
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/jquery-validation/dist/jquery.validate.min.js"></script>
+    <script src="~/lib/jquery-validation-unobtrusive/dist/jquery.validate.unobtrusive.min.js"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

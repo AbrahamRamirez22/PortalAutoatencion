@@ -214,3 +214,36 @@ body {
 .validation-summary-valid {
     display: none;
 }
+
+/* --- Avisos de éxito e información (recuperación de contraseña) --- */
+.login-exito,
+.login-info {
+    margin-bottom: 20px;
+    padding: 10px 14px;
+    border-radius: 8px;
+    font-size: 0.85rem;
+}
+
+.login-exito {
+    border: 1px solid #abefc6;
+    background: #ecfdf3;
+    color: #067647;
+}
+
+.login-info {
+    border: 1px solid var(--gris-borde);
+    background: #f9fafb;
+    color: var(--gris-texto);
+}
+
+.login-info a {
+    color: var(--azul-acento);
+    font-weight: 500;
+}
+
+/* El botón principal también se usa como enlace (<a>) */
+a.btn-ingresar {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}

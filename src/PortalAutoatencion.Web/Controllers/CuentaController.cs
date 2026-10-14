@@ -1,7 +1,8 @@
 // ============================================================
 // CuentaController
-// Inicio y cierre de sesión del portal.
+// Inicio y cierre de sesión, y recuperación de contraseña.
 // Rutas: /Cuenta/Login   /Cuenta/Salir
+//        /Cuenta/Recuperar   /Cuenta/RecuperarEnviado   /Cuenta/Restablecer
 // ============================================================
 
 using System.Security.Claims;
@@ -18,11 +19,21 @@ namespace PortalAutoatencion.Web.Controllers;
 public class CuentaController : Controller
 {
     private readonly IAutenticacionService _autenticacion;
+    private readonly IRecuperacionService _recuperacion;
+    private readonly IEnvioCorreoService _correo;
+    private readonly IWebHostEnvironment _entorno;
 
-    // El servicio llega solo (inyección de dependencias, ver Program.cs)
-    public CuentaController(IAutenticacionService autenticacion)
+    // Los servicios llegan solos (inyección de dependencias, ver Program.cs)
+    public CuentaController(
+        IAutenticacionService autenticacion,
+        IRecuperacionService recuperacion,
+        IEnvioCorreoService correo,
+        IWebHostEnvironment entorno)
     {
         _autenticacion = autenticacion;
+        _recuperacion = recuperacion;
+        _correo = correo;
+        _entorno = entorno;
     }
 
     // ------------------------------------------------------------
@@ -98,6 +109,100 @@ public class CuentaController : Controller
     public async Task<IActionResult> Salir()
     {
         await HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+        return RedirectToAction(nameof(Login));
+    }
+
+    // ============================================================
+    // RECUPERACIÓN DE CONTRASEÑA (enlace con token de 15 minutos)
+    // ============================================================
+
+    // ------------------------------------------------------------
+    // GET /Cuenta/Recuperar
+    // Pantalla "¿Olvidaste tu contraseña?".
+    // ------------------------------------------------------------
+    [HttpGet]
+    public IActionResult Recuperar()
+    {
+        return View(new RecuperarViewModel());
+    }
+
+    // ------------------------------------------------------------
+    // POST /Cuenta/Recuperar
+    // Genera el enlace y lo envía al correo.
+    // ------------------------------------------------------------
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public IActionResult Recuperar(RecuperarViewModel model)
+    {
+        if (!ModelState.IsValid)
+        {
+            return View(model);
+        }
+
+        // Solo hay token si el correo existe...
+        var token = _recuperacion.GenerarToken(model.Correo);
+        if (token is not null)
+        {
+            var enlace = Url.Action(nameof(Restablecer), "Cuenta", new { token }, Request.Scheme)!;
+            _correo.EnviarRecuperacion(model.Correo.Trim(), enlace);
+
+            // Solo en desarrollo: mostrar el enlace en pantalla para probar sin correo
+            if (_entorno.IsDevelopment())
+            {
+                TempData["EnlacePrueba"] = enlace;
+            }
+        }
+
+        // ...pero el mensaje es el mismo exista o no (no revela qué correos están registrados)
+        return RedirectToAction(nameof(RecuperarEnviado));
+    }
+
+    // ------------------------------------------------------------
+    // GET /Cuenta/RecuperarEnviado
+    // Mensaje "Revisa tu correo".
+    // ------------------------------------------------------------
+    [HttpGet]
+    public IActionResult RecuperarEnviado()
+    {
+        return View();
+    }
+
+    // ------------------------------------------------------------
+    // GET /Cuenta/Restablecer?token=...
+    // Se abre desde el enlace del correo.
+    // ------------------------------------------------------------
+    [HttpGet]
+    public IActionResult Restablecer(string? token)
+    {
+        var estado = _recuperacion.Verificar(token);
+        if (estado != EstadoToken.Valido)
+        {
+            return View("EnlaceNoValido", estado);
+        }
+
+        return View(new RestablecerViewModel { Token = token! });
+    }
+
+    // ------------------------------------------------------------
+    // POST /Cuenta/Restablecer
+    // Guarda la nueva contraseña y vuelve al login.
+    // ------------------------------------------------------------
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public IActionResult Restablecer(RestablecerViewModel model)
+    {
+        if (!ModelState.IsValid)
+        {
+            return View(model);
+        }
+
+        // El token se revisa otra vez: pudo vencer mientras llenaba el formulario
+        if (!_recuperacion.Restablecer(model.Token, model.Password))
+        {
+            return View("EnlaceNoValido", _recuperacion.Verificar(model.Token));
+        }
+
+        TempData["Mensaje"] = "Tu contraseña se actualizó. Ya puedes iniciar sesión.";
         return RedirectToAction(nameof(Login));
     }
 }

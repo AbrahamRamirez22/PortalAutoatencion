@@ -1,0 +1,22 @@
+// ============================================================
+// EnvioCorreoServiceFake
+// No envía correos: escribe el enlace en la terminal (dotnet watch)
+// para poder probar la recuperación sin servidor de correo.
+// ============================================================
+
+namespace PortalAutoatencion.Web.Services.Fake;
+
+public class EnvioCorreoServiceFake : IEnvioCorreoService
+{
+    private readonly ILogger<EnvioCorreoServiceFake> _log;
+
+    public EnvioCorreoServiceFake(ILogger<EnvioCorreoServiceFake> log)
+    {
+        _log = log;
+    }
+
+    public void EnviarRecuperacion(string correo, string enlace)
+    {
+        _log.LogInformation("Correo simulado para {Correo} — enlace de recuperación: {Enlace}", correo, enlace);
+    }
+}

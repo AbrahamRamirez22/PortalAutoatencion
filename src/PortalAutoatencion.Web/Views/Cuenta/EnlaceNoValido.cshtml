@@ -1,0 +1,25 @@
+@* ============================================================
+   Vista: EnlaceNoValido
+   El enlace de recuperación venció, ya se usó o no existe.
+   ============================================================ *@
+
+@model EstadoToken
+@{
+    Layout = "_LayoutCuenta";
+
+    var (titulo, texto) = Model switch
+    {
+        EstadoToken.Vencido => ("El enlace venció", "Los enlaces duran 15 minutos. Solicita uno nuevo para continuar."),
+        EstadoToken.Usado   => ("El enlace ya no es válido", "Ya se usó o pediste uno más reciente. Revisa el último correo o solicita otro enlace."),
+        _                   => ("El enlace no es válido", "Puede que esté incompleto. Copia el enlace completo del correo o solicita uno nuevo.")
+    };
+
+    ViewData["Title"] = titulo;
+}
+
+<h1 class="login-titulo">@titulo</h1>
+<p class="login-subtitulo">@texto</p>
+
+<a asp-action="Recuperar" class="btn btn-ingresar w-100">Solicitar un nuevo enlace</a>
+
+<p class="login-ayuda"><a asp-action="Login" class="login-enlace">← Volver a iniciar sesión</a></p>

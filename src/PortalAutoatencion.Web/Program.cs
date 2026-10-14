@@ -40,6 +40,8 @@ builder.Services
 
 // Servicios de datos (versión de prueba; el backend los reemplaza aquí)
 builder.Services.AddScoped<IAutenticacionService, AutenticacionServiceFake>();
+builder.Services.AddScoped<IRecuperacionService, RecuperacionServiceFake>();
+builder.Services.AddScoped<IEnvioCorreoService, EnvioCorreoServiceFake>();
 builder.Services.AddScoped<ITableroService, TableroServiceFake>();
 builder.Services.AddScoped<IExistenciaService, ExistenciaServiceFake>();
 builder.Services.AddScoped<IIngresoService, IngresoServiceFake>();
