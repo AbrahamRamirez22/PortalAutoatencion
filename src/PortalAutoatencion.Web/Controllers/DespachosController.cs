@@ -30,45 +30,20 @@ public class DespachosController : Controller
     // ------------------------------------------------------------
     // GET /Despachos?buscar=...&desde=...&hasta=...&estado=...
     // ------------------------------------------------------------
-    public IActionResult Index([FromQuery] DespachosFiltro filtro)
+    public async Task<IActionResult> Index([FromQuery] DespachosFiltro filtro)
     {
-        IEnumerable<AutorizacionRetiroItem> resultado = _despachos.ObtenerDespachos(IdCliente);
-
-        // Búsqueda por autorización, producto, lote o guía
-        if (!string.IsNullOrWhiteSpace(filtro.Buscar))
-        {
-            var texto = filtro.Buscar.Trim();
-            resultado = resultado.Where(a =>
-                a.NumeroAutorizacion.Contains(texto, StringComparison.OrdinalIgnoreCase) ||
-                a.DetalleTexto.Contains(texto, StringComparison.OrdinalIgnoreCase));
-        }
-
-        // Rango de fechas (incluye el día "hasta" completo)
-        if (filtro.Desde is not null)
-        {
-            resultado = resultado.Where(a => a.FechaAutorizacion.Date >= filtro.Desde.Value.Date);
-        }
-        if (filtro.Hasta is not null)
-        {
-            resultado = resultado.Where(a => a.FechaAutorizacion.Date <= filtro.Hasta.Value.Date);
-        }
-
-        // Estado
-        if (!string.IsNullOrEmpty(filtro.Estado))
-        {
-            resultado = resultado.Where(a => a.Estado == filtro.Estado);
-        }
-
-        return View(new DespachosViewModel { Filtro = filtro, Items = resultado.ToList() });
+        // El servicio aplica los filtros (en SQL será el WHERE de la consulta)
+        var despachos = await _despachos.ObtenerDespachosAsync(IdCliente, filtro);
+        return View(new DespachosViewModel { Filtro = filtro, Items = despachos });
     }
 
     // ------------------------------------------------------------
     // GET /Despachos/Detalle/5
     // ------------------------------------------------------------
-    public IActionResult Detalle(int id)
+    public async Task<IActionResult> Detalle(int id)
     {
         // Si el despacho no es de este cliente, el servicio devuelve null
-        var detalle = _despachos.ObtenerDetalle(IdCliente, id);
+        var detalle = await _despachos.ObtenerDetalleAsync(IdCliente, id);
         if (detalle is null)
         {
             return NotFound();

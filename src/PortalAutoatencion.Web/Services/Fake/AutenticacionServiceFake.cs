@@ -20,7 +20,10 @@ public class AutenticacionServiceFake : IAutenticacionService
     public const int MaxIntentos = 5;
     public const int MinutosBloqueo = 15;
 
-    public ResultadoLogin Validar(string correo, string password)
+    public Task<ResultadoLogin> ValidarAsync(string correo, string password) =>
+        Task.FromResult(Validar(correo, password));
+
+    private static ResultadoLogin Validar(string correo, string password)
     {
         lock (Usuarios)
         {

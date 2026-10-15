@@ -4,6 +4,8 @@
 // - Ahora: AutenticacionServiceFake (usuarios de prueba en memoria)
 // - Después: implementación real del backend (SQL Server + hash)
 // La pantalla no cambia al pasar de una a otra.
+// Asíncrono (Task): el servidor no se queda bloqueado esperando
+// a la base de datos y puede atender a otros usuarios mientras tanto.
 // ============================================================
 
 using PortalAutoatencion.Web.Models;
@@ -13,7 +15,7 @@ namespace PortalAutoatencion.Web.Services;
 public interface IAutenticacionService
 {
     // Revisa las credenciales y dice si puede entrar (y si no, por qué).
-    ResultadoLogin Validar(string correo, string password);
+    Task<ResultadoLogin> ValidarAsync(string correo, string password);
 }
 
 // ------------------------------------------------------------

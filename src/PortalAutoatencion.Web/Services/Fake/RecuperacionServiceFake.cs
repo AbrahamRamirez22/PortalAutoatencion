@@ -28,7 +28,9 @@ public class RecuperacionServiceFake : IRecuperacionService
     }
 
     // --- 1. Crear el token ---
-    public string? GenerarToken(string correo)
+    public Task<string?> GenerarTokenAsync(string correo) => Task.FromResult(GenerarToken(correo));
+
+    private static string? GenerarToken(string correo)
     {
         correo = correo.Trim();
         var usuario = AutenticacionServiceFake.Buscar(correo);
@@ -55,7 +57,9 @@ public class RecuperacionServiceFake : IRecuperacionService
     }
 
     // --- 2. Revisar el enlace ---
-    public EstadoToken Verificar(string? token)
+    public Task<EstadoToken> VerificarAsync(string? token) => Task.FromResult(Verificar(token));
+
+    private static EstadoToken Verificar(string? token)
     {
         if (string.IsNullOrWhiteSpace(token))
         {
@@ -72,7 +76,9 @@ public class RecuperacionServiceFake : IRecuperacionService
     }
 
     // --- 3. Cambiar la contraseña ---
-    public bool Restablecer(string token, string nuevaPassword)
+    public Task<bool> RestablecerAsync(string token, string nuevaPassword) => Task.FromResult(Restablecer(token, nuevaPassword));
+
+    private static bool Restablecer(string token, string nuevaPassword)
     {
         lock (_solicitudes)
         {

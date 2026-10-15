@@ -15,25 +15,48 @@ public class IngresoServiceFake : IIngresoService
     // ------------------------------------------------------------
     // Lista de órdenes del cliente (más recientes primero)
     // ------------------------------------------------------------
-    public List<OrdenIngresoItem> ObtenerOrdenes(int idCliente) =>
-        OrdenesIngreso
+    public Task<List<OrdenIngresoItem>> ObtenerOrdenesAsync(int idCliente, IngresosFiltro? filtro = null)
+    {
+        IEnumerable<OrdenIngresoItem> ordenes = OrdenesIngreso
             .Where(o => o.IdCliente == idCliente)        // segregación por depositante
-            .Select(Cabecera)
-            .OrderByDescending(o => o.FechaIngreso)
-            .ToList();
+            .Select(Cabecera);
+
+        if (filtro is not null)
+        {
+            // Búsqueda por número de orden, mercadería o producto
+            if (!string.IsNullOrWhiteSpace(filtro.Buscar))
+            {
+                var texto = filtro.Buscar.Trim();
+                ordenes = ordenes.Where(o =>
+                    o.NumeroOrden.Contains(texto, StringComparison.OrdinalIgnoreCase) ||
+                    o.DescripcionMercaderia.Contains(texto, StringComparison.OrdinalIgnoreCase) ||
+                    o.ProductosTexto.Contains(texto, StringComparison.OrdinalIgnoreCase));
+            }
+
+            // Rango de fechas (incluye el día "hasta" completo)
+            if (filtro.Desde is not null) ordenes = ordenes.Where(o => o.FechaIngreso.Date >= filtro.Desde.Value.Date);
+            if (filtro.Hasta is not null) ordenes = ordenes.Where(o => o.FechaIngreso.Date <= filtro.Hasta.Value.Date);
+
+            // Tipo de ingreso
+            if (filtro.Tipo == "Aduanero") ordenes = ordenes.Where(o => o.EsAduanero);
+            else if (filtro.Tipo == "Nacionalizado") ordenes = ordenes.Where(o => !o.EsAduanero);
+        }
+
+        return Task.FromResult(ordenes.OrderByDescending(o => o.FechaIngreso).ToList());
+    }
 
     // ------------------------------------------------------------
     // Detalle: el filtro por cliente evita ver órdenes ajenas
     // ------------------------------------------------------------
-    public OrdenIngresoDetalleViewModel? ObtenerDetalle(int idCliente, int idOrdenIngreso)
+    public Task<OrdenIngresoDetalleViewModel?> ObtenerDetalleAsync(int idCliente, int idOrdenIngreso)
     {
         var orden = OrdenesIngreso.FirstOrDefault(o => o.IdCliente == idCliente && o.IdOrdenIngreso == idOrdenIngreso);
         if (orden is null)
         {
-            return null;
+            return Task.FromResult<OrdenIngresoDetalleViewModel?>(null);
         }
 
-        return new OrdenIngresoDetalleViewModel
+        return Task.FromResult<OrdenIngresoDetalleViewModel?>(new OrdenIngresoDetalleViewModel
         {
             Orden = Cabecera(orden),
             Lineas = Lineas(orden.IdOrdenIngreso)
@@ -47,7 +70,7 @@ public class IngresoServiceFake : IIngresoService
                     UnidadBulto = x.Producto.UnidadBulto,
                 })
                 .ToList(),
-        };
+        });
     }
 
     // --- Líneas de una orden con su producto (JOIN DetOrdenIngresos + Productos) ---

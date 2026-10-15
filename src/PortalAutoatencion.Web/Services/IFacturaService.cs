@@ -3,6 +3,8 @@
 // Contrato de la consulta de facturas.
 // - Ahora: FacturaServiceFake (datos de prueba + PDF simulado)
 // - Después: FacturacionServiceSql + cliente de Nubefact
+// Asíncrono (Task): el servidor no se queda bloqueado esperando
+// a la base de datos y puede atender a otros usuarios mientras tanto.
 // ============================================================
 
 using PortalAutoatencion.Web.Models.Facturas;
@@ -11,12 +13,12 @@ namespace PortalAutoatencion.Web.Services;
 
 public interface IFacturaService
 {
-    // Facturas de UN cliente (segregación por depositante)
-    List<FacturaItem> ObtenerFacturas(int idCliente);
+    // Facturas de UN cliente (segregación por depositante; el filtro lo aplica la consulta)
+    Task<List<FacturaItem>> ObtenerFacturasAsync(int idCliente, FacturasFiltro? filtro = null);
 
     // PDF del comprobante. Devuelve null si la factura no existe
     // o si NO pertenece a ese cliente.
-    ArchivoPdf? ObtenerPdf(int idCliente, int idFacturado);
+    Task<ArchivoPdf?> ObtenerPdfAsync(int idCliente, int idFacturado);
 }
 
 // Archivo listo para descargar

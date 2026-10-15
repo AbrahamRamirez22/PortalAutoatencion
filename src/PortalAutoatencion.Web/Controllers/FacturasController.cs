@@ -30,42 +30,16 @@ public class FacturasController : Controller
     // ------------------------------------------------------------
     // GET /Facturas?buscar=...&desde=...&hasta=...&estado=...&moneda=...
     // ------------------------------------------------------------
-    public IActionResult Index([FromQuery] FacturasFiltro filtro)
+    public async Task<IActionResult> Index([FromQuery] FacturasFiltro filtro)
     {
-        var todas = _facturas.ObtenerFacturas(IdCliente);
-        IEnumerable<FacturaItem> resultado = todas;
-
-        // Búsqueda por serie y número
-        if (!string.IsNullOrWhiteSpace(filtro.Buscar))
-        {
-            var texto = filtro.Buscar.Trim();
-            resultado = resultado.Where(f => f.NumeroComprobante.Contains(texto, StringComparison.OrdinalIgnoreCase));
-        }
-
-        // Rango de fechas de emisión
-        if (filtro.Desde is not null)
-        {
-            resultado = resultado.Where(f => f.FechaEmision.Date >= filtro.Desde.Value.Date);
-        }
-        if (filtro.Hasta is not null)
-        {
-            resultado = resultado.Where(f => f.FechaEmision.Date <= filtro.Hasta.Value.Date);
-        }
-
-        // Estado y moneda
-        if (!string.IsNullOrEmpty(filtro.Estado))
-        {
-            resultado = resultado.Where(f => f.Estado == filtro.Estado);
-        }
-        if (!string.IsNullOrEmpty(filtro.Moneda))
-        {
-            resultado = resultado.Where(f => f.Moneda == filtro.Moneda);
-        }
+        // Todas (para el resumen) y las filtradas (para la tabla)
+        var todas = await _facturas.ObtenerFacturasAsync(IdCliente);
+        var filtradas = await _facturas.ObtenerFacturasAsync(IdCliente, filtro);
 
         return View(new FacturasViewModel
         {
             Filtro = filtro,
-            Items = resultado.ToList(),
+            Items = filtradas,
             SaldoPen = todas.Where(f => f.Moneda == "PEN").Sum(f => f.Saldo),
             SaldoUsd = todas.Where(f => f.Moneda == "USD").Sum(f => f.Saldo),
             FacturasVencidas = todas.Count(f => f.Estado == EstadoFactura.Vencida),
@@ -76,10 +50,10 @@ public class FacturasController : Controller
     // ------------------------------------------------------------
     // GET /Facturas/Pdf/5
     // ------------------------------------------------------------
-    public IActionResult Pdf(int id)
+    public async Task<IActionResult> Pdf(int id)
     {
         // Si la factura no es de este cliente, el servicio devuelve null
-        var archivo = _facturas.ObtenerPdf(IdCliente, id);
+        var archivo = await _facturas.ObtenerPdfAsync(IdCliente, id);
         if (archivo is null)
         {
             return NotFound();

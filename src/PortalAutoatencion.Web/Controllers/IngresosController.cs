@@ -30,50 +30,20 @@ public class IngresosController : Controller
     // ------------------------------------------------------------
     // GET /Ingresos?buscar=...&desde=...&hasta=...&tipo=...
     // ------------------------------------------------------------
-    public IActionResult Index([FromQuery] IngresosFiltro filtro)
+    public async Task<IActionResult> Index([FromQuery] IngresosFiltro filtro)
     {
-        IEnumerable<OrdenIngresoItem> resultado = _ingresos.ObtenerOrdenes(IdCliente);
-
-        // Búsqueda por número de orden, mercadería o producto
-        if (!string.IsNullOrWhiteSpace(filtro.Buscar))
-        {
-            var texto = filtro.Buscar.Trim();
-            resultado = resultado.Where(o =>
-                o.NumeroOrden.Contains(texto, StringComparison.OrdinalIgnoreCase) ||
-                o.DescripcionMercaderia.Contains(texto, StringComparison.OrdinalIgnoreCase) ||
-                o.ProductosTexto.Contains(texto, StringComparison.OrdinalIgnoreCase));
-        }
-
-        // Rango de fechas (incluye el día "hasta" completo)
-        if (filtro.Desde is not null)
-        {
-            resultado = resultado.Where(o => o.FechaIngreso.Date >= filtro.Desde.Value.Date);
-        }
-        if (filtro.Hasta is not null)
-        {
-            resultado = resultado.Where(o => o.FechaIngreso.Date <= filtro.Hasta.Value.Date);
-        }
-
-        // Tipo de ingreso
-        if (filtro.Tipo == "Aduanero")
-        {
-            resultado = resultado.Where(o => o.EsAduanero);
-        }
-        else if (filtro.Tipo == "Nacionalizado")
-        {
-            resultado = resultado.Where(o => !o.EsAduanero);
-        }
-
-        return View(new IngresosViewModel { Filtro = filtro, Items = resultado.ToList() });
+        // El servicio aplica los filtros (en SQL será el WHERE de la consulta)
+        var ordenes = await _ingresos.ObtenerOrdenesAsync(IdCliente, filtro);
+        return View(new IngresosViewModel { Filtro = filtro, Items = ordenes });
     }
 
     // ------------------------------------------------------------
     // GET /Ingresos/Detalle/5
     // ------------------------------------------------------------
-    public IActionResult Detalle(int id)
+    public async Task<IActionResult> Detalle(int id)
     {
         // Si la orden no es de este cliente, el servicio devuelve null
-        var detalle = _ingresos.ObtenerDetalle(IdCliente, id);
+        var detalle = await _ingresos.ObtenerDetalleAsync(IdCliente, id);
         if (detalle is null)
         {
             return NotFound();

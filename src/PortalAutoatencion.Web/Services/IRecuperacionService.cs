@@ -4,6 +4,8 @@
 // - El token vence en 15 minutos y sirve una sola vez.
 // - Se guarda el hash del token, nunca el token.
 // - Pedir otro enlace anula el anterior.
+// Asíncrono (Task): el servidor no se queda bloqueado esperando
+// a la base de datos y puede atender a otros usuarios mientras tanto.
 // ============================================================
 
 using PortalAutoatencion.Web.Models;
@@ -14,11 +16,11 @@ public interface IRecuperacionService
 {
     // Crea el token si el correo existe; null si no existe.
     // (La pantalla muestra el mismo mensaje en ambos casos.)
-    string? GenerarToken(string correo);
+    Task<string?> GenerarTokenAsync(string correo);
 
     // Revisa si el enlace todavía sirve.
-    EstadoToken Verificar(string? token);
+    Task<EstadoToken> VerificarAsync(string? token);
 
     // Cambia la contraseña y anula el token. false si el token no sirve.
-    bool Restablecer(string token, string nuevaPassword);
+    Task<bool> RestablecerAsync(string token, string nuevaPassword);
 }

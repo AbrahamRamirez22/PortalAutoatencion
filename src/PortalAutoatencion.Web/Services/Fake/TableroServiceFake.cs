@@ -29,27 +29,34 @@ public class TableroServiceFake : ITableroService
     // ------------------------------------------------------------
     // Tablero del cliente (todo calculado desde sus datos)
     // ------------------------------------------------------------
-    public TableroClienteViewModel ObtenerTableroCliente(int idCliente)
+    public async Task<TableroClienteViewModel> ObtenerTableroClienteAsync(int idCliente)
     {
-        var existencias = _existencias.ObtenerExistencias(idCliente);
+        var existencias = await _existencias.ObtenerExistenciasAsync(idCliente);
         var facturas = Facturados.Where(f => f.IdCliente == idCliente).ToList();
 
         // Últimos movimientos: líneas de ingreso + líneas entregadas
-        var ingresos = _ingresos.ObtenerOrdenes(idCliente)
-            .SelectMany(o => _ingresos.ObtenerDetalle(idCliente, o.IdOrdenIngreso)!.Lineas
-                .Select(l => new MovimientoItem
-                {
-                    FechaHora = o.FechaIngreso,
-                    TipoMovimiento = "Ingreso",
-                    Producto = l.Producto,
-                    Lote = l.Lote,
-                    Cantidad = l.CantidadBultos,
-                    Documento = o.NumeroOrden,
-                }));
+        var ingresos = new List<MovimientoItem>();
+        foreach (var o in await _ingresos.ObtenerOrdenesAsync(idCliente))
+        {
+            var detalle = await _ingresos.ObtenerDetalleAsync(idCliente, o.IdOrdenIngreso);
+            ingresos.AddRange(detalle!.Lineas.Select(l => new MovimientoItem
+            {
+                FechaHora = o.FechaIngreso,
+                TipoMovimiento = "Ingreso",
+                Producto = l.Producto,
+                Lote = l.Lote,
+                Cantidad = l.CantidadBultos,
+                Documento = o.NumeroOrden,
+            }));
+        }
 
-        var despachos = _despachos.ObtenerDespachos(idCliente)
-            .Where(d => d.TieneConstancia)
-            .Select(d => _despachos.ObtenerDetalle(idCliente, d.IdAutorizacionRetiro)!)
+        var detallesDespacho = new List<Models.Despachos.DespachoDetalleViewModel>();
+        foreach (var d in (await _despachos.ObtenerDespachosAsync(idCliente)).Where(d => d.TieneConstancia))
+        {
+            detallesDespacho.Add((await _despachos.ObtenerDetalleAsync(idCliente, d.IdAutorizacionRetiro))!);
+        }
+
+        var despachos = detallesDespacho
             .SelectMany(d => d.Lineas.Select(l => new MovimientoItem
             {
                 FechaHora = d.FechaConstancia!.Value,
@@ -95,8 +102,16 @@ public class TableroServiceFake : ITableroService
     // ------------------------------------------------------------
     // Tablero de operaciones (Administrador)
     // ------------------------------------------------------------
-    public TableroOperacionesViewModel ObtenerTableroOperaciones()
+    public async Task<TableroOperacionesViewModel> ObtenerTableroOperacionesAsync()
     {
+        // Lotes por vencer de todos los clientes
+        var lotesPorVencer = 0;
+        foreach (var cliente in Clientes)
+        {
+            lotesPorVencer += (await _existencias.ObtenerExistenciasAsync(cliente.IdCliente))
+                .Count(e => e.Estado == EstadoAduanero.PorVencer);
+        }
+
         var pendientes = CitasConHora()
             .Where(c => c.Item.Estado == "Pendiente")
             .Select(c => c.Item)
@@ -116,8 +131,7 @@ public class TableroServiceFake : ITableroService
 
             ClientesActivos = Clientes.Count(c => c.IsPortalActivo),
             CitasPorAprobar = pendientes.Count,
-            LotesPorVencer = Clientes.Sum(c => _existencias.ObtenerExistencias(c.IdCliente)
-                                                           .Count(e => e.Estado == EstadoAduanero.PorVencer)),
+            LotesPorVencer = lotesPorVencer,
 
             CitasPendientes = pendientes,
         };
@@ -126,15 +140,15 @@ public class TableroServiceFake : ITableroService
     // ------------------------------------------------------------
     // Tablero del Operador de Almacén (citas de hoy)
     // ------------------------------------------------------------
-    public TableroAlmacenViewModel ObtenerTableroAlmacen()
+    public Task<TableroAlmacenViewModel> ObtenerTableroAlmacenAsync()
     {
-        return new TableroAlmacenViewModel
+        return Task.FromResult(new TableroAlmacenViewModel
         {
             CitasHoy = CitasConHora()
                 .Where(c => c.Item.Fecha == Hoy && (c.Item.Estado == "Aprobada" || c.Item.Estado == "Atendida"))
                 .Select(c => c.Item)
                 .ToList(),
-        };
+        });
     }
 
     // --- Citas con su franja y cliente (JOIN Cita + FranjaHoraria + Clientes), ordenadas ---

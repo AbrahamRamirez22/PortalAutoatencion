@@ -13,7 +13,7 @@ namespace PortalAutoatencion.Web.Services.Fake;
 
 public class ExistenciaServiceFake : IExistenciaService
 {
-    public List<ExistenciaItem> ObtenerExistencias(int idCliente)
+    public Task<List<ExistenciaItem>> ObtenerExistenciasAsync(int idCliente, ExistenciasFiltro? filtro = null)
     {
         var existencias =
             from d in DetOrdenesIngreso
@@ -42,7 +42,28 @@ public class ExistenciaServiceFake : IExistenciaService
                 DiasUltimaAlerta = alerta?.Dias,
             };
 
-        return existencias.ToList();
+        IEnumerable<ExistenciaItem> resultado = existencias.ToList();
+
+        if (filtro is not null)
+        {
+            // Búsqueda por producto, código o lote
+            if (!string.IsNullOrWhiteSpace(filtro.Buscar))
+            {
+                var texto = filtro.Buscar.Trim();
+                resultado = resultado.Where(e =>
+                    e.Producto.Contains(texto, StringComparison.OrdinalIgnoreCase) ||
+                    e.CodigoProducto.Contains(texto, StringComparison.OrdinalIgnoreCase) ||
+                    (e.Lote ?? "").Contains(texto, StringComparison.OrdinalIgnoreCase));
+            }
+
+            // Estado del plazo y tipo
+            if (!string.IsNullOrEmpty(filtro.Estado)) resultado = resultado.Where(e => e.Estado == filtro.Estado);
+            if (filtro.Tipo == "Aduanero") resultado = resultado.Where(e => e.EsAduanero);
+            else if (filtro.Tipo == "Nacionalizado") resultado = resultado.Where(e => !e.EsAduanero);
+        }
+
+        // Los más urgentes primero; los nacionalizados al final
+        return Task.FromResult(resultado.OrderBy(e => e.DiasRestantes ?? int.MaxValue).ToList());
     }
 
     // Bultos ya entregados de un lote: DetAutorizacionRetiros → DetConstanciaEntregas

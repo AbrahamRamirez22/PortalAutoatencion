@@ -27,48 +27,23 @@ public class ExistenciasController : Controller
     // ------------------------------------------------------------
     // GET /Existencias?buscar=...&estado=...&tipo=...
     // ------------------------------------------------------------
-    public IActionResult Index([FromQuery] ExistenciasFiltro filtro)
+    public async Task<IActionResult> Index([FromQuery] ExistenciasFiltro filtro)
     {
         // 1. Cliente de la sesión (nunca de la URL)
         var idCliente = int.Parse(User.FindFirstValue("IdCliente")!);
-        var todas = _existencias.ObtenerExistencias(idCliente);
 
-        // 2. Aplicar filtros
-        IEnumerable<ExistenciaItem> resultado = todas;
+        // 2. Todas (para el resumen) y las filtradas (para la tabla)
+        var todas = await _existencias.ObtenerExistenciasAsync(idCliente);
+        var filtradas = await _existencias.ObtenerExistenciasAsync(idCliente, filtro);
 
-        if (!string.IsNullOrWhiteSpace(filtro.Buscar))
-        {
-            var texto = filtro.Buscar.Trim();
-            resultado = resultado.Where(e =>
-                e.Producto.Contains(texto, StringComparison.OrdinalIgnoreCase) ||
-                e.CodigoProducto.Contains(texto, StringComparison.OrdinalIgnoreCase) ||
-                (e.Lote ?? "").Contains(texto, StringComparison.OrdinalIgnoreCase));
-        }
-
-        if (!string.IsNullOrEmpty(filtro.Estado))
-        {
-            resultado = resultado.Where(e => e.Estado == filtro.Estado);
-        }
-
-        if (filtro.Tipo == "Aduanero")
-        {
-            resultado = resultado.Where(e => e.EsAduanero);
-        }
-        else if (filtro.Tipo == "Nacionalizado")
-        {
-            resultado = resultado.Where(e => !e.EsAduanero);
-        }
-
-        // 3. Armar la pantalla: los más urgentes primero, luego los nacionalizados
+        // 3. Armar la pantalla
         var modelo = new ExistenciasViewModel
         {
             Filtro = filtro,
             TotalLotes = todas.Count,
             LotesPorVencer = todas.Count(e => e.Estado == EstadoAduanero.PorVencer),
             LotesVencidos = todas.Count(e => e.Estado == EstadoAduanero.Vencido),
-            Items = resultado
-                .OrderBy(e => e.DiasRestantes ?? int.MaxValue)
-                .ToList(),
+            Items = filtradas,
         };
 
         return View(modelo);

@@ -67,7 +67,7 @@ public class CuentaController : Controller
         }
 
         // 2. Validar usuario y contraseña
-        var resultado = _autenticacion.Validar(model.Correo, model.Password);
+        var resultado = await _autenticacion.ValidarAsync(model.Correo, model.Password);
         if (resultado.Estado != EstadoLogin.Exitoso)
         {
             ModelState.AddModelError(string.Empty, MensajeError(resultado));
@@ -146,7 +146,7 @@ public class CuentaController : Controller
     // ------------------------------------------------------------
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public IActionResult Recuperar(RecuperarViewModel model)
+    public async Task<IActionResult> Recuperar(RecuperarViewModel model)
     {
         if (!ModelState.IsValid)
         {
@@ -154,11 +154,11 @@ public class CuentaController : Controller
         }
 
         // Solo hay token si el correo existe...
-        var token = _recuperacion.GenerarToken(model.Correo);
+        var token = await _recuperacion.GenerarTokenAsync(model.Correo);
         if (token is not null)
         {
             var enlace = Url.Action(nameof(Restablecer), "Cuenta", new { token }, Request.Scheme)!;
-            _correo.EnviarRecuperacion(model.Correo.Trim(), enlace);
+            await _correo.EnviarRecuperacionAsync(model.Correo.Trim(), enlace);
 
             // Solo en desarrollo: mostrar el enlace en pantalla para probar sin correo
             if (_entorno.IsDevelopment())
@@ -186,9 +186,9 @@ public class CuentaController : Controller
     // Se abre desde el enlace del correo.
     // ------------------------------------------------------------
     [HttpGet]
-    public IActionResult Restablecer(string? token)
+    public async Task<IActionResult> Restablecer(string? token)
     {
-        var estado = _recuperacion.Verificar(token);
+        var estado = await _recuperacion.VerificarAsync(token);
         if (estado != EstadoToken.Valido)
         {
             return View("EnlaceNoValido", estado);
@@ -203,7 +203,7 @@ public class CuentaController : Controller
     // ------------------------------------------------------------
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public IActionResult Restablecer(RestablecerViewModel model)
+    public async Task<IActionResult> Restablecer(RestablecerViewModel model)
     {
         if (!ModelState.IsValid)
         {
@@ -211,9 +211,9 @@ public class CuentaController : Controller
         }
 
         // El token se revisa otra vez: pudo vencer mientras llenaba el formulario
-        if (!_recuperacion.Restablecer(model.Token, model.Password))
+        if (!await _recuperacion.RestablecerAsync(model.Token, model.Password))
         {
-            return View("EnlaceNoValido", _recuperacion.Verificar(model.Token));
+            return View("EnlaceNoValido", await _recuperacion.VerificarAsync(model.Token));
         }
 
         TempData["Mensaje"] = "Tu contraseña se actualizó. Ya puedes iniciar sesión.";

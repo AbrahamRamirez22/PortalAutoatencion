@@ -27,21 +27,21 @@ public class HomeController : Controller
     // ------------------------------------------------------------
     // GET /  (Tablero)
     // ------------------------------------------------------------
-    public IActionResult Index()
+    public async Task<IActionResult> Index()
     {
         if (User.IsInRole(Perfiles.Cliente))
         {
             // El IdCliente sale de la sesión, nunca de la pantalla
             var idCliente = int.Parse(User.FindFirstValue("IdCliente")!);
-            return View("TableroCliente", _tablero.ObtenerTableroCliente(idCliente));
+            return View("TableroCliente", await _tablero.ObtenerTableroClienteAsync(idCliente));
         }
 
         if (User.IsInRole(Perfiles.OperadorAlmacen))
         {
-            return View("TableroAlmacen", _tablero.ObtenerTableroAlmacen());
+            return View("TableroAlmacen", await _tablero.ObtenerTableroAlmacenAsync());
         }
 
-        return View("TableroOperaciones", _tablero.ObtenerTableroOperaciones());
+        return View("TableroOperaciones", await _tablero.ObtenerTableroOperacionesAsync());
     }
 
     // ------------------------------------------------------------

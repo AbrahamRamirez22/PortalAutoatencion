@@ -16,8 +16,9 @@ public class FacturaServiceFake : IFacturaService
     // ------------------------------------------------------------
     // Facturas del cliente (más recientes primero)
     // ------------------------------------------------------------
-    public List<FacturaItem> ObtenerFacturas(int idCliente) =>
-        Facturados
+    public Task<List<FacturaItem>> ObtenerFacturasAsync(int idCliente, FacturasFiltro? filtro = null)
+    {
+        IEnumerable<FacturaItem> facturas = Facturados
             .Where(f => f.IdCliente == idCliente)        // segregación por depositante
             .OrderByDescending(f => f.FechaEmision)
             .Select(f => new FacturaItem
@@ -33,15 +34,33 @@ public class FacturaServiceFake : IFacturaService
                 Total = f.Total,
                 Cobrado = f.Cobrado,
                 Saldo = f.Saldo,
-            })
-            .ToList();
+            });
+
+        if (filtro is not null)
+        {
+            // Búsqueda por serie y número
+            if (!string.IsNullOrWhiteSpace(filtro.Buscar))
+            {
+                var texto = filtro.Buscar.Trim();
+                facturas = facturas.Where(f => f.NumeroComprobante.Contains(texto, StringComparison.OrdinalIgnoreCase));
+            }
+
+            // Fechas de emisión, estado y moneda
+            if (filtro.Desde is not null) facturas = facturas.Where(f => f.FechaEmision.Date >= filtro.Desde.Value.Date);
+            if (filtro.Hasta is not null) facturas = facturas.Where(f => f.FechaEmision.Date <= filtro.Hasta.Value.Date);
+            if (!string.IsNullOrEmpty(filtro.Estado)) facturas = facturas.Where(f => f.Estado == filtro.Estado);
+            if (!string.IsNullOrEmpty(filtro.Moneda)) facturas = facturas.Where(f => f.Moneda == filtro.Moneda);
+        }
+
+        return Task.FromResult(facturas.ToList());
+    }
 
     // ------------------------------------------------------------
     // PDF: primero se valida que la factura sea del cliente
     // ------------------------------------------------------------
-    public ArchivoPdf? ObtenerPdf(int idCliente, int idFacturado)
+    public async Task<ArchivoPdf?> ObtenerPdfAsync(int idCliente, int idFacturado)
     {
-        var factura = ObtenerFacturas(idCliente).FirstOrDefault(f => f.IdFacturado == idFacturado);
+        var factura = (await ObtenerFacturasAsync(idCliente)).FirstOrDefault(f => f.IdFacturado == idFacturado);
         if (factura is null)
         {
             return null;

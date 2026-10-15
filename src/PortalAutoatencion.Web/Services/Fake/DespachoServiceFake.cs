@@ -15,35 +15,54 @@ public class DespachoServiceFake : IDespachoService
     // ------------------------------------------------------------
     // Lista de despachos del cliente (más recientes primero)
     // ------------------------------------------------------------
-    public List<AutorizacionRetiroItem> ObtenerDespachos(int idCliente) =>
-        Autorizaciones
+    public Task<List<AutorizacionRetiroItem>> ObtenerDespachosAsync(int idCliente, DespachosFiltro? filtro = null)
+    {
+        IEnumerable<AutorizacionRetiroItem> despachos = Autorizaciones
             .Where(a => a.IdCliente == idCliente)        // segregación por depositante
-            .Select(a => Cabecera(a, Lineas(a.IdAutorizacionRetiro)))
-            .OrderByDescending(a => a.FechaAutorizacion)
-            .ToList();
+            .Select(a => Cabecera(a, Lineas(a.IdAutorizacionRetiro)));
+
+        if (filtro is not null)
+        {
+            // Búsqueda por autorización, producto, lote o guía
+            if (!string.IsNullOrWhiteSpace(filtro.Buscar))
+            {
+                var texto = filtro.Buscar.Trim();
+                despachos = despachos.Where(a =>
+                    a.NumeroAutorizacion.Contains(texto, StringComparison.OrdinalIgnoreCase) ||
+                    a.DetalleTexto.Contains(texto, StringComparison.OrdinalIgnoreCase));
+            }
+
+            // Rango de fechas y estado
+            if (filtro.Desde is not null) despachos = despachos.Where(a => a.FechaAutorizacion.Date >= filtro.Desde.Value.Date);
+            if (filtro.Hasta is not null) despachos = despachos.Where(a => a.FechaAutorizacion.Date <= filtro.Hasta.Value.Date);
+            if (!string.IsNullOrEmpty(filtro.Estado)) despachos = despachos.Where(a => a.Estado == filtro.Estado);
+        }
+
+        return Task.FromResult(despachos.OrderByDescending(a => a.FechaAutorizacion).ToList());
+    }
 
     // ------------------------------------------------------------
     // Detalle: el filtro por cliente evita ver despachos ajenos
     // ------------------------------------------------------------
-    public DespachoDetalleViewModel? ObtenerDetalle(int idCliente, int idAutorizacionRetiro)
+    public Task<DespachoDetalleViewModel?> ObtenerDetalleAsync(int idCliente, int idAutorizacionRetiro)
     {
         var autorizacion = Autorizaciones.FirstOrDefault(a =>
             a.IdCliente == idCliente && a.IdAutorizacionRetiro == idAutorizacionRetiro);
         if (autorizacion is null)
         {
-            return null;
+            return Task.FromResult<DespachoDetalleViewModel?>(null);
         }
 
         var lineas = Lineas(autorizacion.IdAutorizacionRetiro);
         var constancia = Constancias.FirstOrDefault(c => c.IdAutorizacionRetiro == autorizacion.IdAutorizacionRetiro);
 
-        return new DespachoDetalleViewModel
+        return Task.FromResult<DespachoDetalleViewModel?>(new DespachoDetalleViewModel
         {
             Autorizacion = Cabecera(autorizacion, lineas),
             NumeroConstancia = constancia?.Correlativo,
             FechaConstancia = constancia?.FechaConstancia,
             Lineas = lineas,
-        };
+        });
     }
 
     // --- Líneas autorizadas con lo entregado (JOIN de 5 tablas) ---

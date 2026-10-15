@@ -15,8 +15,9 @@ public class EnvioCorreoServiceFake : IEnvioCorreoService
         _log = log;
     }
 
-    public void EnviarRecuperacion(string correo, string enlace)
+    public Task EnviarRecuperacionAsync(string correo, string enlace)
     {
         _log.LogInformation("Correo simulado para {Correo} — enlace de recuperación: {Enlace}", correo, enlace);
+        return Task.CompletedTask;
     }
 }
