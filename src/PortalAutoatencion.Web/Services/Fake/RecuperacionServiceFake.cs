@@ -1,7 +1,9 @@
 // ============================================================
 // RecuperacionServiceFake
 // Tokens de recuperación en memoria. Sigue las mismas reglas
-// que tendrá el backend: hash del token, 15 minutos, un solo uso.
+// que el backend (UsuarioPortal.TokenRecuperacionHash y
+// TokenExpiracion): hash SHA-256, 15 minutos, un solo uso,
+// un token vigente por usuario.
 // ============================================================
 
 using System.Security.Cryptography;
@@ -29,7 +31,8 @@ public class RecuperacionServiceFake : IRecuperacionService
     public string? GenerarToken(string correo)
     {
         correo = correo.Trim();
-        if (!AutenticacionServiceFake.Existe(correo))
+        var usuario = AutenticacionServiceFake.Buscar(correo);
+        if (usuario is null || !usuario.IsActivo)   // usuario dado de baja: no recibe enlace
         {
             return null;
         }

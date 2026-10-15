@@ -2,7 +2,7 @@
 // DespachosController
 // Consulta de despachos del cliente (EDT 3.3).
 // Rutas: /Despachos            → lista con filtros
-//        /Despachos/Detalle/5  → productos, guías y vehículo
+//        /Despachos/Detalle/5  → productos, guías y constancia de entrega
 // ============================================================
 
 using System.Security.Claims;
@@ -34,13 +34,12 @@ public class DespachosController : Controller
     {
         IEnumerable<AutorizacionRetiroItem> resultado = _despachos.ObtenerDespachos(IdCliente);
 
-        // Búsqueda por autorización, documento, producto o guía
+        // Búsqueda por autorización, producto, lote o guía
         if (!string.IsNullOrWhiteSpace(filtro.Buscar))
         {
             var texto = filtro.Buscar.Trim();
             resultado = resultado.Where(a =>
                 a.NumeroAutorizacion.Contains(texto, StringComparison.OrdinalIgnoreCase) ||
-                a.NumDocumentoRef.Contains(texto, StringComparison.OrdinalIgnoreCase) ||
                 a.DetalleTexto.Contains(texto, StringComparison.OrdinalIgnoreCase));
         }
 

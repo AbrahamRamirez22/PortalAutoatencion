@@ -27,7 +27,7 @@
     <form method="get" asp-action="Index" class="filtros">
         <div class="filtro-buscar">
             <i class="bi bi-search"></i>
-            <input type="search" name="buscar" value="@f.Buscar" class="form-control" placeholder="N° de autorización, pedido, producto o guía" />
+            <input type="search" name="buscar" value="@f.Buscar" class="form-control" placeholder="N° de autorización, producto, lote o guía" />
         </div>
 
         <div class="filtro-fecha">
@@ -43,6 +43,7 @@
         <select name="estado" class="form-select" data-autoenvio>
             <option value="">Todos los estados</option>
             <option value="@EstadoDespacho.Entregado" selected="@(f.Estado == EstadoDespacho.Entregado)">Entregado</option>
+            <option value="@EstadoDespacho.Parcial" selected="@(f.Estado == EstadoDespacho.Parcial)">Entrega parcial</option>
             <option value="@EstadoDespacho.Pendiente" selected="@(f.Estado == EstadoDespacho.Pendiente)">Pendiente de retiro</option>
         </select>
 
@@ -70,9 +71,9 @@
                     <tr>
                         <th>N° de autorización</th>
                         <th>Fecha</th>
-                        <th>Documento de referencia</th>
                         <th class="text-end">Productos</th>
-                        <th class="text-end">Bultos</th>
+                        <th class="text-end">Autorizados</th>
+                        <th class="text-end">Entregados</th>
                         <th>Estado</th>
                         <th></th>
                     </tr>
@@ -85,13 +86,11 @@
                                 <a asp-action="Detalle" asp-route-id="@a.IdAutorizacionRetiro" class="enlace-tabla">@a.NumeroAutorizacion</a>
                             </td>
                             <td>@a.FechaAutorizacion.ToString("dd/MM/yyyy")</td>
-                            <td>@a.NumDocumentoRef</td>
                             <td class="text-end">@a.CantidadProductos</td>
                             <td class="text-end">@a.TotalBultos.ToString("N0")</td>
+                            <td class="text-end">@(a.TieneConstancia ? a.TotalEntregados.ToString("N0") : "—")</td>
                             <td>
-                                <span class="estado @(a.TieneConstancia ? "estado-en-plazo" : "estado-por-vencer")">
-                                    @(a.TieneConstancia ? "Entregado" : "Pendiente de retiro")
-                                </span>
+                                <span class="estado @EstadoDespacho.ClaseCss(a.Estado)">@a.Estado</span>
                             </td>
                             <td class="text-end">
                                 <a asp-action="Detalle" asp-route-id="@a.IdAutorizacionRetiro" class="btn btn-sm btn-outline-portal">Ver detalle</a>
@@ -103,7 +102,7 @@
         </div>
 
         <div class="tabla-pie">
-            @Model.TotalDespachos despachos · @Model.TotalBultos.ToString("N0") bultos en total
+            @Model.TotalDespachos despachos · @Model.TotalBultos.ToString("N0") bultos autorizados
         </div>
     }
 </section>

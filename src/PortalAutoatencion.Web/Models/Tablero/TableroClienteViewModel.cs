@@ -17,7 +17,8 @@ public class TableroClienteViewModel
     public int ProductosEnAlmacen { get; set; }
     public decimal BultosEnAlmacen { get; set; }
     public int LotesPorVencer { get; set; }
-    public decimal SaldoPendiente { get; set; }           // Facturados.Saldo (suma)
+    public decimal SaldoPendientePen { get; set; }        // Facturados.Saldo en soles
+    public decimal SaldoPendienteUsd { get; set; }        // Facturados.Saldo en dólares
 
     // --- Listas ---
     public List<ExistenciaItem> LotesPlazo { get; set; } = [];   // solo depósito aduanero
@@ -35,11 +36,12 @@ public class MovimientoItem
     public string Producto { get; set; } = "";
     public string? Lote { get; set; }
     public decimal Cantidad { get; set; }            // bultos
-    public string Documento { get; set; } = "";      // N° de orden (ingreso) o guía de remisión (despacho)
+    public string Documento { get; set; } = "";      // N° de orden (ingreso) o de constancia (despacho)
 }
 
 // ------------------------------------------------------------
-// Cita de atención en muelle (Cita + FranjaHoraria, Tabla 7)
+// Cita de atención en muelle (Cita + FranjaHoraria de la BD)
+// Estados: Pendiente, Aprobada, Rechazada, Atendida, Cancelada, NoAsistio
 // ------------------------------------------------------------
 public class CitaItem
 {

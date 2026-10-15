@@ -57,7 +57,7 @@
                             <div class="portal-usuario-avatar">@(User.Identity!.Name![0].ToString().ToUpper())</div>
                             <div class="portal-usuario-datos">
                                 <strong>@(nombreCliente ?? User.Identity.Name)</strong>
-                                <small>@perfil</small>
+                                <small>@Perfiles.Nombre(perfil)</small>
                             </div>
                             <form asp-controller="Cuenta" asp-action="Salir" method="post">
                                 <button type="submit" class="btn-salir" title="Cerrar sesión" aria-label="Cerrar sesión">

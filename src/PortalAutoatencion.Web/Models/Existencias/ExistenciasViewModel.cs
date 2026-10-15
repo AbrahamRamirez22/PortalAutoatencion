@@ -2,6 +2,7 @@
 // ExistenciasViewModel
 // Datos de la pantalla de existencias del cliente:
 // filtros, resumen y lista de productos con su plazo aduanero.
+// Una fila por lote (vista vw_ExistenciasPorLote de la BD):
 // Saldo = bultos ingresados (DetOrdenIngresos)
 //       − bultos entregados (DetConstanciaEntregas).
 // ============================================================
@@ -33,21 +34,28 @@ public class ExistenciasFiltro
 }
 
 // ------------------------------------------------------------
-// Una fila: un producto de una orden de ingreso con saldo
+// Una fila: un lote (línea de una orden de ingreso) con saldo
 // ------------------------------------------------------------
 public class ExistenciaItem
 {
+    public int IdDetOrdenIngreso { get; set; }            // identifica el lote
+    public int IdOrdenIngreso { get; set; }               // para abrir el detalle de la orden
     public string CodigoProducto { get; set; } = "";      // Productos.Codigo
-    public string Producto { get; set; } = "";            // Productos.DescripcionProducto1
+    public string Producto { get; set; } = "";            // Productos.Descripcion
     public string? Lote { get; set; }                     // DetOrdenIngresos.Lote (opcional)
-    public string NumeroOrdenIngreso { get; set; } = "";
+    public DateTime? FechaVencimientoProducto { get; set; } // DetOrdenIngresos.FechaVencimiento (no es el de aduana)
+    public string NumeroOrdenIngreso { get; set; } = "";  // OrdenIngresos.Correlativo
     public DateTime FechaIngreso { get; set; }            // OrdenIngresos.FechaIngreso
     public decimal SaldoBultos { get; set; }
-    public string UnidadBulto { get; set; } = "";         // UnidadBulto.NombreUnidadBulto
+    public string UnidadBulto { get; set; } = "";         // Productos.UnidadBulto (CAJ, SAC, PAL...)
 
     // --- Plazo aduanero (solo si la mercadería está en depósito aduanero) ---
     public bool EsAduanero { get; set; }                  // OrdenIngresos.IsAduanero
     public DateTime? FechaVencimientoRegimen { get; set; } // OrdenIngresos.FechaVencimientoRegimen
+
+    // --- Última alerta de vencimiento enviada (AlertaVencimientoAduanero) ---
+    public DateTime? FechaUltimaAlerta { get; set; }
+    public int? DiasUltimaAlerta { get; set; }            // umbral de la regla: 30, 15 o 7 días
 
     // Calculados: días que faltan y estado
     public int? DiasRestantes => FechaVencimientoRegimen is null

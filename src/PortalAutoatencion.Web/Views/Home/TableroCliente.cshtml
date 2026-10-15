@@ -48,8 +48,14 @@
     <div class="col-12 col-sm-6 col-xl-3">
         <div class="tarjeta-dato">
             <span class="tarjeta-dato-etiqueta"><i class="bi bi-receipt"></i> Saldo pendiente</span>
-            <span class="tarjeta-dato-valor">@Model.SaldoPendiente.ToString("C")</span>
-            <span class="tarjeta-dato-nota">Facturas por pagar</span>
+            <span class="tarjeta-dato-valor">@Model.SaldoPendientePen.ToString("C")</span>
+            <span class="tarjeta-dato-nota">
+                @if (Model.SaldoPendienteUsd > 0)
+                {
+                    <text>+ US$ @Model.SaldoPendienteUsd.ToString("N2") · </text>
+                }
+                Facturas por pagar
+            </span>
         </div>
     </div>
 </div>

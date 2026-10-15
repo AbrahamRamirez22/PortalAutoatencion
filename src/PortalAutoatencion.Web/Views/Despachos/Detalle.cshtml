@@ -1,19 +1,19 @@
 @* ============================================================
    Vista: Detalle de despacho
-   Una autorización de retiro: productos, guías de remisión
-   y el vehículo que retiró la mercadería.
+   Una autorización de retiro: productos autorizados, lo que
+   se entregó según la constancia y las guías de remisión.
    Secciones:
    1. Volver + encabezado
-   2. Datos del despacho
-   3. Vehículo y conductor (solo si ya se entregó)
-   4. Productos despachados
+   2. Autorización de retiro
+   3. Constancia de entrega (solo si ya salió la mercadería)
+   4. Productos del despacho
    ============================================================ *@
 
-@model PortalAutoatencion.Web.Models.Despachos.DespachoDetalleViewModel
+@using PortalAutoatencion.Web.Models.Despachos
+@model DespachoDetalleViewModel
 @{
     ViewData["Title"] = "Despachos";
     var a = Model.Autorizacion;
-    var v = Model.Vehiculo;
 }
 
 @* ======================== 1. Volver + encabezado ======================== *@
@@ -21,14 +21,12 @@
 
 <div class="d-flex flex-wrap align-items-center gap-2 mb-4">
     <h2 class="pagina-saludo mb-0">Despacho @a.NumeroAutorizacion</h2>
-    <span class="estado @(a.TieneConstancia ? "estado-en-plazo" : "estado-por-vencer")">
-        @(a.TieneConstancia ? "Entregado" : "Pendiente de retiro")
-    </span>
+    <span class="estado @EstadoDespacho.ClaseCss(a.Estado)">@a.Estado</span>
 </div>
 
 <div class="row g-3 mb-4">
 
-    @* ======================== 2. Datos del despacho ======================== *@
+    @* ======================== 2. Autorización de retiro ======================== *@
     <div class="col-12 col-xl-6">
         <section class="tarjeta h-100">
             <div class="tarjeta-cabecera">
@@ -43,32 +41,28 @@
                     <span class="dato-valor">@a.FechaAutorizacion.ToString("dd/MM/yyyy HH:mm")</span>
                 </div>
                 <div>
-                    <span class="dato-etiqueta">Documento de referencia</span>
-                    <span class="dato-valor">@a.NumDocumentoRef</span>
-                </div>
-                <div>
                     <span class="dato-etiqueta">Productos</span>
                     <span class="dato-valor">@a.CantidadProductos</span>
                 </div>
                 <div>
-                    <span class="dato-etiqueta">Total de bultos</span>
+                    <span class="dato-etiqueta">Bultos autorizados</span>
                     <span class="dato-valor">@a.TotalBultos.ToString("N0")</span>
                 </div>
             </div>
         </section>
     </div>
 
-    @* ======================== 3. Vehículo y conductor ======================== *@
+    @* ======================== 3. Constancia de entrega ======================== *@
     <div class="col-12 col-xl-6">
         <section class="tarjeta h-100">
             <div class="tarjeta-cabecera">
                 <div class="tarjeta-cabecera-titulo">
                     <span class="tarjeta-icono"><i class="bi bi-truck"></i></span>
-                    <h3 class="tarjeta-titulo">Vehículo que retiró</h3>
+                    <h3 class="tarjeta-titulo">Constancia de entrega</h3>
                 </div>
             </div>
 
-            @if (v is null)
+            @if (Model.NumeroConstancia is null)
             {
                 <div class="sin-resultados py-4">
                     <i class="bi bi-hourglass"></i>
@@ -79,26 +73,20 @@
             {
                 <div class="datos-grilla">
                     <div>
-                        <span class="dato-etiqueta">Placa</span>
-                        <span class="dato-valor">@v.Placa</span>
-                    </div>
-                    <div>
-                        <span class="dato-etiqueta">Conductor</span>
-                        <span class="dato-valor">@v.NombreConductor</span>
-                        <small class="d-block text-secondary">Licencia @v.Licencia</small>
-                    </div>
-                    <div>
-                        <span class="dato-etiqueta">Ingreso al almacén</span>
-                        <span class="dato-valor">@v.FechaIngreso.ToString("dd/MM/yyyy HH:mm")</span>
-                    </div>
-                    <div>
-                        <span class="dato-etiqueta">Salida</span>
-                        <span class="dato-valor">@(v.FechaSalida?.ToString("dd/MM/yyyy HH:mm") ?? "—")</span>
-                    </div>
-                    <div>
-                        <span class="dato-etiqueta">Constancia de entrega</span>
+                        <span class="dato-etiqueta">N° de constancia</span>
                         <span class="dato-valor">@Model.NumeroConstancia</span>
-                        <small class="d-block text-secondary">@Model.FechaConstancia?.ToString("dd/MM/yyyy HH:mm")</small>
+                    </div>
+                    <div>
+                        <span class="dato-etiqueta">Fecha de salida</span>
+                        <span class="dato-valor">@Model.FechaConstancia?.ToString("dd/MM/yyyy HH:mm")</span>
+                    </div>
+                    <div>
+                        <span class="dato-etiqueta">Bultos entregados</span>
+                        <span class="dato-valor">@a.TotalEntregados.ToString("N0") de @a.TotalBultos.ToString("N0")</span>
+                        @if (a.Estado == EstadoDespacho.Parcial)
+                        {
+                            <small class="d-block text-secondary mt-1">Quedan @((a.TotalBultos - a.TotalEntregados).ToString("N0")) bultos sin retirar</small>
+                        }
                     </div>
                 </div>
             }
@@ -106,7 +94,7 @@
     </div>
 </div>
 
-@* ======================== 4. Productos despachados ======================== *@
+@* ======================== 4. Productos del despacho ======================== *@
 <section class="tarjeta">
     <div class="tarjeta-cabecera">
         <div class="tarjeta-cabecera-titulo">
@@ -141,8 +129,24 @@
                         <td>@(linea.Lote ?? "—")</td>
                         <td>@linea.NumeroOrdenIngreso</td>
                         <td>@linea.GuiaRemision</td>
-                        <td class="text-end">@linea.CantidadBultos.ToString("N0")</td>
-                        <td class="text-end">@linea.BultosEntregados.ToString("N0")</td>
+                        <td class="text-end">
+                            @linea.CantidadBultos.ToString("N0")
+                            <small class="d-block text-secondary">@linea.UnidadBulto</small>
+                        </td>
+                        <td class="text-end">
+                            @if (Model.NumeroConstancia is null)
+                            {
+                                <span>—</span>
+                            }
+                            else if (linea.BultosEntregados < linea.CantidadBultos)
+                            {
+                                <span class="estado tipo-aduanero">@linea.BultosEntregados.ToString("N0")</span>
+                            }
+                            else
+                            {
+                                @linea.BultosEntregados.ToString("N0")
+                            }
+                        </td>
                     </tr>
                 }
             </tbody>

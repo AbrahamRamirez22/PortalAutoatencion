@@ -12,6 +12,24 @@ namespace PortalAutoatencion.Web.Services;
 
 public interface IAutenticacionService
 {
-    // Devuelve el usuario si las credenciales son correctas; null si no.
-    UsuarioSesion? Validar(string correo, string password);
+    // Revisa las credenciales y dice si puede entrar (y si no, por qué).
+    ResultadoLogin Validar(string correo, string password);
+}
+
+// ------------------------------------------------------------
+// Resultado del intento de inicio de sesión
+// ------------------------------------------------------------
+public enum EstadoLogin
+{
+    Exitoso,
+    Incorrecto,     // correo o contraseña mal (no se dice cuál)
+    Bloqueado,      // demasiados intentos fallidos (UsuarioPortal.BloqueadoHasta)
+    Deshabilitado   // usuario inactivo o cliente sin acceso al portal
+}
+
+public class ResultadoLogin
+{
+    public EstadoLogin Estado { get; init; }
+    public UsuarioSesion? Usuario { get; init; }     // solo si Estado = Exitoso
+    public DateTime? BloqueadoHasta { get; init; }   // solo si Estado = Bloqueado
 }

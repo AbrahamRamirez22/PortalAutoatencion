@@ -1,66 +1,63 @@
 // ============================================================
 // ExistenciaServiceFake
-// Calcula las existencias a partir de los ingresos y despachos
-// de prueba, igual que lo hará la versión real:
-//   saldo = bultos ingresados − bultos ya entregados
+// Existencias por lote desde DatosPrueba, igual que la vista
+// vw_ExistenciasPorLote de la BD:
+//   saldo = bultos ingresados − bultos entregados (constancias)
 // Así los números cuadran en todas las pantallas.
 // ============================================================
 
 using PortalAutoatencion.Web.Models.Existencias;
+using static PortalAutoatencion.Web.Services.Fake.DatosPrueba;
 
 namespace PortalAutoatencion.Web.Services.Fake;
 
 public class ExistenciaServiceFake : IExistenciaService
 {
-    private readonly IIngresoService _ingresos;
-    private readonly IDespachoService _despachos;
-
-    public ExistenciaServiceFake(IIngresoService ingresos, IDespachoService despachos)
-    {
-        _ingresos = ingresos;
-        _despachos = despachos;
-    }
-
     public List<ExistenciaItem> ObtenerExistencias(int idCliente)
     {
-        // 1. Líneas ya entregadas (solo despachos con constancia de entrega)
-        var entregadas = _despachos.ObtenerDespachos(idCliente)
-            .Where(d => d.TieneConstancia)
-            .Select(d => _despachos.ObtenerDetalle(idCliente, d.IdAutorizacionRetiro)!)
-            .SelectMany(d => d.Lineas)
-            .ToList();
-
-        // 2. Por cada producto ingresado: saldo = ingresado − entregado
-        var existencias = new List<ExistenciaItem>();
-
-        foreach (var orden in _ingresos.ObtenerOrdenes(idCliente))
-        {
-            var detalle = _ingresos.ObtenerDetalle(idCliente, orden.IdOrdenIngreso)!;
-
-            foreach (var linea in detalle.Lineas)
+        var existencias =
+            from d in DetOrdenesIngreso
+            join o in OrdenesIngreso on d.IdOrdenIngreso equals o.IdOrdenIngreso
+            join p in Productos on d.IdProducto equals p.IdProducto
+            where o.IdCliente == idCliente                       // segregación por depositante
+            let entregado = Entregado(d.IdDetOrdenIngreso)
+            let saldo = d.CantidadBulto - entregado
+            where saldo > 0                                       // ya salió todo → no se muestra
+            let alerta = UltimaAlerta(o.IdOrdenIngreso)
+            select new ExistenciaItem
             {
-                var entregado = entregadas
-                    .Where(e => e.IdOrdenIngreso == orden.IdOrdenIngreso && e.CodigoProducto == linea.CodigoProducto)
-                    .Sum(e => e.BultosEntregados);
+                IdDetOrdenIngreso = d.IdDetOrdenIngreso,
+                IdOrdenIngreso = o.IdOrdenIngreso,
+                CodigoProducto = p.Codigo,
+                Producto = p.Descripcion,
+                Lote = d.Lote,
+                FechaVencimientoProducto = d.FechaVencimiento,
+                NumeroOrdenIngreso = o.Correlativo,
+                FechaIngreso = o.FechaIngreso,
+                SaldoBultos = saldo,
+                UnidadBulto = p.UnidadBulto,
+                EsAduanero = o.IsAduanero,
+                FechaVencimientoRegimen = o.FechaVencimientoRegimen,
+                FechaUltimaAlerta = alerta?.Fecha,
+                DiasUltimaAlerta = alerta?.Dias,
+            };
 
-                var saldo = linea.CantidadBultos - entregado;
-                if (saldo <= 0) continue; // ya salió todo
-
-                existencias.Add(new ExistenciaItem
-                {
-                    CodigoProducto = linea.CodigoProducto,
-                    Producto = linea.Producto,
-                    Lote = linea.Lote,
-                    NumeroOrdenIngreso = orden.NumeroOrden,
-                    FechaIngreso = orden.FechaIngreso,
-                    SaldoBultos = saldo,
-                    UnidadBulto = linea.UnidadBulto,
-                    EsAduanero = orden.EsAduanero,
-                    FechaVencimientoRegimen = orden.FechaVencimientoRegimen,
-                });
-            }
-        }
-
-        return existencias;
+        return existencias.ToList();
     }
+
+    // Bultos ya entregados de un lote: DetAutorizacionRetiros → DetConstanciaEntregas
+    private static int Entregado(int idDetOrdenIngreso) =>
+        (from da in DetAutorizaciones
+         join dc in DetConstancias on da.IdDetAutorizacionRetiro equals dc.IdDetAutorizacionRetiro
+         where da.IdDetOrdenIngreso == idDetOrdenIngreso
+         select dc.CantidadBultos).Sum();
+
+    // Última alerta enviada de la orden y su umbral (AlertaVencimientoAduanero + regla)
+    private static (DateTime Fecha, int Dias)? UltimaAlerta(int idOrdenIngreso) =>
+        (from a in Alertas
+         join r in Reglas on a.IdRegla equals r.IdRegla
+         where a.IdOrdenIngreso == idOrdenIngreso && a.Estado == "Enviada"
+         orderby a.FechaAlerta descending
+         select ((DateTime Fecha, int Dias)?)(a.FechaAlerta, r.DiasAnticipacion))
+        .FirstOrDefault();
 }

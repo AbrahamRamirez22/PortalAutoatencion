@@ -1,11 +1,13 @@
 // ============================================================
 // TableroServiceFake
-// Datos de prueba para los tableros.
-// Las fechas se calculan desde hoy para que siempre se vean actuales.
+// Tableros calculados desde DatosPrueba y desde los mismos
+// servicios de Existencias, Ingresos y Despachos, para que los
+// números cuadren entre pantallas.
 // ============================================================
 
 using PortalAutoatencion.Web.Models;
 using PortalAutoatencion.Web.Models.Tablero;
+using static PortalAutoatencion.Web.Services.Fake.DatosPrueba;
 
 namespace PortalAutoatencion.Web.Services.Fake;
 
@@ -30,6 +32,7 @@ public class TableroServiceFake : ITableroService
     public TableroClienteViewModel ObtenerTableroCliente(int idCliente)
     {
         var existencias = _existencias.ObtenerExistencias(idCliente);
+        var facturas = Facturados.Where(f => f.IdCliente == idCliente).ToList();
 
         // Últimos movimientos: líneas de ingreso + líneas entregadas
         var ingresos = _ingresos.ObtenerOrdenes(idCliente)
@@ -49,22 +52,23 @@ public class TableroServiceFake : ITableroService
             .Select(d => _despachos.ObtenerDetalle(idCliente, d.IdAutorizacionRetiro)!)
             .SelectMany(d => d.Lineas.Select(l => new MovimientoItem
             {
-                FechaHora = d.Vehiculo!.FechaSalida ?? d.Autorizacion.FechaAutorizacion,
+                FechaHora = d.FechaConstancia!.Value,
                 TipoMovimiento = "Despacho",
                 Producto = l.Producto,
                 Lote = l.Lote,
                 Cantidad = l.BultosEntregados,
-                Documento = l.GuiaRemision,
+                Documento = d.NumeroConstancia!,
             }));
 
         return new TableroClienteViewModel
         {
-            NombreCliente = "Importaciones Andinas S.A.C.",
+            NombreCliente = Clientes.First(c => c.IdCliente == idCliente).NombreCliente,
 
             ProductosEnAlmacen = existencias.Count,
             BultosEnAlmacen = existencias.Sum(e => e.SaldoBultos),
             LotesPorVencer = existencias.Count(e => e.Estado == EstadoAduanero.PorVencer),
-            SaldoPendiente = 8450.60m, // se calculará desde Facturados (módulo 3.6)
+            SaldoPendientePen = facturas.Where(f => f.Moneda == "PEN").Sum(f => f.Saldo),
+            SaldoPendienteUsd = facturas.Where(f => f.Moneda == "USD").Sum(f => f.Saldo),
 
             // Solo mercadería en depósito aduanero, la más urgente primero
             LotesPlazo = existencias
@@ -73,11 +77,13 @@ public class TableroServiceFake : ITableroService
                 .Take(6)
                 .ToList(),
 
-            ProximasCitas =
-            [
-                new() { Codigo = "CT-01842", Fecha = Hoy.AddDays(1), HoraInicio = new(9, 0, 0),   TipoOperacion = "Despacho", PlacaVehiculo = "B7K-482", Estado = "Aprobada" },
-                new() { Codigo = "CT-01857", Fecha = Hoy.AddDays(3), HoraInicio = new(14, 30, 0), TipoOperacion = "Ingreso",  PlacaVehiculo = "C2M-915", Estado = "Pendiente" },
-            ],
+            // Citas activas desde hoy
+            ProximasCitas = CitasConHora()
+                .Where(c => c.IdCliente == idCliente && c.Item.Fecha >= Hoy
+                         && (c.Item.Estado == "Aprobada" || c.Item.Estado == "Pendiente"))
+                .Select(c => c.Item)
+                .Take(4)
+                .ToList(),
 
             UltimosMovimientos = ingresos.Concat(despachos)
                 .OrderByDescending(m => m.FechaHora)
@@ -87,34 +93,33 @@ public class TableroServiceFake : ITableroService
     }
 
     // ------------------------------------------------------------
-    // Tablero de operaciones (usuarios internos)
+    // Tablero de operaciones (Administrador)
     // ------------------------------------------------------------
     public TableroOperacionesViewModel ObtenerTableroOperaciones()
     {
-        var pendientes = new List<CitaItem>
-        {
-            new() { Codigo = "CT-01857", NombreCliente = "Importaciones Andinas S.A.C.", Fecha = Hoy.AddDays(3), HoraInicio = new(14, 30, 0), TipoOperacion = "Ingreso",  PlacaVehiculo = "C2M-915", Estado = "Pendiente" },
-            new() { Codigo = "CT-01859", NombreCliente = "Distribuidora del Pacífico S.A.", Fecha = Hoy.AddDays(1), HoraInicio = new(8, 0, 0),  TipoOperacion = "Despacho", PlacaVehiculo = "A4F-201", Estado = "Pendiente" },
-            new() { Codigo = "CT-01860", NombreCliente = "Tecnología Global E.I.R.L.",     Fecha = Hoy.AddDays(1), HoraInicio = new(10, 30, 0), TipoOperacion = "Despacho", PlacaVehiculo = "D9P-338", Estado = "Pendiente" },
-            new() { Codigo = "CT-01862", NombreCliente = "Agroexport Norte S.A.C.",       Fecha = Hoy.AddDays(2), HoraInicio = new(15, 0, 0),  TipoOperacion = "Ingreso",  PlacaVehiculo = "M1R-760", Estado = "Pendiente" },
-        };
+        var pendientes = CitasConHora()
+            .Where(c => c.Item.Estado == "Pendiente")
+            .Select(c => c.Item)
+            .ToList();
 
         return new TableroOperacionesViewModel
         {
-            // Valores de ejemplo; nombres y metas según los OE rev02 (Cap. 2.1)
+            // Valores de ejemplo; el backend los calcula con las consultas
+            // del Bloque D de Script_TestBD (nombres según los OE rev02)
             Indicadores =
             [
-                new() { Codigo = "PCR", Nombre = "Reportes periódicos enviados en plazo",     Valor = 92, Meta = 100 },
-                new() { Codigo = "PA",  Nombre = "Consultas resueltas en el portal", Valor = 48, Meta = 60 },
+                new() { Codigo = "PCR", Nombre = "Reportes periódicos enviados en plazo",  Valor = 75,  Meta = 100 },
+                new() { Codigo = "PA",  Nombre = "Consultas resueltas en el portal",       Valor = 98,  Meta = 60 },
                 new() { Codigo = "PCA", Nombre = "Ingresos aduaneros con alerta emitida",  Valor = 100, Meta = 100 },
-                new() { Codigo = "PCL", Nombre = "Citas solicitadas por el portal",   Valor = 63, Meta = 70 },
+                new() { Codigo = "PCL", Nombre = "Citas solicitadas por el portal",        Valor = 71,  Meta = 70 },
             ],
 
-            ClientesActivos = 32,
+            ClientesActivos = Clientes.Count(c => c.IsPortalActivo),
             CitasPorAprobar = pendientes.Count,
-            LotesPorVencer = 14,
+            LotesPorVencer = Clientes.Sum(c => _existencias.ObtenerExistencias(c.IdCliente)
+                                                           .Count(e => e.Estado == EstadoAduanero.PorVencer)),
 
-            CitasPendientes = pendientes.OrderBy(c => c.Fecha).ThenBy(c => c.HoraInicio).ToList(),
+            CitasPendientes = pendientes,
         };
     }
 
@@ -125,14 +130,28 @@ public class TableroServiceFake : ITableroService
     {
         return new TableroAlmacenViewModel
         {
-            CitasHoy =
-            [
-                new() { Codigo = "CT-01848", NombreCliente = "Agroexport Norte S.A.C.",         Fecha = Hoy, HoraInicio = new(8, 0, 0),   TipoOperacion = "Ingreso",  PlacaVehiculo = "M1R-702", Estado = "Atendida" },
-                new() { Codigo = "CT-01850", NombreCliente = "Importaciones Andinas S.A.C.",    Fecha = Hoy, HoraInicio = new(9, 30, 0),  TipoOperacion = "Despacho", PlacaVehiculo = "B7K-410", Estado = "Atendida" },
-                new() { Codigo = "CT-01851", NombreCliente = "Tecnología Global E.I.R.L.",      Fecha = Hoy, HoraInicio = new(11, 0, 0),  TipoOperacion = "Despacho", PlacaVehiculo = "D9P-221", Estado = "Aprobada" },
-                new() { Codigo = "CT-01853", NombreCliente = "Distribuidora del Pacífico S.A.", Fecha = Hoy, HoraInicio = new(14, 0, 0),  TipoOperacion = "Ingreso",  PlacaVehiculo = "A4F-198", Estado = "Aprobada" },
-                new() { Codigo = "CT-01855", NombreCliente = "Importaciones Andinas S.A.C.",    Fecha = Hoy, HoraInicio = new(16, 30, 0), TipoOperacion = "Ingreso",  PlacaVehiculo = "C2M-877", Estado = "Aprobada" },
-            ],
+            CitasHoy = CitasConHora()
+                .Where(c => c.Item.Fecha == Hoy && (c.Item.Estado == "Aprobada" || c.Item.Estado == "Atendida"))
+                .Select(c => c.Item)
+                .ToList(),
         };
     }
+
+    // --- Citas con su franja y cliente (JOIN Cita + FranjaHoraria + Clientes), ordenadas ---
+    private static List<(int IdCliente, CitaItem Item)> CitasConHora() =>
+        (from c in Citas
+         join f in Franjas on c.IdFranjaHoraria equals f.IdFranjaHoraria
+         join cl in Clientes on c.IdCliente equals cl.IdCliente
+         orderby c.Fecha, f.HoraInicio
+         select (c.IdCliente, new CitaItem
+         {
+             Codigo = c.Codigo,
+             NombreCliente = cl.NombreCliente,
+             Fecha = c.Fecha,
+             HoraInicio = f.HoraInicio,
+             TipoOperacion = c.TipoOperacion,
+             PlacaVehiculo = c.PlacaVehiculo,
+             Estado = c.Estado,
+         }))
+        .ToList();
 }

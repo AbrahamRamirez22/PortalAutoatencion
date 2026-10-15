@@ -114,9 +114,15 @@
                                 <span class="fw-medium">@item.Producto</span>
                                 <small class="d-block text-secondary">@item.CodigoProducto</small>
                             </td>
-                            <td>@(item.Lote ?? "—")</td>
                             <td>
-                                @item.NumeroOrdenIngreso
+                                @(item.Lote ?? "—")
+                                @if (item.FechaVencimientoProducto is not null)
+                                {
+                                    <small class="d-block text-secondary">Vence @item.FechaVencimientoProducto.Value.ToString("dd/MM/yyyy")</small>
+                                }
+                            </td>
+                            <td>
+                                <a asp-controller="Ingresos" asp-action="Detalle" asp-route-id="@item.IdOrdenIngreso" class="enlace-tabla">@item.NumeroOrdenIngreso</a>
                                 <small class="d-block text-secondary">Ingresó el @item.FechaIngreso.ToString("dd/MM/yyyy")</small>
                             </td>
                             <td class="text-end">
@@ -125,7 +131,16 @@
                             </td>
                             <td>@(item.FechaVencimientoRegimen?.ToString("dd/MM/yyyy") ?? "—")</td>
                             <td class="text-end">@(item.DiasRestantes?.ToString() ?? "—")</td>
-                            <td><span class="estado @EstadoAduanero.ClaseCss(item.Estado)">@item.Estado</span></td>
+                            <td>
+                                <span class="estado @EstadoAduanero.ClaseCss(item.Estado)">@item.Estado</span>
+                                @* Aviso de la última alerta enviada por correo (AlertaVencimientoAduanero) *@
+                                @if (item.FechaUltimaAlerta is not null)
+                                {
+                                    <small class="d-block text-secondary mt-1" title="Aviso de @item.DiasUltimaAlerta días">
+                                        <i class="bi bi-envelope-check"></i> Alerta enviada el @item.FechaUltimaAlerta.Value.ToString("dd/MM")
+                                    </small>
+                                }
+                            </td>
                         </tr>
                     }
                 </tbody>

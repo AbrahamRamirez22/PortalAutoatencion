@@ -1,62 +1,96 @@
 // ============================================================
 // AutenticacionServiceFake
-// Usuarios de prueba en memoria, uno por perfil.
-// SOLO PARA EL PROTOTIPO: las contraseñas van en texto plano.
-// Las listas son "static" para que un cambio de contraseña
-// se mantenga mientras la aplicación esté corriendo.
+// Inicio de sesión con los usuarios de DatosPrueba.
+// SOLO PARA PRUEBAS: la contraseña va en texto plano; el backend
+// real compara contra UsuarioPortal.PasswordHash.
+//
+// Reglas (columnas de UsuarioPortal):
+// - IntentosFallidos: suma 1 por cada contraseña mal puesta.
+// - Al llegar a MaxIntentos se llena BloqueadoHasta (+ MinutosBloqueo).
+// - Si entra bien, los intentos vuelven a 0.
 // ============================================================
 
 using PortalAutoatencion.Web.Models;
+using static PortalAutoatencion.Web.Services.Fake.DatosPrueba;
 
 namespace PortalAutoatencion.Web.Services.Fake;
 
 public class AutenticacionServiceFake : IAutenticacionService
 {
-    // --- Usuarios de prueba ---
-    private static readonly List<UsuarioSesion> _usuarios =
-    [
-        new UsuarioSesion { IdUsuarioPortal = 1, Nombres = "María", Apellidos = "Quispe Torres", Correo = "cliente@andinas.pe",
-                            Perfil = Perfiles.Cliente, IdCliente = 1, NombreCliente = "Importaciones Andinas S.A.C." },
+    public const int MaxIntentos = 5;
+    public const int MinutosBloqueo = 15;
 
-        new UsuarioSesion { IdUsuarioPortal = 2, Nombres = "Rosa", Apellidos = "Gutiérrez Salas", Correo = "admin@operador.pe",
-                            Perfil = Perfiles.Administrador },
-
-        new UsuarioSesion { IdUsuarioPortal = 3, Nombres = "Pedro", Apellidos = "Huamán Ríos", Correo = "almacen@operador.pe",
-                            Perfil = Perfiles.OperadorAlmacen },
-    ];
-
-    // --- Contraseñas por correo (al iniciar, todas son 123456) ---
-    private static readonly Dictionary<string, string> _passwords = new(StringComparer.OrdinalIgnoreCase)
+    public ResultadoLogin Validar(string correo, string password)
     {
-        ["cliente@andinas.pe"] = "123456",
-        ["admin@operador.pe"] = "123456",
-        ["almacen@operador.pe"] = "123456",
-    };
-
-    // --- Validar credenciales ---
-    public UsuarioSesion? Validar(string correo, string password)
-    {
-        correo = correo.Trim();
-
-        lock (_passwords)
+        lock (Usuarios)
         {
-            if (!_passwords.TryGetValue(correo, out var guardada) || guardada != password)
+            var usuario = Buscar(correo);
+
+            // 1. Correo que no existe → mismo mensaje que contraseña incorrecta
+            if (usuario is null)
             {
-                return null;
+                return new ResultadoLogin { Estado = EstadoLogin.Incorrecto };
             }
+
+            // 2. Cuenta bloqueada por intentos fallidos
+            if (usuario.BloqueadoHasta > DateTime.Now)
+            {
+                return new ResultadoLogin { Estado = EstadoLogin.Bloqueado, BloqueadoHasta = usuario.BloqueadoHasta };
+            }
+
+            // 3. Contraseña incorrecta → suma un intento (y bloquea al llegar al máximo)
+            if (usuario.Password != password)
+            {
+                usuario.IntentosFallidos++;
+                if (usuario.IntentosFallidos >= MaxIntentos)
+                {
+                    usuario.IntentosFallidos = 0;
+                    usuario.BloqueadoHasta = DateTime.Now.AddMinutes(MinutosBloqueo);
+                    return new ResultadoLogin { Estado = EstadoLogin.Bloqueado, BloqueadoHasta = usuario.BloqueadoHasta };
+                }
+                return new ResultadoLogin { Estado = EstadoLogin.Incorrecto };
+            }
+
+            // 4. Usuario inactivo o cliente deshabilitado en el portal (Clientes.IsPortalActivo)
+            var cliente = Clientes.FirstOrDefault(c => c.IdCliente == usuario.IdCliente);
+            if (!usuario.IsActivo || (cliente is not null && !cliente.IsPortalActivo))
+            {
+                return new ResultadoLogin { Estado = EstadoLogin.Deshabilitado };
+            }
+
+            // 5. Todo bien
+            usuario.IntentosFallidos = 0;
+            usuario.BloqueadoHasta = null;
+
+            return new ResultadoLogin
+            {
+                Estado = EstadoLogin.Exitoso,
+                Usuario = new UsuarioSesion
+                {
+                    IdUsuarioPortal = usuario.IdUsuarioPortal,
+                    Nombres = usuario.Nombres,
+                    Apellidos = usuario.Apellidos,
+                    Correo = usuario.Correo,
+                    Perfil = usuario.Perfil,
+                    IdCliente = usuario.IdCliente,
+                    NombreCliente = cliente?.NombreCliente,
+                },
+            };
         }
-
-        return _usuarios.First(u => u.Correo.Equals(correo, StringComparison.OrdinalIgnoreCase));
     }
 
-    // --- Usados solo por RecuperacionServiceFake ---
-    internal static bool Existe(string correo)
-    {
-        lock (_passwords) return _passwords.ContainsKey(correo.Trim());
-    }
+    // --- Usados también por RecuperacionServiceFake ---
+    internal static UsuarioPortal? Buscar(string correo) =>
+        Usuarios.FirstOrDefault(u => u.Correo.Equals(correo.Trim(), StringComparison.OrdinalIgnoreCase));
 
     internal static void CambiarPassword(string correo, string nuevaPassword)
     {
-        lock (_passwords) _passwords[correo.Trim()] = nuevaPassword;
+        lock (Usuarios)
+        {
+            var usuario = Buscar(correo)!;
+            usuario.Password = nuevaPassword;
+            usuario.IntentosFallidos = 0;   // al restablecer, también se desbloquea
+            usuario.BloqueadoHasta = null;
+        }
     }
 }

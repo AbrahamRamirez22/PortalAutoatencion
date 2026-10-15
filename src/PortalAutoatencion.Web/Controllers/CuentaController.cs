@@ -67,12 +67,14 @@ public class CuentaController : Controller
         }
 
         // 2. Validar usuario y contraseña
-        var usuario = _autenticacion.Validar(model.Correo, model.Password);
-        if (usuario is null)
+        var resultado = _autenticacion.Validar(model.Correo, model.Password);
+        if (resultado.Estado != EstadoLogin.Exitoso)
         {
-            ModelState.AddModelError(string.Empty, "Correo o contraseña incorrectos.");
+            ModelState.AddModelError(string.Empty, MensajeError(resultado));
             return View(model);
         }
+
+        var usuario = resultado.Usuario!;
 
         // 3. Datos que se guardan en la cookie de sesión (claims)
         var claims = new List<Claim>
@@ -99,6 +101,18 @@ public class CuentaController : Controller
 
         return RedirectToAction("Index", "Home");
     }
+
+    // Mensaje para cada motivo de rechazo del login
+    private static string MensajeError(ResultadoLogin resultado) => resultado.Estado switch
+    {
+        EstadoLogin.Bloqueado =>
+            $"Tu cuenta está bloqueada por varios intentos fallidos. Intenta de nuevo en " +
+            $"{Math.Max(1, (int)Math.Ceiling((resultado.BloqueadoHasta!.Value - DateTime.Now).TotalMinutes))} minutos " +
+            "o restablece tu contraseña.",
+        EstadoLogin.Deshabilitado =>
+            "Tu acceso al portal está deshabilitado. Comunícate con el área de Operaciones.",
+        _ => "Correo o contraseña incorrectos.",
+    };
 
     // ------------------------------------------------------------
     // POST /Cuenta/Salir
