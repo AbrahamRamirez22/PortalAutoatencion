@@ -6,8 +6,12 @@
 using System.Globalization;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Mvc.Authorization;
+using PortalAutoatencion.Web.Data;
 using PortalAutoatencion.Web.Services;
 using PortalAutoatencion.Web.Services.Fake;
+using PortalAutoatencion.Web.Services.Sql;
+using Microsoft.EntityFrameworkCore;
+
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -25,6 +29,11 @@ builder.Services.AddControllersWithViews(opciones =>
 {
     opciones.Filters.Add(new AuthorizeFilter());
 });
+
+// 1. Contexto de base de datos
+builder.Services.AddDbContext<PortalDbContext>(opciones =>
+    opciones.UseSqlServer(builder.Configuration.GetConnectionString("PortalDb")));
+
 
 // Sesión por cookie: si no inició sesión, lo manda al login
 builder.Services
@@ -47,7 +56,8 @@ builder.Services.AddScoped<IExistenciaService, ExistenciaServiceFake>();
 builder.Services.AddScoped<IIngresoService, IngresoServiceFake>();
 builder.Services.AddScoped<IDespachoService, DespachoServiceFake>();
 builder.Services.AddScoped<IFacturaService, FacturaServiceFake>();
-builder.Services.AddScoped<ICitaService, CitaServiceFake>();
+//builder.Services.AddScoped<ICitaService, CitaServiceFake>();
+builder.Services.AddScoped<ICitaService, CitaServiceSql>();
 
 var app = builder.Build();
 
@@ -76,4 +86,7 @@ app.MapControllerRoute(
     pattern: "{controller=Home}/{action=Index}/{id?}")
     .WithStaticAssets();
 
+
 app.Run();
+
+
