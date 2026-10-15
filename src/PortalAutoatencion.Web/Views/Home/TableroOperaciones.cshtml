@@ -89,7 +89,7 @@
                 <p class="tarjeta-subtitulo">Solicitudes de los clientes pendientes de respuesta</p>
             </div>
         </div>
-        <a href="#" class="tarjeta-enlace">Ver todas <i class="bi bi-arrow-right"></i></a>
+        <a asp-controller="Citas" asp-action="Gestion" asp-route-estado="Pendiente" class="tarjeta-enlace">Ver todas <i class="bi bi-arrow-right"></i></a>
     </div>
 
     <div class="table-responsive">
@@ -113,7 +113,7 @@
                         <td>@cita.Fecha.ToString("dd/MM/yyyy") · @cita.HoraInicio.ToString("hh\\:mm")</td>
                         <td>@cita.TipoOperacion</td>
                         <td>@cita.PlacaVehiculo</td>
-                        <td class="text-end"><a href="#" class="btn btn-sm btn-outline-portal">Revisar</a></td>
+                        <td class="text-end"><a asp-controller="Citas" asp-action="Gestion" asp-route-estado="Pendiente" asp-route-buscar="@cita.Codigo" class="btn btn-sm btn-outline-portal">Revisar</a></td>
                     </tr>
                 }
             </tbody>

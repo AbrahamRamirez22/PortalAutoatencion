@@ -1,0 +1,156 @@
+@* ============================================================
+   Vista: Facturas
+   Comprobantes del cliente con su saldo y descarga en PDF.
+   Secciones:
+   1. Resumen (saldo pendiente, vencidas y por pagar)
+   2. Filtros
+   3. Tabla de facturas
+   ============================================================ *@
+
+@using PortalAutoatencion.Web.Models.Facturas
+@model FacturasViewModel
+@{
+    ViewData["Title"] = "Facturas";
+    var f = Model.Filtro;
+    var hayFiltros = !string.IsNullOrEmpty(f.Buscar) || f.Desde is not null || f.Hasta is not null
+                  || !string.IsNullOrEmpty(f.Estado) || !string.IsNullOrEmpty(f.Moneda);
+}
+
+<div class="mb-4">
+    <h2 class="pagina-saludo">Facturas</h2>
+    <p class="pagina-subtitulo">Comprobantes emitidos por el operador, su saldo y descarga en PDF.</p>
+</div>
+
+@* ======================== 1. Resumen ======================== *@
+<div class="row g-3 mb-4">
+    <div class="col-12 col-md-4">
+        <div class="tarjeta-dato tarjeta-dato-fila">
+            <i class="bi bi-wallet2 tarjeta-dato-icono"></i>
+            <div>
+                <span class="tarjeta-dato-valor">S/ @Model.SaldoPen.ToString("N2")</span>
+                <span class="tarjeta-dato-nota">
+                    @if (Model.SaldoUsd > 0)
+                    {
+                        <text>+ US$ @Model.SaldoUsd.ToString("N2") · </text>
+                    }
+                    Saldo pendiente
+                </span>
+            </div>
+        </div>
+    </div>
+    <div class="col-12 col-md-4">
+        <a class="tarjeta-dato tarjeta-dato-fila tarjeta-enlazada @(Model.FacturasPendientes > 0 ? "tarjeta-dato-alerta" : "")"
+           asp-action="Index" asp-route-estado="@EstadoFactura.Pendiente">
+            <i class="bi bi-hourglass-split tarjeta-dato-icono"></i>
+            <div>
+                <span class="tarjeta-dato-valor">@Model.FacturasPendientes</span>
+                <span class="tarjeta-dato-nota">Por pagar (aún no vencen)</span>
+            </div>
+        </a>
+    </div>
+    <div class="col-12 col-md-4">
+        <a class="tarjeta-dato tarjeta-dato-fila tarjeta-enlazada @(Model.FacturasVencidas > 0 ? "tarjeta-dato-peligro" : "")"
+           asp-action="Index" asp-route-estado="@EstadoFactura.Vencida">
+            <i class="bi bi-exclamation-octagon tarjeta-dato-icono"></i>
+            <div>
+                <span class="tarjeta-dato-valor">@Model.FacturasVencidas</span>
+                <span class="tarjeta-dato-nota">Vencidas</span>
+            </div>
+        </a>
+    </div>
+</div>
+
+<section class="tarjeta">
+
+    @* ======================== 2. Filtros ======================== *@
+    <form method="get" asp-action="Index" class="filtros">
+        <div class="filtro-buscar">
+            <i class="bi bi-search"></i>
+            <input type="search" name="buscar" value="@f.Buscar" class="form-control" placeholder="Serie y número. Ej.: F001-00015890" />
+        </div>
+
+        <div class="filtro-fecha">
+            <label for="desde">Desde</label>
+            <input type="date" id="desde" name="desde" value="@f.Desde?.ToString("yyyy-MM-dd")" class="form-control" />
+        </div>
+
+        <div class="filtro-fecha">
+            <label for="hasta">Hasta</label>
+            <input type="date" id="hasta" name="hasta" value="@f.Hasta?.ToString("yyyy-MM-dd")" class="form-control" />
+        </div>
+
+        <select name="estado" class="form-select" data-autoenvio>
+            <option value="">Todos los estados</option>
+            <option value="@EstadoFactura.Pendiente" selected="@(f.Estado == EstadoFactura.Pendiente)">Pendiente</option>
+            <option value="@EstadoFactura.Vencida" selected="@(f.Estado == EstadoFactura.Vencida)">Vencida</option>
+            <option value="@EstadoFactura.Pagada" selected="@(f.Estado == EstadoFactura.Pagada)">Pagada</option>
+        </select>
+
+        <select name="moneda" class="form-select" data-autoenvio>
+            <option value="">Soles y dólares</option>
+            <option value="PEN" selected="@(f.Moneda == "PEN")">Soles (PEN)</option>
+            <option value="USD" selected="@(f.Moneda == "USD")">Dólares (USD)</option>
+        </select>
+
+        <button type="submit" class="btn btn-portal">Buscar</button>
+
+        @if (hayFiltros)
+        {
+            <a asp-action="Index" class="btn btn-outline-portal">Limpiar</a>
+        }
+    </form>
+
+    @* ======================== 3. Tabla ======================== *@
+    @if (Model.Items.Count == 0)
+    {
+        <div class="sin-resultados">
+            <i class="bi bi-inbox"></i>
+            <p>No se encontraron facturas con esos filtros.</p>
+        </div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table tabla-portal mb-0">
+                <thead>
+                    <tr>
+                        <th>Comprobante</th>
+                        <th>Emisión</th>
+                        <th>Vencimiento</th>
+                        <th class="text-end">Total</th>
+                        <th class="text-end">Cobrado</th>
+                        <th class="text-end">Saldo</th>
+                        <th>Estado</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var factura in Model.Items)
+                    {
+                        <tr>
+                            <td class="fw-medium">
+                                @factura.NumeroComprobante
+                                <small class="d-block text-secondary">@(factura.Moneda == "USD" ? "Dólares" : "Soles")</small>
+                            </td>
+                            <td>@factura.FechaEmision.ToString("dd/MM/yyyy")</td>
+                            <td>@factura.FechaVencimiento.ToString("dd/MM/yyyy")</td>
+                            <td class="text-end">@factura.ConMoneda(factura.Total)</td>
+                            <td class="text-end">@factura.ConMoneda(factura.Cobrado)</td>
+                            <td class="text-end fw-medium">@factura.ConMoneda(factura.Saldo)</td>
+                            <td><span class="estado @EstadoFactura.ClaseCss(factura.Estado)">@factura.Estado</span></td>
+                            <td class="text-end">
+                                <a asp-action="Pdf" asp-route-id="@factura.IdFacturado" class="btn btn-sm btn-outline-portal">
+                                    <i class="bi bi-file-earmark-pdf"></i> PDF
+                                </a>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+
+        <div class="tabla-pie">
+            Mostrando @Model.Items.Count facturas · Los importes incluyen IGV
+        </div>
+    }
+</section>

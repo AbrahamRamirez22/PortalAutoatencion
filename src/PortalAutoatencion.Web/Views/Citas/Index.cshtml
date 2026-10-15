@@ -1,0 +1,123 @@
+@* ============================================================
+   Vista: Mis citas (cliente)
+   Citas del cliente con su estado; puede cancelar las que
+   aún no ocurren y solicitar una nueva.
+   Secciones:
+   1. Encabezado + botón "Solicitar cita"
+   2. Filtros
+   3. Tabla de citas
+   ============================================================ *@
+
+@using PortalAutoatencion.Web.Models.Citas
+@model MisCitasViewModel
+@{
+    ViewData["Title"] = "Citas";
+    var f = Model.Filtro;
+    var hayFiltros = f.Desde is not null || f.Hasta is not null || !string.IsNullOrEmpty(f.Estado) || !string.IsNullOrEmpty(f.Buscar);
+}
+
+@* ======================== 1. Encabezado ======================== *@
+<div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-4">
+    <div>
+        <h2 class="pagina-saludo">Mis citas</h2>
+        <p class="pagina-subtitulo">Turnos de atención en muelle para tus ingresos y despachos.</p>
+    </div>
+    <a asp-action="Nueva" class="btn btn-portal"><i class="bi bi-plus-lg"></i> Solicitar cita</a>
+</div>
+
+<section class="tarjeta">
+
+    @* ======================== 2. Filtros ======================== *@
+    <form method="get" asp-action="Index" class="filtros">
+        <div class="filtro-buscar">
+            <i class="bi bi-search"></i>
+            <input type="search" name="buscar" value="@f.Buscar" class="form-control" placeholder="Código o placa" />
+        </div>
+
+        <div class="filtro-fecha">
+            <label for="desde">Desde</label>
+            <input type="date" id="desde" name="desde" value="@f.Desde?.ToString("yyyy-MM-dd")" class="form-control" />
+        </div>
+
+        <div class="filtro-fecha">
+            <label for="hasta">Hasta</label>
+            <input type="date" id="hasta" name="hasta" value="@f.Hasta?.ToString("yyyy-MM-dd")" class="form-control" />
+        </div>
+
+        <select name="estado" class="form-select" data-autoenvio>
+            <option value="">Todos los estados</option>
+            @foreach (var estado in new[] { EstadoCita.Pendiente, EstadoCita.Aprobada, EstadoCita.Atendida, EstadoCita.Rechazada, EstadoCita.Cancelada, EstadoCita.NoAsistio })
+            {
+                <option value="@estado" selected="@(f.Estado == estado)">@EstadoCita.Nombre(estado)</option>
+            }
+        </select>
+
+        <button type="submit" class="btn btn-portal">Buscar</button>
+
+        @if (hayFiltros)
+        {
+            <a asp-action="Index" class="btn btn-outline-portal">Limpiar</a>
+        }
+    </form>
+
+    @* ======================== 3. Tabla ======================== *@
+    @if (Model.Items.Count == 0)
+    {
+        <div class="sin-resultados">
+            <i class="bi bi-calendar-x"></i>
+            <p>No tienes citas con esos filtros.</p>
+        </div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table tabla-portal mb-0">
+                <thead>
+                    <tr>
+                        <th>Código</th>
+                        <th>Fecha y franja</th>
+                        <th>Operación</th>
+                        <th>Vehículo</th>
+                        <th>Estado</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var cita in Model.Items)
+                    {
+                        <tr>
+                            <td class="fw-medium">@cita.Codigo</td>
+                            <td>
+                                @cita.Fecha.ToString("ddd dd/MM/yyyy")
+                                <small class="d-block text-secondary">@cita.Horario</small>
+                            </td>
+                            <td>@cita.TipoOperacion</td>
+                            <td>
+                                @cita.PlacaVehiculo
+                                <small class="d-block text-secondary">@cita.NombreConductor</small>
+                            </td>
+                            <td>
+                                <span class="estado @EstadoCita.ClaseCss(cita.Estado)">@EstadoCita.Nombre(cita.Estado)</span>
+                                @if (cita.MotivoRechazo is not null)
+                                {
+                                    <small class="d-block text-secondary mt-1">Motivo: @cita.MotivoRechazo</small>
+                                }
+                            </td>
+                            <td class="text-end">
+                                @if (cita.PuedeCancelar)
+                                {
+                                    <form asp-action="Cancelar" asp-route-id="@cita.IdCita" method="post"
+                                          onsubmit="return confirm('¿Cancelar la cita @cita.Codigo? Se liberará el cupo.');">
+                                        <button type="submit" class="btn btn-sm btn-outline-portal">Cancelar</button>
+                                    </form>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+
+        <div class="tabla-pie">@Model.Items.Count citas</div>
+    }
+</section>

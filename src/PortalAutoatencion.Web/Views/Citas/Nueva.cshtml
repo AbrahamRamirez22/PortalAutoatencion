@@ -1,0 +1,154 @@
+@* ============================================================
+   Vista: Solicitar cita (cliente)
+   Tres pasos:
+   1. Elegir el día (recarga la página con los cupos de ese día)
+   2. Elegir la franja horaria (solo las que tienen cupo)
+   3. Datos de la operación y del vehículo
+   La cita queda "Pendiente" hasta que Operaciones la revise.
+   ============================================================ *@
+
+@using PortalAutoatencion.Web.Models.Citas
+@model NuevaCitaViewModel
+@{
+    ViewData["Title"] = "Citas";
+    var fecha = Model.Fecha ?? DateTime.Today;
+    var minimo = DateTime.Today.ToString("yyyy-MM-dd");
+    var maximo = DateTime.Today.AddDays(NuevaCitaViewModel.DiasMaximos).ToString("yyyy-MM-dd");
+}
+
+<a asp-action="Index" class="enlace-volver"><i class="bi bi-arrow-left"></i> Volver a mis citas</a>
+
+<div class="mb-4">
+    <h2 class="pagina-saludo">Solicitar cita</h2>
+    <p class="pagina-subtitulo">Reserva un turno en muelle. Operaciones revisará tu solicitud y verás la respuesta en "Mis citas".</p>
+</div>
+
+<div asp-validation-summary="ModelOnly" class="aviso aviso-error"></div>
+
+<div class="row g-4">
+    <div class="col-12 col-xl-7">
+
+        @* ======================== 1. Día ======================== *@
+        <section class="tarjeta p-4 mb-4">
+            <h3 class="paso-titulo"><span class="paso-numero">1</span> Elige el día</h3>
+            @* Formulario aparte: al cambiar la fecha se recargan los cupos *@
+            <form method="get" asp-action="Nueva" class="d-flex flex-wrap align-items-center gap-2">
+                <input type="date" name="fecha" value="@fecha.ToString("yyyy-MM-dd")" min="@minimo" max="@maximo"
+                       class="form-control w-auto" data-autoenvio />
+                <span class="text-secondary small">@fecha.ToString("dddd d 'de' MMMM")</span>
+            </form>
+        </section>
+
+        <form asp-action="Nueva" method="post" novalidate>
+            <input type="hidden" asp-for="Fecha" value="@fecha.ToString("yyyy-MM-dd")" />
+
+            @* ======================== 2. Franja ======================== *@
+            <section class="tarjeta p-4 mb-4">
+                <h3 class="paso-titulo"><span class="paso-numero">2</span> Elige la franja horaria</h3>
+
+                @if (Model.Franjas.Count == 0)
+                {
+                    <p class="text-secondary mb-0">Ese día no hay atención en el almacén. Elige otro día.</p>
+                }
+                else
+                {
+                    <div class="franjas">
+                        @foreach (var franja in Model.Franjas)
+                        {
+                            var id = $"franja-{franja.IdFranjaHoraria}";
+                            <div class="franja">
+                                <input type="radio" name="IdFranjaHoraria" id="@id" value="@franja.IdFranjaHoraria"
+                                       checked="@(Model.IdFranjaHoraria == franja.IdFranjaHoraria)"
+                                       disabled="@(!franja.SePuedeElegir)" />
+                                <label for="@id">
+                                    <strong>@franja.Horario</strong>
+                                    @if (franja.Motivo is not null && franja.Capacidad == 0)
+                                    {
+                                        <small>Cerrada: @franja.Motivo</small>
+                                    }
+                                    else if (franja.YaPaso)
+                                    {
+                                        <small>Ya empezó</small>
+                                    }
+                                    else if (franja.Disponibles == 0)
+                                    {
+                                        <small>Sin cupos</small>
+                                    }
+                                    else
+                                    {
+                                        <small>@franja.Disponibles de @franja.Capacidad cupos libres</small>
+                                    }
+                                </label>
+                            </div>
+                        }
+                    </div>
+                    <span asp-validation-for="IdFranjaHoraria" class="campo-error"></span>
+                }
+            </section>
+
+            @* ======================== 3. Operación y vehículo ======================== *@
+            <section class="tarjeta p-4 mb-4">
+                <h3 class="paso-titulo"><span class="paso-numero">3</span> Operación y vehículo</h3>
+
+                <div class="row g-3">
+                    <div class="col-12">
+                        <label class="form-label d-block">Operación</label>
+                        <div class="btn-group" role="group" aria-label="Tipo de operación">
+                            @foreach (var tipo in new[] { "Ingreso", "Despacho" })
+                            {
+                                <input type="radio" class="btn-check" name="TipoOperacion" id="tipo-@tipo" value="@tipo"
+                                       checked="@(Model.TipoOperacion == tipo)" />
+                                <label class="btn btn-outline-portal" for="tipo-@tipo">@tipo</label>
+                            }
+                        </div>
+                        <span asp-validation-for="TipoOperacion" class="campo-error"></span>
+                    </div>
+
+                    <div class="col-12 col-md-4">
+                        <label asp-for="PlacaVehiculo" class="form-label"></label>
+                        <input asp-for="PlacaVehiculo" class="form-control text-uppercase" placeholder="ABC-123" maxlength="7" />
+                        <span asp-validation-for="PlacaVehiculo" class="campo-error"></span>
+                    </div>
+                    <div class="col-12 col-md-8">
+                        <label asp-for="NombreEmpresaTransporte" class="form-label"></label>
+                        <input asp-for="NombreEmpresaTransporte" class="form-control" placeholder="Ej.: Transportes Línea S.A." />
+                        <span asp-validation-for="NombreEmpresaTransporte" class="campo-error"></span>
+                    </div>
+                    <div class="col-12 col-md-8">
+                        <label asp-for="NombreConductor" class="form-label"></label>
+                        <input asp-for="NombreConductor" class="form-control" placeholder="Nombres y apellidos" />
+                        <span asp-validation-for="NombreConductor" class="campo-error"></span>
+                    </div>
+                    <div class="col-12 col-md-4">
+                        <label asp-for="LicenciaConductor" class="form-label"></label>
+                        <input asp-for="LicenciaConductor" class="form-control text-uppercase" placeholder="Q12345678" />
+                        <span asp-validation-for="LicenciaConductor" class="campo-error"></span>
+                    </div>
+                </div>
+            </section>
+
+            <div class="d-flex gap-2">
+                <button type="submit" class="btn btn-portal" disabled="@(Model.Franjas.Count == 0)">Solicitar cita</button>
+                <a asp-action="Index" class="btn btn-outline-portal">Cancelar</a>
+            </div>
+        </form>
+    </div>
+
+    @* ======================== Ayuda ======================== *@
+    <div class="col-12 col-xl-5">
+        <section class="tarjeta p-4">
+            <h3 class="tarjeta-titulo mb-3"><i class="bi bi-info-circle"></i> Antes de solicitar</h3>
+            <ul class="small text-secondary mb-0 ps-3">
+                <li class="mb-2">Puedes reservar desde hoy hasta @NuevaCitaViewModel.DiasMaximos días adelante.</li>
+                <li class="mb-2">Cada franja tiene cupos limitados según los muelles disponibles.</li>
+                <li class="mb-2">Un mismo vehículo no puede tener dos citas activas en la misma franja.</li>
+                <li class="mb-2">Tu cita queda <strong>pendiente</strong> hasta que Operaciones la apruebe.</li>
+                <li>Si no podrás asistir, cancélala en "Mis citas" para liberar el cupo.</li>
+            </ul>
+        </section>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

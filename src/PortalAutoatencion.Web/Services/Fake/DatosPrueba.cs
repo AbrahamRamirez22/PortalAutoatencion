@@ -212,37 +212,129 @@ public static class DatosPrueba
         new(2, 1, "F001", "00015890", Hoy.AddDays(-10), Hoy.AddDays(5),   "USD", 1800.00m, 324.00m, 2124.00m, 500.00m,  1624.00m),
         new(3, 1, "F001", "00016002", Hoy.AddDays(-5),  Hoy.AddDays(25),  "PEN", 4200.00m, 756.00m, 4956.00m, 0.00m,    4956.00m),
         new(4, 2, "F001", "00016010", Hoy.AddDays(-20), Hoy.AddDays(-2),  "USD", 3100.00m, 558.00m, 3658.00m, 0.00m,    3658.00m),
+        // Extra: más historial para Alicorp
+        new(5, 1, "F001", "00014870", Hoy.AddDays(-62), Hoy.AddDays(-47), "PEN", 3850.00m, 693.00m, 4543.00m, 4543.00m, 0.00m),
+        new(6, 1, "F001", "00015105", Hoy.AddDays(-45), Hoy.AddDays(-30), "PEN", 2900.00m, 522.00m, 3422.00m, 3422.00m, 0.00m),
+        new(7, 1, "F001", "00015611", Hoy.AddDays(-22), Hoy.AddDays(-7),  "PEN", 1500.00m, 270.00m, 1770.00m, 0.00m,    1770.00m),
+        new(8, 1, "F001", "00014402", Hoy.AddDays(-90), Hoy.AddDays(-75), "USD", 2200.00m, 396.00m, 2596.00m, 2596.00m, 0.00m),
     ];
 
     // ============================================================
-    // 9. Franjas horarias y citas (1–6 del script; 7–9 extra)
+    // 9. Franjas horarias, excepciones y citas
     // ============================================================
-    public record Franja(int IdFranjaHoraria, TimeSpan HoraInicio, TimeSpan HoraFin, int Capacidad);
 
-    public record Cita(int IdCita, int IdCliente, int IdFranjaHoraria, DateTime Fecha, string TipoOperacion,
-                       string Canal, string PlacaVehiculo, string Estado)
+    // DiaSemana ISO: lunes = 1 ... domingo = 7 (igual que la BD)
+    public static int DiaSemana(DateTime fecha) => fecha.DayOfWeek == DayOfWeek.Sunday ? 7 : (int)fecha.DayOfWeek;
+
+    public record Franja(int IdFranjaHoraria, int DiaSemana, TimeSpan HoraInicio, TimeSpan HoraFin, int Capacidad);
+
+    public record ExcepcionFranja(int IdExcepcion, int IdFranjaHoraria, DateTime Fecha, int Capacidad, string Motivo);
+
+    public class Cita
     {
-        public string Codigo => $"CIT-{IdCita:00000000}";   // columna calculada en la BD
+        public int IdCita { get; init; }
+        public string Codigo => $"CIT-{IdCita:00000000}";        // columna calculada en la BD
+        public int IdCliente { get; init; }
+        public int IdUsuarioRegistro { get; init; }
+        public int IdFranjaHoraria { get; init; }
+        public DateTime Fecha { get; init; }
+        public string TipoOperacion { get; init; } = "";        // Ingreso, Despacho
+        public string Canal { get; init; } = "Portal";          // Portal, Correo, WhatsApp
+        public string PlacaVehiculo { get; init; } = "";
+        public string NombreConductor { get; init; } = "";
+        public string LicenciaConductor { get; init; } = "";
+        public string NombreEmpresaTransporte { get; init; } = "";
+        public string Estado { get; set; } = "Pendiente";
+        public string? MotivoRechazo { get; set; }
+        public int? IdUsuarioRevisa { get; set; }
+        public DateTime? FechaRevision { get; set; }
+        public DateTime FechaRegistro { get; init; } = DateTime.Now;
     }
 
-    public static readonly List<Franja> Franjas =
-    [
-        new(1, new(8, 0, 0),  new(10, 0, 0), 3),
-        new(2, new(10, 0, 0), new(12, 0, 0), 3),
-        new(3, new(14, 0, 0), new(16, 0, 0), 2),
-        new(4, new(8, 0, 0),  new(10, 0, 0), 3),   // franja del día siguiente
-    ];
+    // Lunes a viernes: 4 franjas; sábado: 2 franjas por la mañana; domingo: cerrado
+    public static readonly List<Franja> Franjas = CrearFranjas();
 
-    public static List<Cita> Citas =>
-    [
-        new(1, 1, 1, Hoy,            "Despacho", "Portal",   "ABC-123", "Atendida"),
-        new(2, 1, 1, Hoy,            "Ingreso",  "Portal",   "BXY-789", "Aprobada"),
-        new(3, 2, 2, Hoy,            "Despacho", "Portal",   "C9K-456", "Aprobada"),
-        new(4, 1, 2, Hoy,            "Ingreso",  "Portal",   "D4M-901", "Pendiente"),
-        new(5, 2, 3, Hoy,            "Despacho", "Correo",   "F1T-222", "Aprobada"),
-        new(6, 1, 3, Hoy,            "Ingreso",  "WhatsApp", "W5R-888", "Aprobada"),
-        new(7, 1, 4, Hoy.AddDays(1), "Despacho", "Portal",   "B7K-482", "Aprobada"),
-        new(8, 2, 4, Hoy.AddDays(1), "Ingreso",  "Portal",   "M1R-760", "Pendiente"),
-        new(9, 1, 4, Hoy.AddDays(8), "Ingreso",  "Portal",   "C2M-915", "Pendiente"),
-    ];
+    private static List<Franja> CrearFranjas()
+    {
+        var franjas = new List<Franja>();
+        var id = 1;
+        for (var dia = 1; dia <= 6; dia++)
+        {
+            franjas.Add(new(id++, dia, new(8, 0, 0),  new(10, 0, 0), 3));
+            franjas.Add(new(id++, dia, new(10, 0, 0), new(12, 0, 0), 3));
+            if (dia == 6) continue;
+            franjas.Add(new(id++, dia, new(14, 0, 0), new(16, 0, 0), 2));
+            franjas.Add(new(id++, dia, new(16, 0, 0), new(18, 0, 0), 2));
+        }
+        return franjas;
+    }
+
+    // Franja de un día a una hora (null si ese día no se atiende)
+    public static Franja? FranjaDe(DateTime fecha, int hora) =>
+        Franjas.FirstOrDefault(f => f.DiaSemana == DiaSemana(fecha) && f.HoraInicio.Hours == hora);
+
+    // Ej. del script: mantenimiento de balanza → franja de la tarde cerrada dentro de 7 días
+    public static readonly List<ExcepcionFranja> Excepciones = CrearExcepciones();
+
+    private static List<ExcepcionFranja> CrearExcepciones()
+    {
+        var fecha = DateTime.Today.AddDays(7);
+        var franja = FranjaDe(fecha, 14);
+        return franja is null
+            ? []
+            : [new ExcepcionFranja(1, franja.IdFranjaHoraria, fecha, 0, "Mantenimiento preventivo de balanza y muelle 2")];
+    }
+
+    // Citas de prueba (se pueden aprobar, rechazar, atender o cancelar mientras la app corre)
+    public static readonly List<Cita> Citas = CrearCitas();
+
+    private static List<Cita> CrearCitas()
+    {
+        var hoy = DateTime.Today;
+        var datos = new (int Cliente, int Usuario, DateTime Fecha, int Hora, string Tipo, string Canal, string Placa, string Conductor, string Estado)[]
+        {
+            (1, 3, hoy,            8,  "Despacho", "Portal",   "ABC-123", "Pedro Castillo", "Atendida"),
+            (1, 3, hoy,            8,  "Ingreso",  "Portal",   "BXY-789", "Marco Soto",     "Aprobada"),
+            (2, 4, hoy,            10, "Despacho", "Portal",   "C9K-456", "Raul Quispe",    "Aprobada"),
+            (1, 3, hoy,            10, "Ingreso",  "Portal",   "D4M-901", "Jose Huaman",    "Pendiente"),
+            (2, 2, hoy,            14, "Despacho", "Correo",   "F1T-222", "Mario Vargas",   "Aprobada"),
+            (1, 2, hoy,            14, "Ingreso",  "WhatsApp", "W5R-888", "Cesar Acuna",    "Aprobada"),
+            (1, 3, hoy.AddDays(1), 8,  "Despacho", "Portal",   "B7K-482", "Luis Paredes",   "Aprobada"),
+            (2, 4, hoy.AddDays(1), 8,  "Ingreso",  "Portal",   "M1R-760", "Rosa Inga",      "Pendiente"),
+            (1, 3, hoy.AddDays(2), 10, "Ingreso",  "Portal",   "C2M-915", "Jorge Salazar",  "Pendiente"),
+            (1, 3, hoy.AddDays(-3), 10, "Despacho", "Portal",  "A9T-330", "Carlos Huaman",  "Atendida"),
+            (1, 3, hoy.AddDays(-5), 14, "Ingreso",  "Portal",  "F3L-604", "Miguel Torres",  "Rechazada"),
+        };
+
+        var citas = new List<Cita>();
+        foreach (var d in datos)
+        {
+            // Si ese día no hay atención (domingo), se usa el día siguiente
+            var fecha = d.Fecha;
+            var franja = FranjaDe(fecha, d.Hora) ?? FranjaDe(fecha = fecha.AddDays(1), d.Hora);
+            if (franja is null) continue;
+
+            var revisada = d.Estado != "Pendiente";
+            citas.Add(new Cita
+            {
+                IdCita = citas.Count + 1,
+                IdCliente = d.Cliente,
+                IdUsuarioRegistro = d.Usuario,
+                IdFranjaHoraria = franja.IdFranjaHoraria,
+                Fecha = fecha,
+                TipoOperacion = d.Tipo,
+                Canal = d.Canal,
+                PlacaVehiculo = d.Placa,
+                NombreConductor = d.Conductor,
+                LicenciaConductor = $"Q{4500000 + citas.Count * 13711}",
+                NombreEmpresaTransporte = "Transportes Linea S.A.",
+                Estado = d.Estado,
+                MotivoRechazo = d.Estado == "Rechazada" ? "No hay muelle disponible para carga refrigerada ese día." : null,
+                IdUsuarioRevisa = revisada ? 1 : null,
+                FechaRevision = revisada ? fecha.AddDays(-1).AddHours(17) : null,
+                FechaRegistro = fecha.AddDays(-2).AddHours(11),
+            });
+        }
+        return citas;
+    }
 }

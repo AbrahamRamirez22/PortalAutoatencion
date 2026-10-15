@@ -46,6 +46,8 @@ builder.Services.AddScoped<ITableroService, TableroServiceFake>();
 builder.Services.AddScoped<IExistenciaService, ExistenciaServiceFake>();
 builder.Services.AddScoped<IIngresoService, IngresoServiceFake>();
 builder.Services.AddScoped<IDespachoService, DespachoServiceFake>();
+builder.Services.AddScoped<IFacturaService, FacturaServiceFake>();
+builder.Services.AddScoped<ICitaService, CitaServiceFake>();
 
 var app = builder.Build();
 

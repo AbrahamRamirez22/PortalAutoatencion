@@ -1,0 +1,14 @@
+@* ============================================================
+   _Avisos
+   Mensaje de éxito o error después de una acción
+   (TempData["Exito"] / TempData["Error"]). Se muestra una vez.
+   ============================================================ *@
+
+@if (TempData["Exito"] is string exito)
+{
+    <div class="aviso aviso-exito" role="status"><i class="bi bi-check-circle"></i> @exito</div>
+}
+@if (TempData["Error"] is string error)
+{
+    <div class="aviso aviso-error" role="alert"><i class="bi bi-exclamation-circle"></i> @error</div>
+}

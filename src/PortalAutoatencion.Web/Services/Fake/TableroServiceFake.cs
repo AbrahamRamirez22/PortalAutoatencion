@@ -145,6 +145,7 @@ public class TableroServiceFake : ITableroService
          orderby c.Fecha, f.HoraInicio
          select (c.IdCliente, new CitaItem
          {
+             IdCita = c.IdCita,
              Codigo = c.Codigo,
              NombreCliente = cl.NombreCliente,
              Fecha = c.Fecha,

@@ -91,8 +91,12 @@
                         <td class="text-end">
                             @if (cita.Estado == "Aprobada")
                             {
-                                @* Se activa cuando exista el módulo de citas *@
-                                <button type="button" class="btn btn-sm btn-outline-portal" disabled title="Próximamente">Marcar atendida</button>
+                                <form asp-controller="Citas" asp-action="CambiarEstado" method="post">
+                                    <input type="hidden" name="id" value="@cita.IdCita" />
+                                    <input type="hidden" name="estado" value="Atendida" />
+                                    <input type="hidden" name="volverA" value="/" />
+                                    <button type="submit" class="btn btn-sm btn-outline-portal">Marcar atendida</button>
+                                </form>
                             }
                         </td>
                     </tr>

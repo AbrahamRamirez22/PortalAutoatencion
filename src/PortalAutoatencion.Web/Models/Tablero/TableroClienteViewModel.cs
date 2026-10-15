@@ -45,6 +45,7 @@ public class MovimientoItem
 // ------------------------------------------------------------
 public class CitaItem
 {
+    public int IdCita { get; set; }
     public string Codigo { get; set; } = "";
     public string? NombreCliente { get; set; } // solo se muestra a usuarios internos
     public DateTime Fecha { get; set; }

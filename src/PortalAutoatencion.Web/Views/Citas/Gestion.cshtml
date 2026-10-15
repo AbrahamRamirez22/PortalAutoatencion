@@ -1,0 +1,220 @@
+@* ============================================================
+   Vista: Gestionar citas (Administrador y Operador de Almacén)
+   Todas las citas de los clientes con sus acciones:
+   - Administrador: aprobar o rechazar (con motivo) las pendientes
+   - Ambos: marcar atendida o "no asistió" el día de la cita
+   Secciones:
+   1. Resumen (atajos que filtran la tabla)
+   2. Filtros
+   3. Tabla con acciones
+   4. Ventana para escribir el motivo del rechazo
+   ============================================================ *@
+
+@using PortalAutoatencion.Web.Models.Citas
+@model GestionCitasViewModel
+@{
+    ViewData["Title"] = "Citas";
+    var f = Model.Filtro;
+    var hoy = DateTime.Today.ToString("yyyy-MM-dd");
+    var volverA = Context.Request.Path + Context.Request.QueryString;   // tras una acción, vuelve a esta misma lista
+}
+
+<div class="mb-4">
+    <h2 class="pagina-saludo">Gestionar citas</h2>
+    <p class="pagina-subtitulo">
+        @(Model.EsAdministrador ? "Revisa las solicitudes de los clientes y controla la atención en muelle." : "Citas del muelle: marca cada una cuando termine la atención.")
+    </p>
+</div>
+
+@* ======================== 1. Resumen ======================== *@
+<div class="row g-3 mb-4">
+    <div class="col-12 col-md-4">
+        <a class="tarjeta-dato tarjeta-dato-fila tarjeta-enlazada @(Model.PorRevisar > 0 ? "tarjeta-dato-alerta" : "")"
+           asp-action="Gestion" asp-route-estado="@EstadoCita.Pendiente">
+            <i class="bi bi-inbox tarjeta-dato-icono"></i>
+            <div>
+                <span class="tarjeta-dato-valor">@Model.PorRevisar</span>
+                <span class="tarjeta-dato-nota">Solicitudes por revisar</span>
+            </div>
+        </a>
+    </div>
+    <div class="col-12 col-md-4">
+        <a class="tarjeta-dato tarjeta-dato-fila tarjeta-enlazada" asp-action="Gestion" asp-route-desde="@hoy" asp-route-hasta="@hoy" asp-route-estado="@EstadoCita.Aprobada">
+            <i class="bi bi-truck tarjeta-dato-icono"></i>
+            <div>
+                <span class="tarjeta-dato-valor">@Model.PorAtenderHoy</span>
+                <span class="tarjeta-dato-nota">Por atender hoy</span>
+            </div>
+        </a>
+    </div>
+    <div class="col-12 col-md-4">
+        <a class="tarjeta-dato tarjeta-dato-fila tarjeta-enlazada" asp-action="Gestion" asp-route-desde="@hoy" asp-route-hasta="@hoy" asp-route-estado="@EstadoCita.Atendida">
+            <i class="bi bi-check2-circle tarjeta-dato-icono"></i>
+            <div>
+                <span class="tarjeta-dato-valor">@Model.AtendidasHoy</span>
+                <span class="tarjeta-dato-nota">Atendidas hoy</span>
+            </div>
+        </a>
+    </div>
+</div>
+
+<section class="tarjeta">
+
+    @* ======================== 2. Filtros ======================== *@
+    <form method="get" asp-action="Gestion" class="filtros">
+        <div class="filtro-buscar">
+            <i class="bi bi-search"></i>
+            <input type="search" name="buscar" value="@f.Buscar" class="form-control" placeholder="Código, placa o cliente" />
+        </div>
+
+        <div class="filtro-fecha">
+            <label for="desde">Desde</label>
+            <input type="date" id="desde" name="desde" value="@f.Desde?.ToString("yyyy-MM-dd")" class="form-control" />
+        </div>
+
+        <div class="filtro-fecha">
+            <label for="hasta">Hasta</label>
+            <input type="date" id="hasta" name="hasta" value="@f.Hasta?.ToString("yyyy-MM-dd")" class="form-control" />
+        </div>
+
+        <select name="estado" class="form-select" data-autoenvio>
+            <option value="">Todos los estados</option>
+            @foreach (var estado in new[] { EstadoCita.Pendiente, EstadoCita.Aprobada, EstadoCita.Atendida, EstadoCita.Rechazada, EstadoCita.Cancelada, EstadoCita.NoAsistio })
+            {
+                <option value="@estado" selected="@(f.Estado == estado)">@EstadoCita.Nombre(estado)</option>
+            }
+        </select>
+
+        <button type="submit" class="btn btn-portal">Buscar</button>
+        <a asp-action="Gestion" class="btn btn-outline-portal">Desde hoy</a>
+    </form>
+
+    @* ======================== 3. Tabla ======================== *@
+    @if (Model.Items.Count == 0)
+    {
+        <div class="sin-resultados">
+            <i class="bi bi-calendar-x"></i>
+            <p>No hay citas con esos filtros.</p>
+        </div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table tabla-portal mb-0">
+                <thead>
+                    <tr>
+                        <th>Fecha y franja</th>
+                        <th>Código</th>
+                        <th>Cliente</th>
+                        <th>Operación</th>
+                        <th>Vehículo</th>
+                        <th>Canal</th>
+                        <th>Estado</th>
+                        <th class="text-end">Acciones</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var cita in Model.Items)
+                    {
+                        <tr>
+                            <td>
+                                <span class="fw-medium">@cita.Fecha.ToString("ddd dd/MM")</span>
+                                <small class="d-block text-secondary">@cita.Horario</small>
+                            </td>
+                            <td>@cita.Codigo</td>
+                            <td>@cita.NombreCliente</td>
+                            <td>@cita.TipoOperacion</td>
+                            <td>
+                                @cita.PlacaVehiculo
+                                <small class="d-block text-secondary">@cita.NombreConductor · @cita.LicenciaConductor</small>
+                                <small class="d-block text-secondary">@cita.NombreEmpresaTransporte</small>
+                            </td>
+                            <td>@cita.Canal</td>
+                            <td>
+                                <span class="estado @EstadoCita.ClaseCss(cita.Estado)">@EstadoCita.Nombre(cita.Estado)</span>
+                                @if (cita.MotivoRechazo is not null)
+                                {
+                                    <small class="d-block text-secondary mt-1">@cita.MotivoRechazo</small>
+                                }
+                            </td>
+                            <td>
+                                <div class="acciones">
+                                    @* Aprobar / rechazar: solo el Administrador *@
+                                    @if (cita.PuedeRevisar && Model.EsAdministrador)
+                                    {
+                                        <form asp-action="CambiarEstado" method="post">
+                                            <input type="hidden" name="id" value="@cita.IdCita" />
+                                            <input type="hidden" name="estado" value="@EstadoCita.Aprobada" />
+                                            <input type="hidden" name="volverA" value="@volverA" />
+                                            <button type="submit" class="btn btn-sm btn-portal">Aprobar</button>
+                                        </form>
+                                        <button type="button" class="btn btn-sm btn-outline-portal"
+                                                data-bs-toggle="modal" data-bs-target="#modalRechazo"
+                                                data-id="@cita.IdCita" data-codigo="@cita.Codigo">
+                                            Rechazar
+                                        </button>
+                                    }
+
+                                    @* Atendida / no asistió: el día de la cita *@
+                                    @if (cita.PuedeAtender)
+                                    {
+                                        <form asp-action="CambiarEstado" method="post">
+                                            <input type="hidden" name="id" value="@cita.IdCita" />
+                                            <input type="hidden" name="estado" value="@EstadoCita.Atendida" />
+                                            <input type="hidden" name="volverA" value="@volverA" />
+                                            <button type="submit" class="btn btn-sm btn-portal">Atendida</button>
+                                        </form>
+                                        <form asp-action="CambiarEstado" method="post">
+                                            <input type="hidden" name="id" value="@cita.IdCita" />
+                                            <input type="hidden" name="estado" value="@EstadoCita.NoAsistio" />
+                                            <input type="hidden" name="volverA" value="@volverA" />
+                                            <button type="submit" class="btn btn-sm btn-outline-portal">No asistió</button>
+                                        </form>
+                                    }
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+
+        <div class="tabla-pie">@Model.Items.Count citas</div>
+    }
+</section>
+
+@* ======================== 4. Motivo del rechazo ======================== *@
+<div class="modal fade" id="modalRechazo" tabindex="-1" aria-labelledby="tituloRechazo" aria-hidden="true">
+    <div class="modal-dialog">
+        <form asp-action="CambiarEstado" method="post" class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="tituloRechazo">Rechazar cita <span id="rechazoCodigo"></span></h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" name="id" id="rechazoId" />
+                <input type="hidden" name="estado" value="@EstadoCita.Rechazada" />
+                <input type="hidden" name="volverA" value="@volverA" />
+                <label for="motivo" class="form-label">Motivo (lo verá el cliente)</label>
+                <textarea name="motivo" id="motivo" class="form-control" rows="3" maxlength="250" required
+                          placeholder="Ej.: No hay muelle disponible en esa franja."></textarea>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-portal" data-bs-dismiss="modal">Volver</button>
+                <button type="submit" class="btn btn-portal">Rechazar cita</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        // Al abrir la ventana, se copia la cita elegida al formulario
+        document.getElementById("modalRechazo").addEventListener("show.bs.modal", (evento) => {
+            const boton = evento.relatedTarget;
+            document.getElementById("rechazoId").value = boton.dataset.id;
+            document.getElementById("rechazoCodigo").textContent = boton.dataset.codigo;
+            document.getElementById("motivo").value = "";
+        });
+    </script>
+}
