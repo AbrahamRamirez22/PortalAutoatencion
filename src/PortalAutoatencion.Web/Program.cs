@@ -6,8 +6,12 @@
 using System.Globalization;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Mvc.Authorization;
+using PortalAutoatencion.Web.Data;
 using PortalAutoatencion.Web.Services;
 using PortalAutoatencion.Web.Services.Fake;
+using PortalAutoatencion.Web.Services.Sql;
+using Microsoft.EntityFrameworkCore;
+
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -26,6 +30,16 @@ builder.Services.AddControllersWithViews(opciones =>
     opciones.Filters.Add(new AuthorizeFilter());
 });
 
+// Base de datos SQL Server (cadena "PortalDb" en appsettings.json).
+// No se conecta al arrancar: solo cuando un servicio Sql la usa.
+builder.Services.AddDbContext<PortalDbContext>(opciones =>
+    opciones.UseSqlServer(builder.Configuration.GetConnectionString("PortalDb")));
+
+// Interruptor en appsettings.json:
+//   "UsarBaseDatos": true  → servicios Sql (BD real)
+//   "UsarBaseDatos": false → servicios Fake (datos de prueba, no necesita SQL Server)
+var usarBaseDatos = builder.Configuration.GetValue<bool>("UsarBaseDatos");
+
 // Sesión por cookie: si no inició sesión, lo manda al login
 builder.Services
     .AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
@@ -38,7 +52,7 @@ builder.Services
         opciones.SlidingExpiration = true;
     });
 
-// Servicios de datos (versión de prueba; el backend los reemplaza aquí)
+// Servicios de datos (cada uno pasa a Sql cuando su versión real esté lista)
 builder.Services.AddScoped<IAutenticacionService, AutenticacionServiceFake>();
 builder.Services.AddScoped<IRecuperacionService, RecuperacionServiceFake>();
 builder.Services.AddScoped<IEnvioCorreoService, EnvioCorreoServiceFake>();
@@ -47,7 +61,15 @@ builder.Services.AddScoped<IExistenciaService, ExistenciaServiceFake>();
 builder.Services.AddScoped<IIngresoService, IngresoServiceFake>();
 builder.Services.AddScoped<IDespachoService, DespachoServiceFake>();
 builder.Services.AddScoped<IFacturaService, FacturaServiceFake>();
-builder.Services.AddScoped<ICitaService, CitaServiceFake>();
+
+if (usarBaseDatos)
+{
+    builder.Services.AddScoped<ICitaService, CitaServiceSql>();
+}
+else
+{
+    builder.Services.AddScoped<ICitaService, CitaServiceFake>();
+}
 
 var app = builder.Build();
 
