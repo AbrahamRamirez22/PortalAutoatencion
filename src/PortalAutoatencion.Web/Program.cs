@@ -58,17 +58,19 @@ builder.Services.AddScoped<IRecuperacionService, RecuperacionServiceFake>();
 builder.Services.AddScoped<IEnvioCorreoService, EnvioCorreoServiceFake>();
 builder.Services.AddScoped<ITableroService, TableroServiceFake>();
 builder.Services.AddScoped<IExistenciaService, ExistenciaServiceFake>();
-builder.Services.AddScoped<IIngresoService, IngresoServiceFake>();
-builder.Services.AddScoped<IDespachoService, DespachoServiceFake>();
-builder.Services.AddScoped<IFacturaService, FacturaServiceFake>();
 
 if (usarBaseDatos)
 {
     builder.Services.AddScoped<ICitaService, CitaServiceSql>();
-}
-else
+    builder.Services.AddScoped<IDespachoService, DespachoServiceSql>();
+    builder.Services.AddScoped<IIngresoService, IngresoServiceSql>();
+    builder.Services.AddScoped<IFacturaService, FacturaServiceSql>();
+} else
 {
     builder.Services.AddScoped<ICitaService, CitaServiceFake>();
+    builder.Services.AddScoped<IDespachoService, DespachoServiceFake>();
+    builder.Services.AddScoped<IIngresoService, IngresoServiceFake>();
+    builder.Services.AddScoped<IFacturaService, FacturaServiceFake>();
 }
 
 var app = builder.Build();

@@ -50,7 +50,7 @@ public class FacturasController : Controller
     // ------------------------------------------------------------
     // GET /Facturas/Pdf/5
     // ------------------------------------------------------------
-    public async Task<IActionResult> Pdf(int id)
+    /*public async Task<IActionResult> Pdf(int id)
     {
         // Si la factura no es de este cliente, el servicio devuelve null
         var archivo = await _facturas.ObtenerPdfAsync(IdCliente, id);
@@ -60,5 +60,19 @@ public class FacturasController : Controller
         }
 
         return File(archivo.Contenido, "application/pdf", archivo.NombreArchivo);
+    }*/
+
+    public async Task<IActionResult> Pdf(int id)
+    {
+        var url = await _facturas.ObtenerPdfAsync(IdCliente, id);
+
+        // No existe, no es del cliente, o Nubefact no tiene ese comprobante
+        if (string.IsNullOrWhiteSpace(url))
+        {
+            TempData["Error"] = "El PDF de este comprobante aún no está disponible. Inténtalo más tarde.";
+            return RedirectToAction(nameof(Index));
+        }
+
+        return Redirect(url);
     }
 }

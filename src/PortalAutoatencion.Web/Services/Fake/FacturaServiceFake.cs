@@ -91,4 +91,9 @@ public class FacturaServiceFake : IFacturaService
 
         return new ArchivoPdf($"{factura.NumeroComprobante}.pdf", pdf.Generar());
     }
+
+    Task<string?> IFacturaService.ObtenerPdfAsync(int idCliente, int idFacturado)
+    {
+        throw new NotImplementedException();
+    }
 }

@@ -18,7 +18,8 @@ public interface IFacturaService
 
     // PDF del comprobante. Devuelve null si la factura no existe
     // o si NO pertenece a ese cliente.
-    Task<ArchivoPdf?> ObtenerPdfAsync(int idCliente, int idFacturado);
+   /* Task<ArchivoPdf?> ObtenerPdfAsync(int idCliente, int idFacturado);*/
+    Task<string?> ObtenerPdfAsync(int idCliente, int idFacturado);
 }
 
 // Archivo listo para descargar

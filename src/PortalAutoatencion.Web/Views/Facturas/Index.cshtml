@@ -139,7 +139,7 @@
                             <td class="text-end fw-medium">@factura.ConMoneda(factura.Saldo)</td>
                             <td><span class="estado @EstadoFactura.ClaseCss(factura.Estado)">@factura.Estado</span></td>
                             <td class="text-end">
-                                <a asp-action="Pdf" asp-route-id="@factura.IdFacturado" class="btn btn-sm btn-outline-portal">
+                                <a asp-action="Pdf" asp-route-id="@factura.IdFacturado" target="_blank" rel="noopener" class="btn btn-sm btn-outline-portal">
                                     <i class="bi bi-file-earmark-pdf"></i> PDF
                                 </a>
                             </td>
