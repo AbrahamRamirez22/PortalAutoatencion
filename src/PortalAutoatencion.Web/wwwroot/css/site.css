@@ -922,3 +922,29 @@ body {
 .filtros .btn-group {
     flex: 0 0 auto;
 }
+
+/* ---------- 12. Capacidad de atención ---------- */
+
+/* Horario semanal: 7 columnas en pantalla grande, menos en pantallas chicas */
+.semana {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 12px;
+}
+
+@media (max-width: 1199px) { .semana { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+@media (max-width: 767px)  { .semana { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 479px)  { .semana { grid-template-columns: 1fr; } }
+
+.semana-dia { padding: 14px; }
+
+/* Una franja con su campo de cupos */
+.franja-config {
+    padding: 8px 0;
+    border-top: 1px solid var(--borde);
+    font-size: 0.875rem;
+}
+
+.franja-config input[type=number] { max-width: 72px; }
+
+.franja-cerrada { opacity: 0.6; }

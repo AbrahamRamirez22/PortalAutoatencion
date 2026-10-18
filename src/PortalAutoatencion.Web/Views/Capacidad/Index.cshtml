@@ -1,0 +1,243 @@
+@* ============================================================
+   Vista: Capacidad de atención (Administrador)
+   Secciones:
+   1. Resumen: franjas, cupos por semana y excepciones próximas
+   2. Horario semanal: franjas de cada día con sus cupos
+      (cambiar capacidad o eliminar la franja)
+   3. Agregar franja
+   4. Excepciones por fecha (feriados, mantenimiento)
+   La pantalla "Solicitar cita" usa esta configuración.
+   ============================================================ *@
+
+@using PortalAutoatencion.Web.Models.Capacidad
+@model CapacidadViewModel
+@{
+    ViewData["Title"] = "Capacidad de atención";
+    var hoy = DateTime.Today.ToString("yyyy-MM-dd");
+}
+
+<div class="mb-4">
+    <h2 class="pagina-saludo">Capacidad de atención</h2>
+    <p class="pagina-subtitulo">Define las franjas de atención en muelle y cuántos vehículos se reciben en cada una.</p>
+</div>
+
+@* ======================== 1. Resumen ======================== *@
+<div class="row g-3 mb-4">
+    <div class="col-12 col-md-4">
+        <div class="tarjeta-dato tarjeta-dato-fila">
+            <i class="bi bi-clock tarjeta-dato-icono"></i>
+            <div>
+                <span class="tarjeta-dato-valor">@Model.Franjas.Count</span>
+                <span class="tarjeta-dato-nota">Franjas por semana</span>
+            </div>
+        </div>
+    </div>
+    <div class="col-12 col-md-4">
+        <div class="tarjeta-dato tarjeta-dato-fila">
+            <i class="bi bi-truck tarjeta-dato-icono"></i>
+            <div>
+                <span class="tarjeta-dato-valor">@Model.Franjas.Sum(f => f.Capacidad)</span>
+                <span class="tarjeta-dato-nota">Cupos por semana</span>
+            </div>
+        </div>
+    </div>
+    <div class="col-12 col-md-4">
+        <div class="tarjeta-dato tarjeta-dato-fila">
+            <i class="bi bi-calendar-x tarjeta-dato-icono"></i>
+            <div>
+                <span class="tarjeta-dato-valor">@Model.Excepciones.Count</span>
+                <span class="tarjeta-dato-nota">Excepciones próximas</span>
+            </div>
+        </div>
+    </div>
+</div>
+
+@* ======================== 2. Horario semanal ======================== *@
+<h3 class="seccion-titulo">Horario semanal</h3>
+<div class="semana mb-4">
+    @for (var dia = 1; dia <= 7; dia++)
+    {
+        var franjas = Model.DelDia(dia).ToList();
+        <section class="tarjeta semana-dia">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <strong>@DiasSemana.Nombre(dia)</strong>
+                <span class="text-muted small">@franjas.Sum(f => f.Capacidad) cupos</span>
+            </div>
+
+            @if (franjas.Count == 0)
+            {
+                <p class="text-muted small mb-0">Sin atención</p>
+            }
+
+            @foreach (var franja in franjas)
+            {
+                <div class="franja-config @(franja.Capacidad == 0 ? "franja-cerrada" : "")">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <span class="fw-medium">@franja.Horario</span>
+                        <form method="post" asp-action="EliminarFranja" onsubmit="return confirm('¿Eliminar la franja @franja.Descripcion?');">
+                            <input type="hidden" name="id" value="@franja.IdFranjaHoraria" />
+                            <button type="submit" class="btn btn-sm btn-link text-danger p-0" title="Eliminar franja" aria-label="Eliminar franja @franja.Descripcion">
+                                <i class="bi bi-trash"></i>
+                            </button>
+                        </form>
+                    </div>
+                    <form method="post" asp-action="CambiarCapacidad" class="d-flex align-items-center gap-1 mt-1">
+                        <input type="hidden" name="id" value="@franja.IdFranjaHoraria" />
+                        <input type="number" name="capacidad" value="@franja.Capacidad" min="0" max="20" required
+                               class="form-control form-control-sm" aria-label="Cupos de @franja.Descripcion" />
+                        <button type="submit" class="btn btn-sm btn-outline-portal" title="Guardar cupos">
+                            <i class="bi bi-check2"></i>
+                        </button>
+                    </form>
+                    @if (franja.Capacidad == 0)
+                    {
+                        <span class="small text-muted">Cerrada</span>
+                    }
+                </div>
+            }
+        </section>
+    }
+</div>
+
+<div class="row g-4">
+    @* ======================== 3. Agregar franja ======================== *@
+    <div class="col-12 col-lg-5">
+        <h3 class="seccion-titulo">Agregar franja</h3>
+        <section class="tarjeta p-4">
+            <form method="post" asp-action="CrearFranja" class="row g-3">
+                <div class="col-12">
+                    <label for="DiaSemana" class="form-label">Día</label>
+                    <select id="DiaSemana" name="DiaSemana" class="form-select" required>
+                        @for (var dia = 1; dia <= 7; dia++)
+                        {
+                            <option value="@dia">@DiasSemana.Nombre(dia)</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-6">
+                    <label for="HoraInicio" class="form-label">Desde</label>
+                    <input type="time" id="HoraInicio" name="HoraInicio" step="1800" class="form-control" required />
+                </div>
+                <div class="col-6">
+                    <label for="HoraFin" class="form-label">Hasta</label>
+                    <input type="time" id="HoraFin" name="HoraFin" step="1800" class="form-control" required />
+                </div>
+                <div class="col-12">
+                    <label for="CapacidadFranja" class="form-label">Vehículos que se atienden a la vez</label>
+                    <input type="number" id="CapacidadFranja" name="Capacidad" value="2" min="1" max="20" class="form-control" required />
+                </div>
+                <div class="col-12">
+                    <button type="submit" class="btn btn-portal"><i class="bi bi-plus-lg"></i> Agregar franja</button>
+                </div>
+            </form>
+        </section>
+    </div>
+
+    @* ======================== 4. Excepciones por fecha ======================== *@
+    <div class="col-12 col-lg-7">
+        <h3 class="seccion-titulo">Excepciones por fecha</h3>
+        <section class="tarjeta p-4 mb-3">
+            <p class="text-muted small">Cambia los cupos de una franja solo en una fecha, por ejemplo un feriado o un mantenimiento. Con 0 cupos la franja queda cerrada ese día.</p>
+            <form method="post" asp-action="CrearExcepcion" class="row g-3">
+                <div class="col-6">
+                    <label for="Fecha" class="form-label">Fecha</label>
+                    <input type="date" id="Fecha" name="Fecha" min="@hoy" class="form-control" required />
+                </div>
+                <div class="col-6">
+                    <label for="IdFranjaHoraria" class="form-label">Franja</label>
+                    <select id="IdFranjaHoraria" name="IdFranjaHoraria" class="form-select" required>
+                        <option value="">Elige primero la fecha</option>
+                        @foreach (var franja in Model.Franjas)
+                        {
+                            <option value="@franja.IdFranjaHoraria" data-dia="@franja.DiaSemana">@franja.Descripcion (@franja.Capacidad cupos)</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-4">
+                    <label for="CapacidadExcepcion" class="form-label">Cupos</label>
+                    <input type="number" id="CapacidadExcepcion" name="Capacidad" value="0" min="0" max="20" class="form-control" required />
+                </div>
+                <div class="col-8">
+                    <label for="Motivo" class="form-label">Motivo</label>
+                    <input type="text" id="Motivo" name="Motivo" maxlength="200" placeholder="Ej.: Feriado" class="form-control" required />
+                </div>
+                <div class="col-12">
+                    <button type="submit" class="btn btn-portal"><i class="bi bi-calendar-plus"></i> Registrar excepción</button>
+                </div>
+            </form>
+        </section>
+
+        <section class="tarjeta p-0">
+            @if (Model.Excepciones.Count == 0)
+            {
+                <div class="sin-resultados">No hay excepciones de hoy en adelante.</div>
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="table tabla-portal mb-0">
+                        <thead>
+                            <tr>
+                                <th>Fecha</th>
+                                <th>Franja</th>
+                                <th>Cupos</th>
+                                <th>Motivo</th>
+                                <th></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var e in Model.Excepciones)
+                            {
+                                <tr>
+                                    <td class="text-nowrap">@DiasSemana.Corto(DiasSemana.DeFecha(e.Fecha)) @e.Fecha.ToString("dd/MM/yyyy")</td>
+                                    <td class="text-nowrap">@e.Franja</td>
+                                    <td class="text-nowrap">
+                                        @if (e.Capacidad == 0)
+                                        {
+                                            <span class="estado estado-vencido">Cerrada</span>
+                                        }
+                                        else
+                                        {
+                                            @($"{e.Capacidad} de {e.CapacidadNormal}")
+                                        }
+                                    </td>
+                                    <td>@e.Motivo</td>
+                                    <td>
+                                        <form method="post" asp-action="EliminarExcepcion" class="acciones" onsubmit="return confirm('¿Eliminar esta excepción?');">
+                                            <input type="hidden" name="id" value="@e.IdExcepcion" />
+                                            <button type="submit" class="btn btn-sm btn-outline-portal" title="Eliminar excepción">
+                                                <i class="bi bi-trash"></i>
+                                            </button>
+                                        </form>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </section>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        // Al elegir la fecha, la lista de franjas muestra solo las de ese día de la semana
+        (() => {
+            const fecha = document.getElementById('Fecha');
+            const franja = document.getElementById('IdFranjaHoraria');
+
+            fecha.addEventListener('change', () => {
+                const dia = fecha.value ? (new Date(fecha.value + 'T00:00').getDay() || 7) : 0;   // lunes = 1 ... domingo = 7
+                let hay = false;
+                for (const op of franja.options) {
+                    if (!op.dataset.dia) continue;
+                    op.hidden = Number(op.dataset.dia) !== dia;
+                    hay ||= !op.hidden;
+                }
+                franja.value = '';
+                franja.options[0].text = !fecha.value ? 'Elige primero la fecha' : hay ? 'Elige la franja' : 'Ese día no hay atención';
+            });
+        })();
+    </script>
+}

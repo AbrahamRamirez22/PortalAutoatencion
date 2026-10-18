@@ -58,6 +58,7 @@ builder.Services.AddScoped<IRecuperacionService, RecuperacionServiceFake>();
 builder.Services.AddScoped<IEnvioCorreoService, EnvioCorreoServiceFake>();
 builder.Services.AddScoped<ITableroService, TableroServiceFake>();
 builder.Services.AddScoped<IExistenciaService, ExistenciaServiceFake>();
+builder.Services.AddScoped<ICapacidadService, CapacidadServiceFake>();   // Sql: pendiente (Carlos)
 
 if (usarBaseDatos)
 {
