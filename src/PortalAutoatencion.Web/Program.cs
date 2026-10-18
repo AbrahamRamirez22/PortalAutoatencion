@@ -12,7 +12,6 @@ using PortalAutoatencion.Web.Services.Fake;
 using PortalAutoatencion.Web.Services.Sql;
 using Microsoft.EntityFrameworkCore;
 
-
 var builder = WebApplication.CreateBuilder(args);
 
 // Idioma y formato de fechas / moneda: español de Perú
@@ -58,8 +57,6 @@ builder.Services.AddScoped<IRecuperacionService, RecuperacionServiceFake>();
 builder.Services.AddScoped<IEnvioCorreoService, EnvioCorreoServiceFake>();
 builder.Services.AddScoped<ITableroService, TableroServiceFake>();
 builder.Services.AddScoped<IExistenciaService, ExistenciaServiceFake>();
-builder.Services.AddScoped<ICapacidadService, CapacidadServiceFake>();   // Sql: pendiente (Carlos)
-builder.Services.AddScoped<IReglaAlertaService, ReglaAlertaServiceFake>();   // Sql: pendiente (Carlos)
 builder.Services.AddScoped<IUsuarioService, UsuarioServiceFake>();   // Sql: pendiente
 builder.Services.AddScoped<IBitacoraService, BitacoraServiceFake>();   // Sql: pendiente
 
@@ -69,12 +66,16 @@ if (usarBaseDatos)
     builder.Services.AddScoped<IDespachoService, DespachoServiceSql>();
     builder.Services.AddScoped<IIngresoService, IngresoServiceSql>();
     builder.Services.AddScoped<IFacturaService, FacturaServiceSql>();
+    builder.Services.AddScoped<ICapacidadService, CapacidadServiceSql>();
+    builder.Services.AddScoped<IReglaAlertaService, ReglaAlertaServiceSql>();
 } else
 {
     builder.Services.AddScoped<ICitaService, CitaServiceFake>();
     builder.Services.AddScoped<IDespachoService, DespachoServiceFake>();
     builder.Services.AddScoped<IIngresoService, IngresoServiceFake>();
     builder.Services.AddScoped<IFacturaService, FacturaServiceFake>();
+    builder.Services.AddScoped<ICapacidadService, CapacidadServiceFake>();
+    builder.Services.AddScoped<IReglaAlertaService, ReglaAlertaServiceFake>();
 }
 
 var app = builder.Build();

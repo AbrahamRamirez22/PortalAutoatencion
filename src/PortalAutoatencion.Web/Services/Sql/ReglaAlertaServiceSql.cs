@@ -1,0 +1,85 @@
+﻿// ============================================================
+// ReglaAlertaServiceSql.cs
+// Implementación real con Entity Framework Core / SQL Server
+// para las reglas de alerta de permanencia aduanera (OE3).
+// Tabla: ReglaAlertaPermanencia.
+// ============================================================
+
+using Microsoft.EntityFrameworkCore;
+using PortalAutoatencion.Web.Data;
+using PortalAutoatencion.Web.Entities;
+using PortalAutoatencion.Web.Models.Alertas;
+
+namespace PortalAutoatencion.Web.Services.Sql;
+
+public class ReglaAlertaServiceSql : IReglaAlertaService
+{
+    private readonly PortalDbContext _context;
+    private const int DiasMaximos = 365;
+
+    public ReglaAlertaServiceSql(PortalDbContext context)
+    {
+        _context = context;
+    }
+
+    public async Task<List<ReglaAlertaItem>> ObtenerReglasAsync()
+    {
+        return await (from r in _context.Set<ReglaAlertaPermanencia>()
+                      orderby r.DiasAnticipacion descending
+                      select new ReglaAlertaItem
+                      {
+                          IdRegla = r.IdRegla,
+                          DiasAnticipacion = r.DiasAnticipacion,
+                          Activo = r.IsActivo,
+                          FechaRegistro = r.FechaRegistro,
+                          AlertasEnviadas = 0
+                      })
+                      .AsNoTracking()
+                      .ToListAsync();
+    }
+
+    public async Task<ResultadoOperacion> CrearReglaAsync(int diasAnticipacion)
+    {
+        // 1. Rango válido
+        if (diasAnticipacion is < 1 or > DiasMaximos)
+            return ResultadoOperacion.Error($"Los días deben estar entre 1 y {DiasMaximos}.");
+
+        // 2. Unicidad de días (Restricción UQ_ReglaAlerta_Dias en SQL)
+        var existente = await _context.Set<ReglaAlertaPermanencia>()
+            .FirstOrDefaultAsync(r => r.DiasAnticipacion == diasAnticipacion);
+
+        if (existente is not null)
+        {
+            return ResultadoOperacion.Error(existente.IsActivo
+                ? $"Ya existe una regla de {diasAnticipacion} días."
+                : $"Ya existe una regla de {diasAnticipacion} días desactivada: actívala.");
+        }
+
+        // 3. Guardar nueva regla
+        var regla = new ReglaAlertaPermanencia
+        {
+            DiasAnticipacion = diasAnticipacion,
+            IsActivo = true,
+            FechaRegistro = DateTime.UtcNow
+        };
+
+        _context.Set<ReglaAlertaPermanencia>().Add(regla);
+        await _context.SaveChangesAsync();
+
+        return ResultadoOperacion.Ok($"Se creó la regla: se avisará {diasAnticipacion} días antes del vencimiento.");
+    }
+
+    public async Task<ResultadoOperacion> CambiarEstadoAsync(int idRegla, bool activo)
+    {
+        var regla = await _context.Set<ReglaAlertaPermanencia>().FindAsync(idRegla);
+        if (regla is null)
+            return ResultadoOperacion.Error("La regla ya no existe.");
+
+        regla.IsActivo = activo;
+        await _context.SaveChangesAsync();
+
+        return ResultadoOperacion.Ok(activo
+            ? $"Se activó la regla de {regla.DiasAnticipacion} días."
+            : $"Se desactivó la regla de {regla.DiasAnticipacion} días. Ya no se enviarán esas alertas.");
+    }
+}
