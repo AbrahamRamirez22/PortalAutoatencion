@@ -1,0 +1,206 @@
+@* ============================================================
+   Vista: Usuarios (Administrador)
+   Secciones:
+   1. Encabezado + "Nuevo usuario"
+   2. Filtros (texto y perfil)
+   3. Tabla con acciones: activar / desactivar y desbloquear
+   4. Ventana "Nuevo usuario" (la empresa solo se pide a clientes)
+   ============================================================ *@
+
+@using PortalAutoatencion.Web.Models
+@using PortalAutoatencion.Web.Models.Usuarios
+@model UsuariosViewModel
+@{
+    ViewData["Title"] = "Usuarios";
+    var hayFiltros = !string.IsNullOrWhiteSpace(Model.Buscar) || !string.IsNullOrWhiteSpace(Model.Perfil);
+}
+
+@* ======================== 1. Encabezado ======================== *@
+<div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-4">
+    <div>
+        <h2 class="pagina-saludo">Usuarios</h2>
+        <p class="pagina-subtitulo mb-0">Crea cuentas para el personal y los clientes, y controla quién puede ingresar al portal.</p>
+    </div>
+    <button type="button" class="btn btn-portal" data-bs-toggle="modal" data-bs-target="#nuevoUsuario">
+        <i class="bi bi-person-plus"></i> Nuevo usuario
+    </button>
+</div>
+
+<section class="tarjeta">
+
+    @* ======================== 2. Filtros ======================== *@
+    <form method="get" asp-action="Index" class="filtros">
+        <div class="filtro-buscar">
+            <i class="bi bi-search"></i>
+            <input type="search" name="buscar" value="@Model.Buscar" class="form-control" placeholder="Nombre, correo o empresa" />
+        </div>
+
+        <select name="perfil" class="form-select" data-autoenvio aria-label="Perfil">
+            <option value="">Todos los perfiles</option>
+            @foreach (var perfil in new[] { Perfiles.Administrador, Perfiles.OperadorAlmacen, Perfiles.Cliente })
+            {
+                <option value="@perfil" selected="@(Model.Perfil == perfil)">@Perfiles.Nombre(perfil)</option>
+            }
+        </select>
+
+        <button type="submit" class="btn btn-portal">Buscar</button>
+        @if (hayFiltros)
+        {
+            <a asp-action="Index" class="btn btn-outline-portal">Limpiar</a>
+        }
+    </form>
+
+    @* ======================== 3. Tabla ======================== *@
+    @if (Model.Items.Count == 0)
+    {
+        <div class="sin-resultados">
+            <i class="bi bi-people"></i>
+            <p>No se encontraron usuarios con esos filtros.</p>
+        </div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table tabla-portal mb-0">
+                <thead>
+                    <tr>
+                        <th>Usuario</th>
+                        <th>Perfil</th>
+                        <th>Empresa</th>
+                        <th>Estado</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var u in Model.Items)
+                    {
+                        <tr>
+                            <td>
+                                <div class="d-flex align-items-center gap-2">
+                                    <span class="portal-usuario-avatar">@u.Iniciales</span>
+                                    <div>
+                                        <div class="fw-medium">
+                                            @u.NombreCompleto
+                                            @if (u.IdUsuarioPortal == Model.IdUsuarioSesion)
+                                            {
+                                                <span class="text-muted small">(tú)</span>
+                                            }
+                                        </div>
+                                        <div class="text-muted small">@u.Correo</div>
+                                    </div>
+                                </div>
+                            </td>
+                            <td class="text-nowrap">@Perfiles.Nombre(u.Perfil)</td>
+                            <td>@(u.Empresa ?? "—")</td>
+                            <td>
+                                @if (!u.Activo)
+                                {
+                                    <span class="estado estado-cerrado">Inactivo</span>
+                                }
+                                else if (u.Bloqueado)
+                                {
+                                    <span class="estado estado-vencido" title="Hasta las @u.BloqueadoHasta?.ToString("HH:mm")">Bloqueado</span>
+                                }
+                                else
+                                {
+                                    <span class="estado estado-en-plazo">Activo</span>
+                                }
+                            </td>
+                            <td>
+                                <div class="acciones">
+                                    @if (u.Activo && u.Bloqueado)
+                                    {
+                                        <form method="post" asp-action="Desbloquear">
+                                            <input type="hidden" name="id" value="@u.IdUsuarioPortal" />
+                                            <button type="submit" class="btn btn-sm btn-outline-portal"><i class="bi bi-unlock"></i> Desbloquear</button>
+                                        </form>
+                                    }
+                                    @if (u.IdUsuarioPortal != Model.IdUsuarioSesion)
+                                    {
+                                        <form method="post" asp-action="CambiarEstado">
+                                            <input type="hidden" name="id" value="@u.IdUsuarioPortal" />
+                                            <input type="hidden" name="activo" value="@((!u.Activo).ToString().ToLower())" />
+                                            <button type="submit" class="btn btn-sm btn-outline-portal">@(u.Activo ? "Desactivar" : "Activar")</button>
+                                        </form>
+                                    }
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        <div class="px-4 py-3 border-top text-muted small">Mostrando @Model.Items.Count de @Model.Total usuarios</div>
+    }
+</section>
+
+@* ======================== 4. Nuevo usuario ======================== *@
+<div class="modal fade" id="nuevoUsuario" tabindex="-1" aria-labelledby="nuevoUsuarioTitulo" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <form method="post" asp-action="Crear" class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="nuevoUsuarioTitulo">Nuevo usuario</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+            </div>
+            <div class="modal-body row g-3">
+                <div class="col-6">
+                    <label for="Nombres" class="form-label">Nombres</label>
+                    <input id="Nombres" name="Nombres" maxlength="100" class="form-control" required />
+                </div>
+                <div class="col-6">
+                    <label for="Apellidos" class="form-label">Apellidos</label>
+                    <input id="Apellidos" name="Apellidos" maxlength="100" class="form-control" required />
+                </div>
+                <div class="col-12">
+                    <label for="Correo" class="form-label">Correo</label>
+                    <input type="email" id="Correo" name="Correo" maxlength="150" class="form-control" placeholder="nombre@empresa.com" required />
+                </div>
+                <div class="col-12">
+                    <label for="Perfil" class="form-label">Perfil</label>
+                    <select id="Perfil" name="Perfil" class="form-select" required>
+                        <option value="">Elige el perfil</option>
+                        @foreach (var perfil in new[] { Perfiles.Administrador, Perfiles.OperadorAlmacen, Perfiles.Cliente })
+                        {
+                            <option value="@perfil">@Perfiles.Nombre(perfil)</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-12" id="campoEmpresa" hidden>
+                    <label for="IdCliente" class="form-label">Empresa</label>
+                    <select id="IdCliente" name="IdCliente" class="form-select">
+                        <option value="">Elige la empresa</option>
+                        @foreach (var empresa in Model.Empresas)
+                        {
+                            <option value="@empresa.IdCliente">@empresa.Nombre</option>
+                        }
+                    </select>
+                </div>
+                <p class="col-12 text-muted small mb-0">
+                    Se generará una contraseña temporal. El usuario podrá cambiarla con "¿Olvidaste tu contraseña?".
+                </p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-portal" data-bs-dismiss="modal">Cancelar</button>
+                <button type="submit" class="btn btn-portal">Crear usuario</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        // La empresa solo se pide cuando el perfil es Cliente
+        (() => {
+            const perfil = document.getElementById('Perfil');
+            const campo = document.getElementById('campoEmpresa');
+            const empresa = document.getElementById('IdCliente');
+
+            perfil.addEventListener('change', () => {
+                const esCliente = perfil.value === '@Perfiles.Cliente';
+                campo.hidden = !esCliente;
+                empresa.required = esCliente;
+                if (!esCliente) empresa.value = '';
+            });
+        })();
+    </script>
+}

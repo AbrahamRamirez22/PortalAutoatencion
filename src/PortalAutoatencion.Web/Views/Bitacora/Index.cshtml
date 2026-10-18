@@ -1,0 +1,133 @@
+@* ============================================================
+   Vista: Bitácora (Administrador)
+   Registro de auditoría del portal. Solo lectura.
+   Secciones:
+   1. Resumen de lo filtrado: eventos, fallidos y usuarios
+   2. Filtros (fechas, módulo, resultado y texto)
+   3. Tabla de eventos (lo más reciente primero)
+   ============================================================ *@
+
+@using PortalAutoatencion.Web.Models.Auditoria
+@model BitacoraViewModel
+@{
+    ViewData["Title"] = "Bitácora";
+    var f = Model.Filtro;
+}
+
+<div class="mb-4">
+    <h2 class="pagina-saludo">Bitácora</h2>
+    <p class="pagina-subtitulo">Registro de lo que hacen los usuarios en el portal: quién, qué, cuándo y con qué resultado.</p>
+</div>
+
+@* ======================== 1. Resumen ======================== *@
+<div class="row g-3 mb-4">
+    <div class="col-12 col-md-4">
+        <div class="tarjeta-dato tarjeta-dato-fila">
+            <i class="bi bi-journal-text tarjeta-dato-icono"></i>
+            <div>
+                <span class="tarjeta-dato-valor">@Model.Items.Count</span>
+                <span class="tarjeta-dato-nota">Eventos en el periodo</span>
+            </div>
+        </div>
+    </div>
+    <div class="col-12 col-md-4">
+        <a class="tarjeta-dato tarjeta-dato-fila tarjeta-enlazada @(Model.Fallidos > 0 ? "tarjeta-dato-alerta" : "")"
+           asp-action="Index" asp-route-desde="@f.Desde?.ToString("yyyy-MM-dd")" asp-route-hasta="@f.Hasta?.ToString("yyyy-MM-dd")"
+           asp-route-modulo="@f.Modulo" asp-route-resultado="@ResultadoBitacora.Fallido">
+            <i class="bi bi-exclamation-triangle tarjeta-dato-icono"></i>
+            <div>
+                <span class="tarjeta-dato-valor">@Model.Fallidos</span>
+                <span class="tarjeta-dato-nota">Acciones fallidas</span>
+            </div>
+        </a>
+    </div>
+    <div class="col-12 col-md-4">
+        <div class="tarjeta-dato tarjeta-dato-fila">
+            <i class="bi bi-people tarjeta-dato-icono"></i>
+            <div>
+                <span class="tarjeta-dato-valor">@Model.Usuarios</span>
+                <span class="tarjeta-dato-nota">Usuarios distintos</span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<section class="tarjeta">
+
+    @* ======================== 2. Filtros ======================== *@
+    <form method="get" asp-action="Index" class="filtros">
+        <div class="filtro-buscar">
+            <i class="bi bi-search"></i>
+            <input type="search" name="buscar" value="@f.Buscar" class="form-control" placeholder="Usuario, acción o detalle" />
+        </div>
+
+        <div class="filtro-fecha">
+            <label for="desde">Desde</label>
+            <input type="date" id="desde" name="desde" value="@f.Desde?.ToString("yyyy-MM-dd")" class="form-control" />
+        </div>
+        <div class="filtro-fecha">
+            <label for="hasta">Hasta</label>
+            <input type="date" id="hasta" name="hasta" value="@f.Hasta?.ToString("yyyy-MM-dd")" class="form-control" />
+        </div>
+
+        <select name="modulo" class="form-select" data-autoenvio aria-label="Módulo">
+            <option value="">Todos los módulos</option>
+            @foreach (var modulo in Model.Modulos)
+            {
+                <option value="@modulo" selected="@(f.Modulo == modulo)">@modulo</option>
+            }
+        </select>
+
+        <select name="resultado" class="form-select" data-autoenvio aria-label="Resultado">
+            <option value="">Todos los resultados</option>
+            @foreach (var resultado in new[] { ResultadoBitacora.Exito, ResultadoBitacora.Fallido })
+            {
+                <option value="@resultado" selected="@(f.Resultado == resultado)">@ResultadoBitacora.Nombre(resultado)</option>
+            }
+        </select>
+
+        <button type="submit" class="btn btn-portal">Buscar</button>
+        <a asp-action="Index" class="btn btn-outline-portal text-nowrap">Últimos 7 días</a>
+    </form>
+
+    @* ======================== 3. Tabla ======================== *@
+    @if (Model.Items.Count == 0)
+    {
+        <div class="sin-resultados">
+            <i class="bi bi-journal-x"></i>
+            <p>No hay eventos con esos filtros.</p>
+        </div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table tabla-portal mb-0">
+                <thead>
+                    <tr>
+                        <th>Fecha y hora</th>
+                        <th>Usuario</th>
+                        <th>Módulo</th>
+                        <th>Acción</th>
+                        <th>Resultado</th>
+                        <th>Detalle</th>
+                        <th>IP</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var e in Model.Items)
+                    {
+                        <tr>
+                            <td class="text-nowrap">@e.FechaHora.ToString("dd/MM/yyyy · HH:mm")</td>
+                            <td>@e.Usuario</td>
+                            <td class="text-nowrap">@e.Modulo</td>
+                            <td>@e.Accion</td>
+                            <td><span class="estado @ResultadoBitacora.ClaseCss(e.Resultado)">@ResultadoBitacora.Nombre(e.Resultado)</span></td>
+                            <td class="text-muted">@(e.Detalle ?? "—")</td>
+                            <td class="text-muted text-nowrap small">@e.DireccionIp</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>

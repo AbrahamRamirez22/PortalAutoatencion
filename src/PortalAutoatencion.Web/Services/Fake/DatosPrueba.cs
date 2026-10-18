@@ -35,7 +35,7 @@ public static class DatosPrueba
         public string Password { get; set; } = "";          // en la BD real: PasswordHash
         public int IntentosFallidos { get; set; }
         public DateTime? BloqueadoHasta { get; set; }
-        public bool IsActivo { get; init; } = true;
+        public bool IsActivo { get; set; } = true;          // set: el administrador puede desactivarlo
     }
 
     public record Producto(int IdProducto, int IdCliente, string Codigo, string Descripcion, string UnidadBulto);
