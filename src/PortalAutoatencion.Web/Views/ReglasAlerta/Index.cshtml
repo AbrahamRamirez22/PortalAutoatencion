@@ -1,0 +1,110 @@
+@* ============================================================
+   Vista: Reglas de alerta (Administrador)
+   Cuántos días antes del vencimiento aduanero se avisa al cliente.
+   Secciones:
+   1. Avisos activos (resumen en una línea)
+   2. Tabla de reglas con activar / desactivar
+   3. Nueva regla
+   Una regla no se edita ni se borra: se crea otra o se desactiva,
+   para no perder el historial de alertas enviadas con ella.
+   ============================================================ *@
+
+@using PortalAutoatencion.Web.Models.Alertas
+@model ReglaAlertaViewModel
+@{
+    ViewData["Title"] = "Reglas de alerta";
+}
+
+<div class="mb-4">
+    <h2 class="pagina-saludo">Reglas de alerta</h2>
+    <p class="pagina-subtitulo">Define cuántos días antes del vencimiento del depósito aduanero se avisa al cliente por correo.</p>
+</div>
+
+@* ======================== 1. Avisos activos ======================== *@
+<section class="tarjeta p-4 mb-4">
+    <div class="d-flex flex-wrap align-items-center gap-2">
+        <i class="bi bi-bell tarjeta-dato-icono me-2"></i>
+        @if (Model.DiasActivos.Count == 0)
+        {
+            <span class="text-danger">No hay reglas activas: no se enviarán alertas de permanencia.</span>
+        }
+        else
+        {
+            <span class="me-1">Se avisa al cliente</span>
+            @foreach (var dias in Model.DiasActivos)
+            {
+                <span class="estado estado-por-vencer">@dias días</span>
+            }
+            <span>antes del vencimiento.</span>
+        }
+    </div>
+</section>
+
+<div class="row g-4">
+    @* ======================== 2. Reglas ======================== *@
+    <div class="col-12 col-lg-8">
+        <h3 class="seccion-titulo">Reglas</h3>
+        <section class="tarjeta p-0">
+            @if (Model.Reglas.Count == 0)
+            {
+                <div class="sin-resultados">Aún no hay reglas registradas.</div>
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="table tabla-portal mb-0">
+                        <thead>
+                            <tr>
+                                <th>Anticipación</th>
+                                <th>Alertas enviadas</th>
+                                <th>Registrada</th>
+                                <th>Estado</th>
+                                <th></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var regla in Model.Reglas)
+                            {
+                                <tr>
+                                    <td class="fw-medium text-nowrap">@regla.DiasAnticipacion días antes</td>
+                                    <td>@regla.AlertasEnviadas</td>
+                                    <td class="text-nowrap">@regla.FechaRegistro.ToString("dd/MM/yyyy")</td>
+                                    <td>
+                                        <span class="estado @(regla.Activo ? "estado-en-plazo" : "estado-cerrado")">
+                                            @(regla.Activo ? "Activa" : "Inactiva")
+                                        </span>
+                                    </td>
+                                    <td>
+                                        <form method="post" asp-action="CambiarEstado" class="acciones">
+                                            <input type="hidden" name="id" value="@regla.IdRegla" />
+                                            <input type="hidden" name="activo" value="@((!regla.Activo).ToString().ToLower())" />
+                                            <button type="submit" class="btn btn-sm btn-outline-portal">
+                                                @(regla.Activo ? "Desactivar" : "Activar")
+                                            </button>
+                                        </form>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </section>
+    </div>
+
+    @* ======================== 3. Nueva regla ======================== *@
+    <div class="col-12 col-lg-4">
+        <h3 class="seccion-titulo">Nueva regla</h3>
+        <section class="tarjeta p-4">
+            <form method="post" asp-action="Crear">
+                <label for="diasAnticipacion" class="form-label">Días antes del vencimiento</label>
+                <input type="number" id="diasAnticipacion" name="diasAnticipacion" min="1" max="365" placeholder="Ej.: 60" class="form-control mb-3" required />
+                <button type="submit" class="btn btn-portal"><i class="bi bi-plus-lg"></i> Crear regla</button>
+            </form>
+            <p class="text-muted small mt-3 mb-0">
+                Las reglas no se editan ni se eliminan, para conservar el historial de alertas enviadas.
+                Si un plazo ya no se usa, desactívalo.
+            </p>
+        </section>
+    </div>
+</div>
