@@ -483,3 +483,6 @@ $RECYCLE.BIN/
 
 # Archivos comprimidos (no se suben al repositorio)
 *.zip
+
+# Archivos de trabajo locales
+Claude outputs/

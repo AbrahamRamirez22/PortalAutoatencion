@@ -1,0 +1,192 @@
+@* ============================================================
+   Vista: Estado de cuenta (cliente)
+   Secciones:
+   1. Encabezado + "Descargar PDF" (imprime la página)
+   2. Moneda y periodo
+   3. Resumen: facturado, cobrado, saldo y vencido
+   4. Antigüedad del saldo
+   5. Detalle de comprobantes
+   Al imprimir se ocultan el menú, los filtros y los botones
+   (ver "11. Impresión" en site.css).
+   ============================================================ *@
+
+@using PortalAutoatencion.Web.Models.Facturas
+@model EstadoCuentaViewModel
+@{
+    ViewData["Title"] = "Estados de cuenta";
+    var periodo = Model.Desde is null && Model.Hasta is null
+        ? "Todos los comprobantes"
+        : $"Emitidos del {Model.Desde?.ToString("dd/MM/yyyy") ?? "inicio"} al {Model.Hasta?.ToString("dd/MM/yyyy") ?? "hoy"}";
+}
+
+@* ======================== 1. Encabezado ======================== *@
+<div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-4">
+    <div>
+        <h2 class="pagina-saludo">Estado de cuenta</h2>
+        <p class="pagina-subtitulo mb-0">
+            @Model.NombreCliente · Al @Model.FechaCorte.ToString("dd/MM/yyyy") · @periodo
+        </p>
+    </div>
+    <button type="button" class="btn btn-portal no-imprimir" onclick="window.print()">
+        <i class="bi bi-download"></i> Descargar PDF
+    </button>
+</div>
+
+@* ======================== 2. Moneda y periodo ======================== *@
+<section class="tarjeta mb-4 no-imprimir">
+<form method="get" asp-action="Index" class="filtros border-0">
+    <div class="btn-group" role="group" aria-label="Moneda">
+        @foreach (var moneda in new[] { "PEN", "USD" })
+        {
+            <a asp-action="Index" asp-route-moneda="@moneda"
+               asp-route-desde="@Model.Desde?.ToString("yyyy-MM-dd")" asp-route-hasta="@Model.Hasta?.ToString("yyyy-MM-dd")"
+               class="btn @(Model.Moneda == moneda ? "btn-portal" : "btn-outline-portal")">
+                @(moneda == "PEN" ? "Soles" : "Dólares")
+            </a>
+        }
+    </div>
+    <input type="hidden" name="moneda" value="@Model.Moneda" />
+
+    <div class="filtro-fecha">
+        <label for="desde">Desde</label>
+        <input type="date" id="desde" name="desde" value="@Model.Desde?.ToString("yyyy-MM-dd")" class="form-control" />
+    </div>
+    <div class="filtro-fecha">
+        <label for="hasta">Hasta</label>
+        <input type="date" id="hasta" name="hasta" value="@Model.Hasta?.ToString("yyyy-MM-dd")" class="form-control" />
+    </div>
+
+    <button type="submit" class="btn btn-portal">Ver periodo</button>
+    @if (Model.Desde is not null || Model.Hasta is not null)
+    {
+        <a asp-action="Index" asp-route-moneda="@Model.Moneda" class="btn btn-outline-portal">Todo</a>
+    }
+</form>
+</section>
+
+@if (Model.Comprobantes.Count == 0)
+{
+    <section class="tarjeta">
+        <div class="sin-resultados">
+            <i class="bi bi-receipt"></i>
+            <p>No tienes comprobantes en @(Model.Moneda == "USD" ? "dólares" : "soles") en ese periodo.</p>
+        </div>
+    </section>
+}
+else
+{
+    @* ======================== 3. Resumen ======================== *@
+    <div class="row g-3 mb-4">
+        <div class="col-6 col-xl-3">
+            <div class="tarjeta-dato">
+                <span class="tarjeta-dato-etiqueta"><i class="bi bi-receipt"></i> Facturado</span>
+                <span class="tarjeta-dato-valor">@Model.ConMoneda(Model.TotalFacturado)</span>
+                <span class="tarjeta-dato-nota">@Model.Comprobantes.Count comprobantes</span>
+            </div>
+        </div>
+        <div class="col-6 col-xl-3">
+            <div class="tarjeta-dato">
+                <span class="tarjeta-dato-etiqueta"><i class="bi bi-check2-circle"></i> Pagado</span>
+                <span class="tarjeta-dato-valor">@Model.ConMoneda(Model.TotalCobrado)</span>
+                <span class="tarjeta-dato-nota">Cobrado por el operador</span>
+            </div>
+        </div>
+        <div class="col-6 col-xl-3">
+            <div class="tarjeta-dato @(Model.SaldoPendiente > 0 ? "tarjeta-dato-alerta" : "")">
+                <span class="tarjeta-dato-etiqueta"><i class="bi bi-wallet2"></i> Saldo pendiente</span>
+                <span class="tarjeta-dato-valor">@Model.ConMoneda(Model.SaldoPendiente)</span>
+                <span class="tarjeta-dato-nota">Por pagar</span>
+            </div>
+        </div>
+        <div class="col-6 col-xl-3">
+            <div class="tarjeta-dato @(Model.SaldoVencido > 0 ? "tarjeta-dato-peligro" : "")">
+                <span class="tarjeta-dato-etiqueta"><i class="bi bi-exclamation-octagon"></i> Vencido</span>
+                <span class="tarjeta-dato-valor">@Model.ConMoneda(Model.SaldoVencido)</span>
+                <span class="tarjeta-dato-nota">Ya pasó su fecha de pago</span>
+            </div>
+        </div>
+    </div>
+
+    @* ======================== 4. Antigüedad del saldo ======================== *@
+    @if (Model.SaldoPendiente > 0)
+    {
+        <section class="tarjeta p-4 mb-4">
+            <h3 class="tarjeta-titulo mb-3">Antigüedad del saldo</h3>
+            @foreach (var (texto, monto, clase) in new[]
+            {
+                ("Por vencer", Model.PorVencer, "bg-success"),
+                ("Vencido 1 a 30 días", Model.Vencido1a30, "bg-warning"),
+                ("Vencido 31 a 60 días", Model.Vencido31a60, "bg-danger"),
+                ("Vencido más de 60 días", Model.VencidoMas60, "bg-dark"),
+            })
+            {
+                <div class="antiguedad">
+                    <span class="antiguedad-texto">@texto</span>
+                    <div class="progress antiguedad-barra" role="progressbar" aria-label="@texto" aria-valuenow="@Model.Porcentaje(monto)" aria-valuemin="0" aria-valuemax="100">
+                        <div class="progress-bar @clase" style="width: @Model.Porcentaje(monto)%"></div>
+                    </div>
+                    <span class="antiguedad-monto">@Model.ConMoneda(monto)</span>
+                </div>
+            }
+        </section>
+    }
+
+    @* ======================== 5. Detalle ======================== *@
+    <section class="tarjeta">
+        <div class="tarjeta-cabecera">
+            <div class="tarjeta-cabecera-titulo">
+                <span class="tarjeta-icono"><i class="bi bi-list-ul"></i></span>
+                <div>
+                    <h3 class="tarjeta-titulo">Detalle de comprobantes</h3>
+                    <p class="tarjeta-subtitulo">Ordenados por fecha de emisión · Importes con IGV</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="table-responsive">
+            <table class="table tabla-portal mb-0">
+                <thead>
+                    <tr>
+                        <th>Comprobante</th>
+                        <th>Emisión</th>
+                        <th>Vencimiento</th>
+                        <th class="text-end">Total</th>
+                        <th class="text-end">Pagado</th>
+                        <th class="text-end">Saldo</th>
+                        <th>Estado</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var f in Model.Comprobantes)
+                    {
+                        var atraso = EstadoCuentaViewModel.DiasVencida(f);
+                        <tr>
+                            <td class="fw-medium">@f.NumeroComprobante</td>
+                            <td>@f.FechaEmision.ToString("dd/MM/yyyy")</td>
+                            <td>@f.FechaVencimiento.ToString("dd/MM/yyyy")</td>
+                            <td class="text-end">@Model.ConMoneda(f.Total)</td>
+                            <td class="text-end">@Model.ConMoneda(f.Cobrado)</td>
+                            <td class="text-end fw-medium">@Model.ConMoneda(f.Saldo)</td>
+                            <td>
+                                <span class="estado @EstadoFactura.ClaseCss(f.Estado)">@f.Estado</span>
+                                @if (atraso > 0)
+                                {
+                                    <small class="d-block text-secondary mt-1">@atraso días de atraso</small>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+                <tfoot>
+                    <tr class="fw-semibold">
+                        <td colspan="3">Totales</td>
+                        <td class="text-end">@Model.ConMoneda(Model.TotalFacturado)</td>
+                        <td class="text-end">@Model.ConMoneda(Model.TotalCobrado)</td>
+                        <td class="text-end">@Model.ConMoneda(Model.SaldoPendiente)</td>
+                        <td></td>
+                    </tr>
+                </tfoot>
+            </table>
+        </div>
+    </section>
+}

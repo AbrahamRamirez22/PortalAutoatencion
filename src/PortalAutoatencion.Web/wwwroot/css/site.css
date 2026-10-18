@@ -863,3 +863,62 @@ body {
 /* Resumen de errores del formulario: oculto si no hay errores */
 .validation-summary-valid { display: none; }
 .aviso ul { margin: 0; padding-left: 0; list-style: none; }
+
+/* ---------- 11. Estado de cuenta e impresión ---------- */
+
+/* Antigüedad del saldo: texto · barra · monto */
+.antiguedad {
+    display: grid;
+    grid-template-columns: 170px 1fr 130px;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 10px;
+    font-size: 0.875rem;
+}
+
+.antiguedad-barra { height: 8px; }
+.antiguedad-monto { text-align: right; font-weight: 500; }
+
+@media (max-width: 575px) {
+    .antiguedad { grid-template-columns: 1fr auto; }
+    .antiguedad-barra { grid-column: 1 / -1; order: 3; }
+}
+
+/* Al imprimir o "Guardar como PDF": solo el contenido */
+@media print {
+    .portal-menu-columna,
+    .portal-barra,
+    .no-imprimir,
+    .aviso {
+        display: none !important;
+    }
+
+    body,
+    .portal-pagina {
+        background: #ffffff !important;
+    }
+
+    .tarjeta,
+    .tarjeta-dato {
+        box-shadow: none !important;
+        break-inside: avoid;
+    }
+
+    .progress-bar {
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+    }
+}
+
+/* Montos: que "S/" y el número no se separen en dos líneas */
+.tabla-portal td.text-end,
+.tabla-portal th.text-end,
+.antiguedad-monto,
+.tarjeta-dato-valor {
+    white-space: nowrap;
+}
+
+/* Botones de moneda dentro de los filtros: ancho natural */
+.filtros .btn-group {
+    flex: 0 0 auto;
+}
