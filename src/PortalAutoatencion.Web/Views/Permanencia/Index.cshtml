@@ -1,0 +1,206 @@
+@* ============================================================
+   Vista: Permanencia aduanera (Administrador)
+   Órdenes en depósito aduanero con saldo, de todos los clientes.
+   Secciones:
+   1. Resumen (atajos que filtran la tabla)
+   2. Filtros (cliente, estado, texto)
+   3. Tabla de órdenes; "Alertas" despliega el historial de avisos
+   Solo lectura: los avisos salen según las Reglas de alerta.
+   ============================================================ *@
+
+@using PortalAutoatencion.Web.Models.Permanencia
+@model PermanenciaViewModel
+@{
+    ViewData["Title"] = "Permanencia aduanera";
+    var f = Model.Filtro;
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-4">
+    <div>
+        <h2 class="pagina-saludo">Permanencia aduanera</h2>
+        <p class="pagina-subtitulo mb-0">Órdenes en depósito aduanero de todos los clientes, su plazo y las alertas enviadas.</p>
+    </div>
+    <a asp-controller="ReglasAlerta" asp-action="Index" class="btn btn-outline-portal">
+        <i class="bi bi-bell"></i> Reglas de alerta
+    </a>
+</div>
+
+@* ======================== 1. Resumen ======================== *@
+<div class="row g-3 mb-4">
+    <div class="col-12 col-md-6 col-xl-3">
+        <a class="tarjeta-dato tarjeta-dato-fila tarjeta-enlazada" asp-action="Index">
+            <i class="bi bi-box-seam tarjeta-dato-icono"></i>
+            <div>
+                <span class="tarjeta-dato-valor">@Model.TotalOrdenes</span>
+                <span class="tarjeta-dato-nota">Órdenes en depósito aduanero</span>
+            </div>
+        </a>
+    </div>
+    <div class="col-12 col-md-6 col-xl-3">
+        <a class="tarjeta-dato tarjeta-dato-fila tarjeta-enlazada @(Model.PorVencer > 0 ? "tarjeta-dato-alerta" : "")"
+           asp-action="Index" asp-route-estado="@EstadoAduanero.PorVencer">
+            <i class="bi bi-hourglass-split tarjeta-dato-icono"></i>
+            <div>
+                <span class="tarjeta-dato-valor">@Model.PorVencer</span>
+                <span class="tarjeta-dato-nota">Por vencer (próximos @EstadoAduanero.DiasAlerta días)</span>
+            </div>
+        </a>
+    </div>
+    <div class="col-12 col-md-6 col-xl-3">
+        <a class="tarjeta-dato tarjeta-dato-fila tarjeta-enlazada @(Model.Vencidas > 0 ? "tarjeta-dato-peligro" : "")"
+           asp-action="Index" asp-route-estado="@EstadoAduanero.Vencido">
+            <i class="bi bi-exclamation-octagon tarjeta-dato-icono"></i>
+            <div>
+                <span class="tarjeta-dato-valor">@Model.Vencidas</span>
+                <span class="tarjeta-dato-nota">Plazo vencido</span>
+            </div>
+        </a>
+    </div>
+    <div class="col-12 col-md-6 col-xl-3">
+        <div class="tarjeta-dato tarjeta-dato-fila">
+            <i class="bi bi-envelope-check tarjeta-dato-icono"></i>
+            <div>
+                <span class="tarjeta-dato-valor">@Model.AlertasUltimos30Dias</span>
+                <span class="tarjeta-dato-nota">Alertas enviadas (últimos 30 días)</span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<section class="tarjeta">
+
+    @* ======================== 2. Filtros ======================== *@
+    <form method="get" asp-action="Index" class="filtros">
+        <div class="filtro-buscar">
+            <i class="bi bi-search"></i>
+            <input type="search" name="buscar" value="@f.Buscar" class="form-control" placeholder="Número de orden o mercadería" />
+        </div>
+
+        <select name="idCliente" class="form-select" data-autoenvio aria-label="Cliente">
+            <option value="">Todos los clientes</option>
+            @foreach (var c in Model.Clientes)
+            {
+                <option value="@c.IdCliente" selected="@(f.IdCliente == c.IdCliente)">@c.Nombre</option>
+            }
+        </select>
+
+        <select name="estado" class="form-select" data-autoenvio aria-label="Estado del plazo">
+            <option value="">Todos los estados</option>
+            <option value="@EstadoAduanero.EnPlazo" selected="@(f.Estado == EstadoAduanero.EnPlazo)">En plazo</option>
+            <option value="@EstadoAduanero.PorVencer" selected="@(f.Estado == EstadoAduanero.PorVencer)">Por vencer</option>
+            <option value="@EstadoAduanero.Vencido" selected="@(f.Estado == EstadoAduanero.Vencido)">Vencido</option>
+        </select>
+
+        <button type="submit" class="btn btn-portal">Buscar</button>
+        @if (Model.HayFiltros)
+        {
+            <a asp-action="Index" class="btn btn-outline-portal">Limpiar</a>
+        }
+    </form>
+
+    @* ======================== 3. Tabla ======================== *@
+    @if (Model.Items.Count == 0)
+    {
+        <div class="sin-resultados">
+            <i class="bi bi-inbox"></i>
+            <p>No hay órdenes en depósito aduanero con esos filtros.</p>
+        </div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table tabla-portal mb-0">
+                <thead>
+                    <tr>
+                        <th>Orden de ingreso</th>
+                        <th>Cliente</th>
+                        <th class="text-end">Saldo</th>
+                        <th>Vence (aduana)</th>
+                        <th class="text-end">Días</th>
+                        <th>Estado</th>
+                        <th>Próximo aviso</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var item in Model.Items)
+                    {
+                        var idDetalle = $"alertas-{item.IdOrdenIngreso}";
+
+                        @* --- Fila de la orden --- *@
+                        <tr>
+                            <td>
+                                <span class="fw-medium">@item.NumeroOrdenIngreso</span>
+                                <small class="d-block text-secondary">@item.Descripcion</small>
+                            </td>
+                            <td>@item.Cliente</td>
+                            <td class="text-end text-nowrap">
+                                @item.SaldoBultos.ToString("N0")
+                                <small class="d-block text-secondary">bultos</small>
+                            </td>
+                            <td class="text-nowrap">@item.FechaVencimientoRegimen.ToString("dd/MM/yyyy")</td>
+                            <td class="text-end">@item.DiasRestantes</td>
+                            <td><span class="estado @EstadoAduanero.ClaseCss(item.Estado)">@item.Estado</span></td>
+                            <td class="text-nowrap">
+                                @if (item.FechaProximoAviso is not null)
+                                {
+                                    @item.FechaProximoAviso.Value.ToString("dd/MM/yyyy")
+                                    <small class="d-block text-secondary">Aviso de @item.DiasProximoAviso días</small>
+                                }
+                                else
+                                {
+                                    <span class="text-secondary">—</span>
+                                }
+                            </td>
+                            <td class="text-end">
+                                <button type="button" class="btn btn-sm btn-outline-portal text-nowrap collapsed"
+                                        data-bs-toggle="collapse" data-bs-target="#@idDetalle"
+                                        aria-expanded="false" aria-controls="@idDetalle">
+                                    <i class="bi bi-chevron-down icono-desplegar"></i> Alertas (@item.Alertas.Count)
+                                </button>
+                            </td>
+                        </tr>
+
+                        @* --- Historial de alertas de la orden --- *@
+                        <tr class="collapse fila-detalle" id="@idDetalle">
+                            <td colspan="8">
+                                @if (item.Alertas.Count == 0)
+                                {
+                                    <p class="text-secondary small mb-0 pt-3">Aún no se ha enviado ninguna alerta para esta orden.</p>
+                                }
+                                else
+                                {
+                                    <table class="table table-sm tabla-detalle mb-0">
+                                        <thead>
+                                            <tr>
+                                                <th>Enviada el</th>
+                                                <th>Aviso</th>
+                                                <th>Correos</th>
+                                                <th>Estado</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            @foreach (var a in item.Alertas)
+                                            {
+                                                <tr>
+                                                    <td class="text-nowrap">@a.FechaAlerta.ToString("dd/MM/yyyy · HH:mm")</td>
+                                                    <td class="text-nowrap">@a.DiasRegla días antes</td>
+                                                    <td>@(a.Correos?.Replace(";", ", ") ?? "—")</td>
+                                                    <td><span class="estado @(a.Estado == "Enviada" ? "estado-en-plazo" : "estado-vencido")">@a.Estado</span></td>
+                                                </tr>
+                                            }
+                                        </tbody>
+                                    </table>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+
+        <div class="tabla-pie">
+            Mostrando @Model.Items.Count de @Model.TotalOrdenes órdenes
+        </div>
+    }
+</section>

@@ -1,0 +1,209 @@
+@* ============================================================
+   Vista: Consultas tradicionales (Administrador)
+   Consultas que los clientes hacen fuera del portal.
+   Secciones:
+   1. Encabezado + "Registrar consulta"
+   2. Resumen por canal y temas más consultados
+   3. Filtros y tabla
+   4. Ventana para registrar una consulta
+   ============================================================ *@
+
+@using PortalAutoatencion.Web.Models.Consultas
+@model ConsultasViewModel
+@{
+    ViewData["Title"] = "Consultas tradicionales";
+    var f = Model.Filtro;
+    var ahora = DateTime.Now.ToString("yyyy-MM-ddTHH:mm");
+    var maxTema = Model.PorTipo.Count == 0 ? 1 : Model.PorTipo.Max(t => t.Cantidad);
+}
+
+@* ======================== 1. Encabezado ======================== *@
+<div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-4">
+    <div>
+        <h2 class="pagina-saludo">Consultas tradicionales</h2>
+        <p class="pagina-subtitulo mb-0">Consultas que los clientes hacen por teléfono, correo, WhatsApp o en persona, en vez de usar el portal.</p>
+    </div>
+    <button type="button" class="btn btn-portal" data-bs-toggle="modal" data-bs-target="#nuevaConsulta">
+        <i class="bi bi-plus-lg"></i> Registrar consulta
+    </button>
+</div>
+
+@* ======================== 2. Resumen ======================== *@
+<div class="row g-3 mb-4">
+    <div class="col-12 col-lg-7">
+        <div class="row g-3">
+            <div class="col-12">
+                <div class="tarjeta-dato tarjeta-dato-fila">
+                    <i class="bi bi-chat-dots tarjeta-dato-icono"></i>
+                    <div>
+                        <span class="tarjeta-dato-valor">@Model.Total</span>
+                        <span class="tarjeta-dato-nota">Consultas fuera del portal en el periodo</span>
+                    </div>
+                </div>
+            </div>
+            @foreach (var canal in CanalConsulta.Todos)
+            {
+                <div class="col-6 col-md-3">
+                    @* Clic: filtra por ese canal; clic otra vez en la elegida: quita el filtro *@
+                    <a class="tarjeta-dato tarjeta-enlazada @(f.Canal == canal ? "tarjeta-activa" : "")" asp-action="Index"
+                       asp-route-canal="@(f.Canal == canal ? null : canal)" asp-route-idCliente="@f.IdCliente" asp-route-tipo="@f.Tipo"
+                       asp-route-desde="@f.Desde?.ToString("yyyy-MM-dd")" asp-route-hasta="@f.Hasta?.ToString("yyyy-MM-dd")">
+                        <span class="tarjeta-dato-nota"><i class="bi @CanalConsulta.Icono(canal)"></i> @CanalConsulta.Nombre(canal)</span>
+                        <span class="tarjeta-dato-valor">@Model.PorCanal(canal)</span>
+                    </a>
+                </div>
+            }
+        </div>
+    </div>
+
+    <div class="col-12 col-lg-5">
+        <section class="tarjeta p-4 h-100">
+            <h3 class="seccion-titulo">Temas más consultados</h3>
+            @if (Model.PorTipo.Count == 0)
+            {
+                <p class="text-secondary small mb-0">Sin consultas en el periodo.</p>
+            }
+            @foreach (var tema in Model.PorTipo)
+            {
+                <div class="tema-consulta">
+                    <span>@tema.Tipo</span>
+                    <div class="progress" role="progressbar" aria-label="@tema.Tipo" aria-valuenow="@tema.Cantidad" aria-valuemin="0" aria-valuemax="@maxTema">
+                        <div class="progress-bar" style="width: @(tema.Cantidad * 100 / maxTema)%"></div>
+                    </div>
+                    <span class="fw-medium text-end">@tema.Cantidad</span>
+                </div>
+            }
+        </section>
+    </div>
+</div>
+
+<section class="tarjeta">
+
+    @* ======================== 3. Filtros y tabla ======================== *@
+    <form method="get" asp-action="Index" class="filtros">
+        <div class="filtro-fecha">
+            <label for="desde">Desde</label>
+            <input type="date" id="desde" name="desde" value="@f.Desde?.ToString("yyyy-MM-dd")" class="form-control" />
+        </div>
+        <div class="filtro-fecha">
+            <label for="hasta">Hasta</label>
+            <input type="date" id="hasta" name="hasta" value="@f.Hasta?.ToString("yyyy-MM-dd")" class="form-control" />
+        </div>
+
+        <select name="idCliente" class="form-select" data-autoenvio aria-label="Cliente">
+            <option value="">Todos los clientes</option>
+            @foreach (var c in Model.Clientes)
+            {
+                <option value="@c.IdCliente" selected="@(f.IdCliente == c.IdCliente)">@c.Nombre</option>
+            }
+        </select>
+
+        <select name="canal" class="form-select" data-autoenvio aria-label="Canal">
+            <option value="">Todos los canales</option>
+            @foreach (var canal in CanalConsulta.Todos)
+            {
+                <option value="@canal" selected="@(f.Canal == canal)">@CanalConsulta.Nombre(canal)</option>
+            }
+        </select>
+
+        <select name="tipo" class="form-select" data-autoenvio aria-label="Tipo de consulta">
+            <option value="">Todos los temas</option>
+            @foreach (var tipo in TiposConsulta.Todos)
+            {
+                <option value="@tipo" selected="@(f.Tipo == tipo)">@tipo</option>
+            }
+        </select>
+
+        <button type="submit" class="btn btn-portal">Buscar</button>
+        <a asp-action="Index" class="btn btn-outline-portal text-nowrap d-inline-flex align-items-center">Últimos 30 días</a>
+    </form>
+
+    @if (Model.Items.Count == 0)
+    {
+        <div class="sin-resultados">
+            <i class="bi bi-chat-square"></i>
+            <p>No hay consultas registradas con esos filtros.</p>
+        </div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table tabla-portal mb-0">
+                <thead>
+                    <tr>
+                        <th>Fecha y hora</th>
+                        <th>Cliente</th>
+                        <th>Canal</th>
+                        <th>Tema</th>
+                        <th>Registrado por</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var c in Model.Items)
+                    {
+                        <tr>
+                            <td class="text-nowrap">@c.FechaSolicitud.ToString("dd/MM/yyyy · HH:mm")</td>
+                            <td>@c.Cliente</td>
+                            <td class="text-nowrap"><i class="bi @CanalConsulta.Icono(c.Canal) text-secondary"></i> @CanalConsulta.Nombre(c.Canal)</td>
+                            <td>@c.TipoConsulta</td>
+                            <td class="text-secondary">@c.RegistradoPor</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        <div class="tabla-pie">Mostrando @Model.Items.Count consultas</div>
+    }
+</section>
+
+@* ======================== 4. Registrar consulta ======================== *@
+<div class="modal fade" id="nuevaConsulta" tabindex="-1" aria-labelledby="nuevaConsultaTitulo" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <form method="post" asp-action="Registrar" class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="nuevaConsultaTitulo">Registrar consulta</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+            </div>
+            <div class="modal-body row g-3">
+                <div class="col-12">
+                    <label for="IdCliente" class="form-label">Cliente</label>
+                    <select id="IdCliente" name="IdCliente" class="form-select" required>
+                        <option value="">Elige el cliente</option>
+                        @foreach (var c in Model.Clientes)
+                        {
+                            <option value="@c.IdCliente">@c.Nombre</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-6">
+                    <label for="Canal" class="form-label">Canal</label>
+                    <select id="Canal" name="Canal" class="form-select" required>
+                        <option value="">Elige el canal</option>
+                        @foreach (var canal in CanalConsulta.Todos)
+                        {
+                            <option value="@canal">@CanalConsulta.Nombre(canal)</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-6">
+                    <label for="TipoConsulta" class="form-label">Tema</label>
+                    <select id="TipoConsulta" name="TipoConsulta" class="form-select" required>
+                        <option value="">Elige el tema</option>
+                        @foreach (var tipo in TiposConsulta.Todos)
+                        {
+                            <option value="@tipo">@tipo</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-12">
+                    <label for="FechaSolicitud" class="form-label">Fecha y hora de la consulta</label>
+                    <input type="datetime-local" id="FechaSolicitud" name="FechaSolicitud" value="@ahora" max="@ahora" class="form-control" required />
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-portal" data-bs-dismiss="modal">Cancelar</button>
+                <button type="submit" class="btn btn-portal">Registrar</button>
+            </div>
+        </form>
+    </div>
+</div>

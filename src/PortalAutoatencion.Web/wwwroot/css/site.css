@@ -982,3 +982,23 @@ body {
 [aria-expanded="true"] > .icono-desplegar {
     transform: rotate(180deg);
 }
+
+/* ---------- 14. Consultas tradicionales ---------- */
+
+/* Temas más consultados: tema · barra · cantidad */
+.tema-consulta {
+    display: grid;
+    grid-template-columns: 120px 1fr 32px;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 10px;
+    font-size: 0.875rem;
+}
+
+.tema-consulta .progress { height: 8px; }
+
+/* Tarjeta de canal elegida como filtro */
+.tarjeta-activa {
+    border-color: var(--azul-acento);
+    box-shadow: 0 0 0 2px var(--azul-suave);
+}

@@ -58,6 +58,8 @@ builder.Services.AddScoped<IEnvioCorreoService, EnvioCorreoServiceFake>();
 builder.Services.AddScoped<ITableroService, TableroServiceFake>();
 builder.Services.AddScoped<IUsuarioService, UsuarioServiceFake>();   // Sql: pendiente
 builder.Services.AddScoped<IBitacoraService, BitacoraServiceFake>();   // Sql: pendiente
+builder.Services.AddScoped<IPermanenciaService, PermanenciaServiceFake>();   // Sql: pendiente
+builder.Services.AddScoped<IConsultaTradicionalService, ConsultaTradicionalServiceFake>();   // Sql: pendiente
 
 if (usarBaseDatos)
 {
