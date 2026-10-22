@@ -948,3 +948,37 @@ body {
 .franja-config input[type=number] { max-width: 72px; }
 
 .franja-cerrada { opacity: 0.6; }
+
+/* ---------- 13. Existencias por orden de ingreso ---------- */
+
+/* Detalle desplegable de la orden: fondo suave y tabla interna */
+.fila-detalle > td {
+    padding: 0 20px 16px 40px;
+    background: var(--azul-suave);
+}
+
+.tabla-detalle {
+    background: #ffffff;
+    border: 1px solid var(--borde);
+    border-radius: 8px;
+    overflow: hidden;
+    font-size: 0.85rem;
+}
+
+.tabla-detalle th {
+    color: var(--texto-suave);
+    font-size: 0.75rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+}
+
+/* Flecha del botón "Ver productos": gira al abrir */
+.icono-desplegar {
+    display: inline-block;
+    transition: transform 0.2s;
+}
+
+[aria-expanded="true"] > .icono-desplegar {
+    transform: rotate(180deg);
+}

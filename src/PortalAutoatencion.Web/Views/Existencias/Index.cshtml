@@ -1,10 +1,12 @@
 @* ============================================================
    Vista: Existencias
    Saldos de mercadería del cliente y su plazo aduanero.
+   Una fila por ORDEN DE INGRESO (el vencimiento aduanero es de la
+   orden); "Ver productos" despliega sus productos con su saldo.
    Secciones:
    1. Resumen (atajos que filtran la tabla)
    2. Filtros
-   3. Tabla de existencias
+   3. Tabla de órdenes con su detalle desplegable
    ============================================================ *@
 
 @model PortalAutoatencion.Web.Models.Existencias.ExistenciasViewModel
@@ -17,7 +19,7 @@
 
 <div class="mb-4">
     <h2 class="pagina-saludo">Existencias</h2>
-    <p class="pagina-subtitulo">Saldos de tu mercadería en el almacén y plazo de permanencia aduanera.</p>
+    <p class="pagina-subtitulo">Saldos de tu mercadería en el almacén y plazo de permanencia aduanera por orden de ingreso.</p>
 </div>
 
 @* ======================== 1. Resumen ======================== *@
@@ -26,27 +28,27 @@
         <a class="tarjeta-dato tarjeta-dato-fila tarjeta-enlazada" asp-action="Index">
             <i class="bi bi-box-seam tarjeta-dato-icono"></i>
             <div>
-                <span class="tarjeta-dato-valor">@Model.TotalLotes</span>
-                <span class="tarjeta-dato-nota">Productos en almacén</span>
+                <span class="tarjeta-dato-valor">@Model.TotalOrdenes</span>
+                <span class="tarjeta-dato-nota">Órdenes con saldo en almacén</span>
             </div>
         </a>
     </div>
     <div class="col-12 col-md-4">
-        <a class="tarjeta-dato tarjeta-dato-fila tarjeta-enlazada @(Model.LotesPorVencer > 0 ? "tarjeta-dato-alerta" : "")"
+        <a class="tarjeta-dato tarjeta-dato-fila tarjeta-enlazada @(Model.OrdenesPorVencer > 0 ? "tarjeta-dato-alerta" : "")"
            asp-action="Index" asp-route-estado="@EstadoAduanero.PorVencer">
             <i class="bi bi-hourglass-split tarjeta-dato-icono"></i>
             <div>
-                <span class="tarjeta-dato-valor">@Model.LotesPorVencer</span>
+                <span class="tarjeta-dato-valor">@Model.OrdenesPorVencer</span>
                 <span class="tarjeta-dato-nota">Por vencer (próximos @EstadoAduanero.DiasAlerta días)</span>
             </div>
         </a>
     </div>
     <div class="col-12 col-md-4">
-        <a class="tarjeta-dato tarjeta-dato-fila tarjeta-enlazada @(Model.LotesVencidos > 0 ? "tarjeta-dato-peligro" : "")"
+        <a class="tarjeta-dato tarjeta-dato-fila tarjeta-enlazada @(Model.OrdenesVencidas > 0 ? "tarjeta-dato-peligro" : "")"
            asp-action="Index" asp-route-estado="@EstadoAduanero.Vencido">
             <i class="bi bi-exclamation-octagon tarjeta-dato-icono"></i>
             <div>
-                <span class="tarjeta-dato-valor">@Model.LotesVencidos</span>
+                <span class="tarjeta-dato-valor">@Model.OrdenesVencidas</span>
                 <span class="tarjeta-dato-nota">Plazo vencido</span>
             </div>
         </a>
@@ -62,14 +64,14 @@
             <input type="search" name="buscar" value="@Model.Filtro.Buscar" class="form-control" placeholder="Buscar producto, código o lote" />
         </div>
 
-        <select name="estado" class="form-select" data-autoenvio>
+        <select name="estado" class="form-select" data-autoenvio aria-label="Estado del plazo">
             <option value="">Todos los estados</option>
             <option value="@EstadoAduanero.EnPlazo" selected="@(Model.Filtro.Estado == EstadoAduanero.EnPlazo)">En plazo</option>
             <option value="@EstadoAduanero.PorVencer" selected="@(Model.Filtro.Estado == EstadoAduanero.PorVencer)">Por vencer</option>
             <option value="@EstadoAduanero.Vencido" selected="@(Model.Filtro.Estado == EstadoAduanero.Vencido)">Vencido</option>
         </select>
 
-        <select name="tipo" class="form-select" data-autoenvio>
+        <select name="tipo" class="form-select" data-autoenvio aria-label="Tipo de mercadería">
             <option value="">Aduanero y nacionalizado</option>
             <option value="Aduanero" selected="@(Model.Filtro.Tipo == "Aduanero")">Solo depósito aduanero</option>
             <option value="Nacionalizado" selected="@(Model.Filtro.Tipo == "Nacionalizado")">Solo nacionalizado</option>
@@ -83,8 +85,8 @@
         }
     </form>
 
-    @* ======================== 3. Tabla ======================== *@
-    @if (Model.Items.Count == 0)
+    @* ======================== 3. Tabla de órdenes ======================== *@
+    @if (Model.Ordenes.Count == 0)
     {
         <div class="sin-resultados">
             <i class="bi bi-inbox"></i>
@@ -97,49 +99,81 @@
             <table class="table tabla-portal mb-0">
                 <thead>
                     <tr>
-                        <th>Producto</th>
-                        <th>Lote</th>
                         <th>Orden de ingreso</th>
+                        <th>Tipo</th>
+                        <th class="text-end">Productos</th>
                         <th class="text-end">Saldo</th>
                         <th>Vence (aduana)</th>
                         <th class="text-end">Días</th>
                         <th>Estado</th>
+                        <th></th>
                     </tr>
                 </thead>
                 <tbody>
-                    @foreach (var item in Model.Items)
+                    @foreach (var orden in Model.Ordenes)
                     {
-                        <tr>
+                        var idDetalle = $"orden-{orden.IdOrdenIngreso}";
+
+                        @* --- Fila de la orden --- *@
+                        <tr class="fila-orden">
                             <td>
-                                <span class="fw-medium">@item.Producto</span>
-                                <small class="d-block text-secondary">@item.CodigoProducto</small>
+                                <a asp-controller="Ingresos" asp-action="Detalle" asp-route-id="@orden.IdOrdenIngreso" class="enlace-tabla fw-medium">@orden.NumeroOrdenIngreso</a>
+                                <small class="d-block text-secondary">Ingresó el @orden.FechaIngreso.ToString("dd/MM/yyyy")</small>
                             </td>
+                            <td>@(orden.EsAduanero ? "Depósito aduanero" : "Nacionalizado")</td>
+                            <td class="text-end">@orden.Productos.Count</td>
+                            <td class="text-end text-nowrap">
+                                @orden.SaldoTotal.ToString("N0")
+                                <small class="d-block text-secondary">bultos</small>
+                            </td>
+                            <td class="text-nowrap">@(orden.FechaVencimientoRegimen?.ToString("dd/MM/yyyy") ?? "—")</td>
+                            <td class="text-end">@(orden.DiasRestantes?.ToString() ?? "—")</td>
                             <td>
-                                @(item.Lote ?? "—")
-                                @if (item.FechaVencimientoProducto is not null)
-                                {
-                                    <small class="d-block text-secondary">Vence @item.FechaVencimientoProducto.Value.ToString("dd/MM/yyyy")</small>
-                                }
-                            </td>
-                            <td>
-                                <a asp-controller="Ingresos" asp-action="Detalle" asp-route-id="@item.IdOrdenIngreso" class="enlace-tabla">@item.NumeroOrdenIngreso</a>
-                                <small class="d-block text-secondary">Ingresó el @item.FechaIngreso.ToString("dd/MM/yyyy")</small>
-                            </td>
-                            <td class="text-end">
-                                @item.SaldoBultos.ToString("N0")
-                                <small class="d-block text-secondary">@item.UnidadBulto</small>
-                            </td>
-                            <td>@(item.FechaVencimientoRegimen?.ToString("dd/MM/yyyy") ?? "—")</td>
-                            <td class="text-end">@(item.DiasRestantes?.ToString() ?? "—")</td>
-                            <td>
-                                <span class="estado @EstadoAduanero.ClaseCss(item.Estado)">@item.Estado</span>
+                                <span class="estado @EstadoAduanero.ClaseCss(orden.Estado)">@orden.Estado</span>
                                 @* Aviso de la última alerta enviada por correo (AlertaVencimientoAduanero) *@
-                                @if (item.FechaUltimaAlerta is not null)
+                                @if (orden.FechaUltimaAlerta is not null)
                                 {
-                                    <small class="d-block text-secondary mt-1" title="Aviso de @item.DiasUltimaAlerta días">
-                                        <i class="bi bi-envelope-check"></i> Alerta enviada el @item.FechaUltimaAlerta.Value.ToString("dd/MM")
+                                    <small class="d-block text-secondary mt-1" title="Aviso de @orden.DiasUltimaAlerta días">
+                                        <i class="bi bi-envelope-check"></i> Alerta enviada el @orden.FechaUltimaAlerta.Value.ToString("dd/MM")
                                     </small>
                                 }
+                            </td>
+                            <td class="text-end">
+                                <button type="button" class="btn btn-sm btn-outline-portal text-nowrap @(Model.AbrirDetalle ? "" : "collapsed")"
+                                        data-bs-toggle="collapse" data-bs-target="#@idDetalle"
+                                        aria-expanded="@(Model.AbrirDetalle ? "true" : "false")" aria-controls="@idDetalle">
+                                    <i class="bi bi-chevron-down icono-desplegar"></i> Ver productos
+                                </button>
+                            </td>
+                        </tr>
+
+                        @* --- Detalle desplegable: productos de la orden con su saldo --- *@
+                        <tr class="collapse fila-detalle @(Model.AbrirDetalle ? "show" : "")" id="@idDetalle">
+                            <td colspan="8">
+                                <table class="table table-sm tabla-detalle mb-0">
+                                    <thead>
+                                        <tr>
+                                            <th>Producto</th>
+                                            <th>Lote</th>
+                                            <th>Vence (producto)</th>
+                                            <th class="text-end">Saldo</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        @foreach (var p in orden.Productos)
+                                        {
+                                            <tr>
+                                                <td>
+                                                    <span class="fw-medium">@p.Producto</span>
+                                                    <small class="d-block text-secondary">@p.CodigoProducto</small>
+                                                </td>
+                                                <td>@(string.IsNullOrEmpty(p.Lote) ? "—" : p.Lote)</td>
+                                                <td>@(p.FechaVencimientoProducto?.ToString("dd/MM/yyyy") ?? "—")</td>
+                                                <td class="text-end text-nowrap">@p.SaldoBultos.ToString("N0") @p.UnidadBulto</td>
+                                            </tr>
+                                        }
+                                    </tbody>
+                                </table>
                             </td>
                         </tr>
                     }
@@ -148,7 +182,7 @@
         </div>
 
         <div class="tabla-pie">
-            Mostrando @Model.Items.Count de @Model.TotalLotes productos
+            Mostrando @Model.Ordenes.Count de @Model.TotalOrdenes órdenes
         </div>
     }
 </section>

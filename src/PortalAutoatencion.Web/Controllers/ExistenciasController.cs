@@ -1,7 +1,7 @@
 // ============================================================
 // ExistenciasController
 // Consulta de existencias del cliente (EDT 3.4) con el plazo
-// de permanencia aduanera de cada producto (EDT 3.7).
+// de permanencia aduanera de cada orden de ingreso (EDT 3.7).
 // Ruta: /Existencias
 // ============================================================
 
@@ -32,18 +32,18 @@ public class ExistenciasController : Controller
         // 1. Cliente de la sesión (nunca de la URL)
         var idCliente = int.Parse(User.FindFirstValue("IdCliente")!);
 
-        // 2. Todas (para el resumen) y las filtradas (para la tabla)
-        var todas = await _existencias.ObtenerExistenciasAsync(idCliente);
-        var filtradas = await _existencias.ObtenerExistenciasAsync(idCliente, filtro);
+        // 2. Todas (para el resumen) y las filtradas (para la tabla), agrupadas por orden
+        var todas = OrdenExistencia.Agrupar(await _existencias.ObtenerExistenciasAsync(idCliente));
+        var filtradas = OrdenExistencia.Agrupar(await _existencias.ObtenerExistenciasAsync(idCliente, filtro));
 
         // 3. Armar la pantalla
         var modelo = new ExistenciasViewModel
         {
             Filtro = filtro,
-            TotalLotes = todas.Count,
-            LotesPorVencer = todas.Count(e => e.Estado == EstadoAduanero.PorVencer),
-            LotesVencidos = todas.Count(e => e.Estado == EstadoAduanero.Vencido),
-            Items = filtradas,
+            TotalOrdenes = todas.Count,
+            OrdenesPorVencer = todas.Count(o => o.Estado == EstadoAduanero.PorVencer),
+            OrdenesVencidas = todas.Count(o => o.Estado == EstadoAduanero.Vencido),
+            Ordenes = filtradas,
         };
 
         return View(modelo);
