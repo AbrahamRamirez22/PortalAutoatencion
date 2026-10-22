@@ -62,11 +62,9 @@ namespace PortalAutoatencion.Web.Services.Sql
         {
             // Temporal:
             // URL y token posteriormente deben moverse a configuración segura.
-            const string url =
-                "https://api.nubefact.com/api/v1/1fdf8306-7cf0-49f5-8277-b10a867befb9";
+            const string url = "https://api.nubefact.com/api/v1/1fdf8306-7cf0-49f5-8277-b10a867befb9";
 
-            const string token =
-                "f6168dc757d24e838f3b7f6e5a4b998a5ebf8666e27344298400ee0053e60588";
+            const string token = "f6168dc757d24e838f3b7f6e5a4b998a5ebf8666e27344298400ee0053e60588";
 
             // ------------------------------------------------------------
             // 1. Buscar la factura y validar que pertenezca al cliente
@@ -92,32 +90,22 @@ namespace PortalAutoatencion.Web.Services.Sql
             };
 
             // Newtonsoft.Json 13.0.4
-            string json = JsonConvert.SerializeObject(
-                consultaNubefact,
-                Newtonsoft.Json.Formatting.None);
+            string json = JsonConvert.SerializeObject(consultaNubefact, Newtonsoft.Json.Formatting.None);
 
             // ------------------------------------------------------------
             // 3. Consultar API de Nubefact
             // ------------------------------------------------------------
             using var client = new HttpClient();
 
-            client.DefaultRequestHeaders.TryAddWithoutValidation(
-                "Authorization",
-                $"Token token={token}");
+            client.DefaultRequestHeaders.TryAddWithoutValidation("Authorization", $"Token token={token}");
 
-            using var contenido = new StringContent(
-                json,
-                Encoding.UTF8,
-                "application/json");
+            using var contenido = new StringContent(json, Encoding.UTF8, "application/json");
 
             try
             {
-                using var response = await client.PostAsync(
-                    url,
-                    contenido);
+                using var response = await client.PostAsync(url, contenido);
 
-                string jsonRespuesta =
-                    await response.Content.ReadAsStringAsync();
+                string jsonRespuesta = await response.Content.ReadAsStringAsync();
 
                 // --------------------------------------------------------
                 // 4. Verificar respuesta HTTP
@@ -126,9 +114,7 @@ namespace PortalAutoatencion.Web.Services.Sql
                 {
                     // Aquí posteriormente puedes registrar el error
                     // mediante ILogger.
-                    Console.WriteLine(
-                        $"Error Nubefact ({(int)response.StatusCode}): " +
-                        jsonRespuesta);
+                    Console.WriteLine($"Error Nubefact ({(int)response.StatusCode}): " + jsonRespuesta);
 
                     return null;
                 }
@@ -136,9 +122,7 @@ namespace PortalAutoatencion.Web.Services.Sql
                 // --------------------------------------------------------
                 // 5. Deserializar respuesta con Newtonsoft.Json
                 // --------------------------------------------------------
-                var respuestaNubefact =
-                    JsonConvert.DeserializeObject<NubefactRespuestaViewModel>(
-                        jsonRespuesta);
+                var respuestaNubefact = JsonConvert.DeserializeObject<NubefactRespuestaViewModel>(jsonRespuesta);
 
                 if (respuestaNubefact is null)
                     return null;
@@ -146,8 +130,7 @@ namespace PortalAutoatencion.Web.Services.Sql
                 // --------------------------------------------------------
                 // 6. Retornar enlace del PDF
                 // --------------------------------------------------------
-                if (string.IsNullOrWhiteSpace(
-                    respuestaNubefact.enlace_del_pdf))
+                if (string.IsNullOrWhiteSpace(respuestaNubefact.enlace_del_pdf))
                 {
                     return null;
                 }
@@ -155,73 +138,14 @@ namespace PortalAutoatencion.Web.Services.Sql
                 return respuestaNubefact.enlace_del_pdf;
             } catch (HttpRequestException ex)
             {
-                Console.WriteLine(
-                    $"Error de comunicación con Nubefact: {ex.Message}");
-
+                Console.WriteLine($"Error de comunicación con Nubefact: {ex.Message}");
                 return null;
             } catch (JsonException ex)
             {
-                Console.WriteLine(
-                    $"Error al interpretar respuesta de Nubefact: {ex.Message}");
-
+                Console.WriteLine($"Error al interpretar respuesta de Nubefact: {ex.Message}");
                 return null;
             }
         }
-        /*public async Task<string?> ObtenerPdfAsync(int idCliente, int idFacturado)
-        {
-            //token y URL para consulta de factura, solamente de prueba, luego serán colocados en configuraciones
-            string URL = "https://api.nubefact.com/api/v1/1fdf8306-7cf0-49f5-8277-b10a867befb9";
-            string token = "f6168dc757d24e838f3b7f6e5a4b998a5ebf8666e27344298400ee0053e60588";
-            NubefactRespuestaViewModel respuestaNubefact = new NubefactRespuestaViewModel();
-            var factura = await _db.Facturados.Where(x => x.IdCliente == idCliente && x.IdFacturado == idFacturado).FirstOrDefaultAsync();
-            if (factura == null) return null;
 
-            //consultando con el servicio de facturacion
-            //objeto para consultar
-            var consultaNubefact = new NubefactFactConsultaViewModel
-            {
-                operacion = "consultar_comprobante",
-                tipo_de_comprobante = 1,
-                serie = factura.SerieDoc,
-                numero = Convert.ToInt32(factura.NumDoc),
-            };
-
-            string json = JsonConvert.SerializeObject(consultaNubefact, Newtonsoft.Json.Formatting.Indented);
-            Console.WriteLine(json);
-            byte[] bytes = Encoding.Default.GetBytes(json);
-
-            string json_en_utf_8 = Encoding.UTF8.GetString(bytes);
-
-            string json_de_respuesta = SendJson(URL, json_en_utf_8, token);
-            dynamic r = JsonConvert.DeserializeObject<NubefactRespuestaViewModel>(json_de_respuesta);
-            string r2 = JsonConvert.SerializeObject(r, Newtonsoft.Json.Formatting.Indented);
-            dynamic json_r_in = JsonConvert.DeserializeObject<NubefactRespuestaViewModel>(r2);
-
-            dynamic leer_respuesta = JsonConvert.DeserializeObject<NubefactRespuestaViewModel>(json_de_respuesta);
-            respuestaNubefact = leer_respuesta;
-
-            string SendJson(string ruta1, string json1, string token1)
-            {
-                try
-                {
-                    ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
-
-                    using (var client = new WebClient())
-                    {
-                        client.Headers[HttpRequestHeader.ContentType] = "application/json; charset=utf-8";
-                        client.Headers[HttpRequestHeader.Authorization] = "Token token=" + token1;
-                        string respuesta = client.UploadString(ruta1, "POST", json1);
-                        return respuesta;
-                    }
-                } catch (WebException ex)
-                {
-                    var respuesta = new StreamReader(ex.Response.GetResponseStream()).ReadToEnd();
-                    return respuesta;
-                }
-            }
-
-            return respuestaNubefact.enlace_del_pdf;
-        }
-        */
     }
 }

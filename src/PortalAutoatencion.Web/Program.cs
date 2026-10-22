@@ -56,7 +56,6 @@ builder.Services.AddScoped<IAutenticacionService, AutenticacionServiceFake>();
 builder.Services.AddScoped<IRecuperacionService, RecuperacionServiceFake>();
 builder.Services.AddScoped<IEnvioCorreoService, EnvioCorreoServiceFake>();
 builder.Services.AddScoped<ITableroService, TableroServiceFake>();
-builder.Services.AddScoped<IExistenciaService, ExistenciaServiceFake>();
 builder.Services.AddScoped<IUsuarioService, UsuarioServiceFake>();   // Sql: pendiente
 builder.Services.AddScoped<IBitacoraService, BitacoraServiceFake>();   // Sql: pendiente
 
@@ -68,6 +67,7 @@ if (usarBaseDatos)
     builder.Services.AddScoped<IFacturaService, FacturaServiceSql>();
     builder.Services.AddScoped<ICapacidadService, CapacidadServiceSql>();
     builder.Services.AddScoped<IReglaAlertaService, ReglaAlertaServiceSql>();
+    builder.Services.AddScoped<IExistenciaService, ExistenciaServiceSql>();
 } else
 {
     builder.Services.AddScoped<ICitaService, CitaServiceFake>();
@@ -76,6 +76,7 @@ if (usarBaseDatos)
     builder.Services.AddScoped<IFacturaService, FacturaServiceFake>();
     builder.Services.AddScoped<ICapacidadService, CapacidadServiceFake>();
     builder.Services.AddScoped<IReglaAlertaService, ReglaAlertaServiceFake>();
+    builder.Services.AddScoped<IExistenciaService, ExistenciaServiceFake>();
 }
 
 var app = builder.Build();
