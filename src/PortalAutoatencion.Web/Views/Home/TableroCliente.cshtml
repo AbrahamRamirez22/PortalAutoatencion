@@ -38,11 +38,11 @@
         </div>
     </div>
     <div class="col-12 col-sm-6 col-xl-3">
-        <a class="tarjeta-dato tarjeta-enlazada @(Model.LotesPorVencer > 0 ? "tarjeta-dato-alerta" : "")"
+        <a class="tarjeta-dato tarjeta-enlazada @(Model.OrdenesPorVencer > 0 ? "tarjeta-dato-alerta" : "")"
            asp-controller="Existencias" asp-action="Index" asp-route-estado="@EstadoAduanero.PorVencer">
             <span class="tarjeta-dato-etiqueta"><i class="bi bi-hourglass-split"></i> Por vencer (aduana)</span>
-            <span class="tarjeta-dato-valor">@Model.LotesPorVencer</span>
-            <span class="tarjeta-dato-nota">En los próximos @EstadoAduanero.DiasAlerta días · ver detalle</span>
+            <span class="tarjeta-dato-valor">@Model.OrdenesPorVencer</span>
+            <span class="tarjeta-dato-nota">Órdenes de ingreso · próximos @EstadoAduanero.DiasAlerta días</span>
         </a>
     </div>
     <div class="col-12 col-sm-6 col-xl-3">
@@ -71,7 +71,7 @@
                     <span class="tarjeta-icono alerta"><i class="bi bi-hourglass-split"></i></span>
                     <div>
                         <h3 class="tarjeta-titulo">Permanencia aduanera</h3>
-                        <p class="tarjeta-subtitulo">Lotes ordenados por fecha de vencimiento</p>
+                        <p class="tarjeta-subtitulo">Órdenes de ingreso ordenadas por fecha de vencimiento</p>
                     </div>
                 </div>
                 <a asp-controller="Existencias" asp-action="Index" class="tarjeta-enlace">Ver existencias <i class="bi bi-arrow-right"></i></a>
@@ -81,8 +81,8 @@
                 <table class="table tabla-portal mb-0">
                     <thead>
                         <tr>
-                            <th>Lote</th>
-                            <th>Producto</th>
+                            <th>Orden de ingreso</th>
+                            <th class="text-end">Productos</th>
                             <th class="text-end">Saldo (bultos)</th>
                             <th>Vence</th>
                             <th class="text-end">Días</th>
@@ -90,18 +90,15 @@
                         </tr>
                     </thead>
                     <tbody>
-                        @foreach (var lote in Model.LotesPlazo)
+                        @foreach (var orden in Model.OrdenesPlazo)
                         {
                             <tr>
-                                <td class="fw-medium">@(lote.Lote ?? "—")</td>
-                                <td>
-                                    @lote.Producto
-                                    <small class="d-block text-secondary">Orden @lote.NumeroOrdenIngreso</small>
-                                </td>
-                                <td class="text-end">@lote.SaldoBultos.ToString("N0")</td>
-                                <td>@lote.FechaVencimientoRegimen?.ToString("dd/MM/yyyy")</td>
-                                <td class="text-end">@lote.DiasRestantes</td>
-                                <td><span class="estado @EstadoAduanero.ClaseCss(lote.Estado)">@lote.Estado</span></td>
+                                <td class="fw-medium">@orden.NumeroOrdenIngreso</td>
+                                <td class="text-end">@orden.Productos.Count</td>
+                                <td class="text-end">@orden.SaldoTotal.ToString("N0")</td>
+                                <td>@orden.FechaVencimientoRegimen?.ToString("dd/MM/yyyy")</td>
+                                <td class="text-end">@orden.DiasRestantes</td>
+                                <td><span class="estado @EstadoAduanero.ClaseCss(orden.Estado)">@orden.Estado</span></td>
                             </tr>
                         }
                     </tbody>

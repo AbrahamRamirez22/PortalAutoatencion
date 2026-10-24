@@ -6,6 +6,7 @@
 // ============================================================
 
 using PortalAutoatencion.Web.Models;
+using PortalAutoatencion.Web.Models.Existencias;
 using PortalAutoatencion.Web.Models.Tablero;
 using static PortalAutoatencion.Web.Services.Fake.DatosPrueba;
 
@@ -32,6 +33,7 @@ public class TableroServiceFake : ITableroService
     public async Task<TableroClienteViewModel> ObtenerTableroClienteAsync(int idCliente)
     {
         var existencias = await _existencias.ObtenerExistenciasAsync(idCliente);
+        var ordenes = OrdenExistencia.Agrupar(existencias);   // mismo criterio que la pantalla Existencias
         var facturas = Facturados.Where(f => f.IdCliente == idCliente).ToList();
 
         // Últimos movimientos: líneas de ingreso + líneas entregadas
@@ -73,14 +75,13 @@ public class TableroServiceFake : ITableroService
 
             ProductosEnAlmacen = existencias.Count,
             BultosEnAlmacen = existencias.Sum(e => e.SaldoBultos),
-            LotesPorVencer = existencias.Count(e => e.Estado == EstadoAduanero.PorVencer),
+            OrdenesPorVencer = ordenes.Count(o => o.Estado == EstadoAduanero.PorVencer),
             SaldoPendientePen = facturas.Where(f => f.Moneda == "PEN").Sum(f => f.Saldo),
             SaldoPendienteUsd = facturas.Where(f => f.Moneda == "USD").Sum(f => f.Saldo),
 
             // Solo mercadería en depósito aduanero, la más urgente primero
-            LotesPlazo = existencias
-                .Where(e => e.EsAduanero)
-                .OrderBy(e => e.DiasRestantes)
+            OrdenesPlazo = ordenes
+                .Where(o => o.EsAduanero)
                 .Take(6)
                 .ToList(),
 
@@ -104,12 +105,12 @@ public class TableroServiceFake : ITableroService
     // ------------------------------------------------------------
     public async Task<TableroOperacionesViewModel> ObtenerTableroOperacionesAsync()
     {
-        // Lotes por vencer de todos los clientes
+        // Órdenes por vencer de todos los clientes (por orden, igual que Existencias)
         var lotesPorVencer = 0;
         foreach (var cliente in Clientes)
         {
-            lotesPorVencer += (await _existencias.ObtenerExistenciasAsync(cliente.IdCliente))
-                .Count(e => e.Estado == EstadoAduanero.PorVencer);
+            lotesPorVencer += OrdenExistencia.Agrupar(await _existencias.ObtenerExistenciasAsync(cliente.IdCliente))
+                .Count(o => o.Estado == EstadoAduanero.PorVencer);
         }
 
         var pendientes = CitasConHora()
@@ -166,6 +167,8 @@ public class TableroServiceFake : ITableroService
              HoraInicio = f.HoraInicio,
              TipoOperacion = c.TipoOperacion,
              PlacaVehiculo = c.PlacaVehiculo,
+             NombreConductor = c.NombreConductor,
+             LicenciaConductor = c.LicenciaConductor,
              Estado = c.Estado,
          }))
         .ToList();

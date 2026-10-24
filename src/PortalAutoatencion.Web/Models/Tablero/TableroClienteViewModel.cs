@@ -16,12 +16,12 @@ public class TableroClienteViewModel
     // --- Tarjetas de resumen ---
     public int ProductosEnAlmacen { get; set; }
     public decimal BultosEnAlmacen { get; set; }
-    public int LotesPorVencer { get; set; }
+    public int OrdenesPorVencer { get; set; }             // por orden de ingreso, igual que Existencias
     public decimal SaldoPendientePen { get; set; }        // Facturados.Saldo en soles
     public decimal SaldoPendienteUsd { get; set; }        // Facturados.Saldo en dólares
 
     // --- Listas ---
-    public List<ExistenciaItem> LotesPlazo { get; set; } = [];   // solo depósito aduanero
+    public List<OrdenExistencia> OrdenesPlazo { get; set; } = [];   // solo depósito aduanero, por orden
     public List<CitaItem> ProximasCitas { get; set; } = [];
     public List<MovimientoItem> UltimosMovimientos { get; set; } = [];
 }
@@ -53,4 +53,8 @@ public class CitaItem
     public string TipoOperacion { get; set; } = ""; // Ingreso / Despacho
     public string PlacaVehiculo { get; set; } = "";
     public string Estado { get; set; } = "";
+
+    // Conductor (lo necesita el operador en garita)
+    public string NombreConductor { get; set; } = "";
+    public string LicenciaConductor { get; set; } = "";
 }

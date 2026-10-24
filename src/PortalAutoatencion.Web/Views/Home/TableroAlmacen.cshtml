@@ -71,7 +71,7 @@
                     <th>Código</th>
                     <th>Cliente</th>
                     <th>Operación</th>
-                    <th>Placa</th>
+                    <th>Vehículo y conductor</th>
                     <th>Estado</th>
                     <th></th>
                 </tr>
@@ -84,19 +84,32 @@
                         <td>@cita.Codigo</td>
                         <td>@cita.NombreCliente</td>
                         <td>@cita.TipoOperacion</td>
-                        <td>@cita.PlacaVehiculo</td>
+                        <td>
+                            <span class="fw-medium">@cita.PlacaVehiculo</span>
+                            <small class="d-block text-secondary">@cita.NombreConductor · Brevete @cita.LicenciaConductor</small>
+                        </td>
                         <td>
                             <span class="estado @(cita.Estado == "Atendida" ? "estado-en-plazo" : "tipo-aduanero")">@cita.Estado</span>
                         </td>
                         <td class="text-end">
                             @if (cita.Estado == "Aprobada")
                             {
-                                <form asp-controller="Citas" asp-action="CambiarEstado" method="post">
-                                    <input type="hidden" name="id" value="@cita.IdCita" />
-                                    <input type="hidden" name="estado" value="Atendida" />
-                                    <input type="hidden" name="volverA" value="/" />
-                                    <button type="submit" class="btn btn-sm btn-outline-portal">Marcar atendida</button>
-                                </form>
+                                <div class="acciones">
+                                    <form asp-controller="Citas" asp-action="CambiarEstado" method="post">
+                                        <input type="hidden" name="id" value="@cita.IdCita" />
+                                        <input type="hidden" name="estado" value="Atendida" />
+                                        <input type="hidden" name="volverA" value="/" />
+                                        <button type="submit" class="btn btn-sm btn-portal">Marcar atendida</button>
+                                    </form>
+                                    @* No se puede deshacer: se pide confirmación *@
+                                    <form asp-controller="Citas" asp-action="CambiarEstado" method="post"
+                                          onsubmit="return confirm('¿Confirmas que el vehículo @cita.PlacaVehiculo no asistió? No se puede deshacer.');">
+                                        <input type="hidden" name="id" value="@cita.IdCita" />
+                                        <input type="hidden" name="estado" value="NoAsistio" />
+                                        <input type="hidden" name="volverA" value="/" />
+                                        <button type="submit" class="btn btn-sm btn-outline-portal">No asistió</button>
+                                    </form>
+                                </div>
                             }
                         </td>
                     </tr>

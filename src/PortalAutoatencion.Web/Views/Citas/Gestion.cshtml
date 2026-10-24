@@ -29,7 +29,7 @@
 @* ======================== 1. Resumen ======================== *@
 <div class="row g-3 mb-4">
     <div class="col-12 col-md-4">
-        <a class="tarjeta-dato tarjeta-dato-fila tarjeta-enlazada @(Model.PorRevisar > 0 ? "tarjeta-dato-alerta" : "")"
+        <a class="tarjeta-dato tarjeta-dato-fila tarjeta-enlazada @(Model.EsAdministrador && Model.PorRevisar > 0 ? "tarjeta-dato-alerta" : "")"
            asp-action="Gestion" asp-route-estado="@EstadoCita.Pendiente">
             <i class="bi bi-inbox tarjeta-dato-icono"></i>
             <div>
@@ -39,7 +39,8 @@
         </a>
     </div>
     <div class="col-12 col-md-4">
-        <a class="tarjeta-dato tarjeta-dato-fila tarjeta-enlazada" asp-action="Gestion" asp-route-desde="@hoy" asp-route-hasta="@hoy" asp-route-estado="@EstadoCita.Aprobada">
+        @* Al operador se le resalta lo que debe atender hoy; al administrador, lo que debe revisar *@
+        <a class="tarjeta-dato tarjeta-dato-fila tarjeta-enlazada @(!Model.EsAdministrador && Model.PorAtenderHoy > 0 ? "tarjeta-dato-alerta" : "")" asp-action="Gestion" asp-route-desde="@hoy" asp-route-hasta="@hoy" asp-route-estado="@EstadoCita.Aprobada">
             <i class="bi bi-truck tarjeta-dato-icono"></i>
             <div>
                 <span class="tarjeta-dato-valor">@Model.PorAtenderHoy</span>
@@ -164,7 +165,9 @@
                                             <input type="hidden" name="volverA" value="@volverA" />
                                             <button type="submit" class="btn btn-sm btn-portal">Atendida</button>
                                         </form>
-                                        <form asp-action="CambiarEstado" method="post">
+                                        @* No se puede deshacer: se pide confirmación *@
+                                        <form asp-action="CambiarEstado" method="post"
+                                              onsubmit="return confirm('¿Confirmas que el vehículo @cita.PlacaVehiculo no asistió? No se puede deshacer.');">
                                             <input type="hidden" name="id" value="@cita.IdCita" />
                                             <input type="hidden" name="estado" value="@EstadoCita.NoAsistio" />
                                             <input type="hidden" name="volverA" value="@volverA" />

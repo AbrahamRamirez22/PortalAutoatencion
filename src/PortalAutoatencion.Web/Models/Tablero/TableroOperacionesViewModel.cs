@@ -14,7 +14,7 @@ public class TableroOperacionesViewModel
     // --- Contadores ---
     public int ClientesActivos { get; set; }
     public int CitasPorAprobar { get; set; }
-    public int LotesPorVencer { get; set; }
+    public int LotesPorVencer { get; set; }   // cuenta órdenes de ingreso por vencer (mismo criterio que Existencias)
 
     // --- Citas pendientes de aprobación ---
     public List<CitaItem> CitasPendientes { get; set; } = [];
