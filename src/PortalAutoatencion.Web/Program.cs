@@ -29,6 +29,11 @@ builder.Services.AddControllersWithViews(opciones =>
     opciones.Filters.Add(new AuthorizeFilter());
 });
 
+// Login real: acceso a la petición (IP y navegador para la Bitácora) y cifrado de contraseñas
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddScoped<Microsoft.AspNetCore.Identity.IPasswordHasher<PortalAutoatencion.Web.Entities.UsuarioPortal>,
+    Microsoft.AspNetCore.Identity.PasswordHasher<PortalAutoatencion.Web.Entities.UsuarioPortal>>();
+
 // Base de datos SQL Server (cadena "PortalDb" en appsettings.json).
 // No se conecta al arrancar: solo cuando un servicio Sql la usa.
 builder.Services.AddDbContext<PortalDbContext>(opciones =>
@@ -52,7 +57,6 @@ builder.Services
     });
 
 // Servicios de datos (cada uno pasa a Sql cuando su versión real esté lista)
-builder.Services.AddScoped<IAutenticacionService, AutenticacionServiceFake>();
 builder.Services.AddScoped<IRecuperacionService, RecuperacionServiceFake>();
 builder.Services.AddScoped<IEnvioCorreoService, EnvioCorreoServiceFake>();
 builder.Services.AddScoped<ITableroService, TableroServiceFake>();
@@ -60,9 +64,11 @@ builder.Services.AddScoped<IUsuarioService, UsuarioServiceFake>();   // Sql: pen
 builder.Services.AddScoped<IBitacoraService, BitacoraServiceFake>();   // Sql: pendiente
 builder.Services.AddScoped<IPermanenciaService, PermanenciaServiceFake>();   // Sql: pendiente
 builder.Services.AddScoped<IConsultaTradicionalService, ConsultaTradicionalServiceFake>();   // Sql: pendiente
+builder.Services.AddScoped<IReporteProgramadoService, ReporteProgramadoServiceFake>();   // Sql: pendiente
 
 if (usarBaseDatos)
 {
+    builder.Services.AddScoped<IAutenticacionService, AutenticacionServiceSql>();
     builder.Services.AddScoped<ICitaService, CitaServiceSql>();
     builder.Services.AddScoped<IDespachoService, DespachoServiceSql>();
     builder.Services.AddScoped<IIngresoService, IngresoServiceSql>();
@@ -72,6 +78,7 @@ if (usarBaseDatos)
     builder.Services.AddScoped<IExistenciaService, ExistenciaServiceSql>();
 } else
 {
+    builder.Services.AddScoped<IAutenticacionService, AutenticacionServiceFake>();
     builder.Services.AddScoped<ICitaService, CitaServiceFake>();
     builder.Services.AddScoped<IDespachoService, DespachoServiceFake>();
     builder.Services.AddScoped<IIngresoService, IngresoServiceFake>();

@@ -1,0 +1,300 @@
+@* ============================================================
+   Vista: Reportes programados (Administrador)
+   Reportes que se envían solos por correo a cada cliente.
+   Secciones:
+   1. Encabezado + "Nuevo reporte"
+   2. Resumen de los últimos 30 días (indicador PCR)
+   3. Filtro por cliente y tabla; "Historial" despliega los envíos
+   4. Ventana para programar un reporte
+   ============================================================ *@
+
+@using PortalAutoatencion.Web.Models.Capacidad
+@using PortalAutoatencion.Web.Models.Reportes
+@model ReportesViewModel
+@{
+    ViewData["Title"] = "Reportes programados";
+}
+
+@functions {
+    // Etiqueta y color de un envío según su resultado
+    static (string Texto, string Clase) EstadoEnvio(EjecucionItem e) =>
+        e.Estado == EstadoEjecucion.Fallido ? ("Fallido", "estado-vencido")
+        : e.PlazoCumplido == true ? ("En plazo", "estado-en-plazo")
+        : e.PlazoCumplido == false ? ("Fuera de plazo", "estado-por-vencer")
+        : ("Pendiente", "estado-cerrado");
+}
+
+@* ======================== 1. Encabezado ======================== *@
+<div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-4">
+    <div>
+        <h2 class="pagina-saludo">Reportes programados</h2>
+        <p class="pagina-subtitulo mb-0">Reportes que se envían automáticamente por correo a cada cliente.</p>
+    </div>
+    <button type="button" class="btn btn-portal" data-bs-toggle="modal" data-bs-target="#nuevoReporte">
+        <i class="bi bi-plus-lg"></i> Nuevo reporte
+    </button>
+</div>
+
+@* ======================== 2. Resumen ======================== *@
+<div class="row g-3 mb-4">
+    <div class="col-12 col-md-4">
+        <div class="tarjeta-dato tarjeta-dato-fila">
+            <i class="bi bi-envelope-paper tarjeta-dato-icono"></i>
+            <div>
+                <span class="tarjeta-dato-valor">@Model.Activos</span>
+                <span class="tarjeta-dato-nota">Reportes activos</span>
+            </div>
+        </div>
+    </div>
+    <div class="col-12 col-md-4">
+        <div class="tarjeta-dato tarjeta-dato-fila">
+            <i class="bi bi-check2-circle tarjeta-dato-icono"></i>
+            <div>
+                <span class="tarjeta-dato-valor">@Model.PorcentajeEnPlazo%</span>
+                <span class="tarjeta-dato-nota">Enviados en plazo · @Model.EnviadosEnPlazo de @Model.EnviosRecientes.Count en 30 días</span>
+            </div>
+        </div>
+    </div>
+    <div class="col-12 col-md-4">
+        <div class="tarjeta-dato tarjeta-dato-fila @(Model.ConProblema > 0 ? "tarjeta-dato-peligro" : "")">
+            <i class="bi bi-exclamation-triangle tarjeta-dato-icono"></i>
+            <div>
+                <span class="tarjeta-dato-valor">@Model.ConProblema</span>
+                <span class="tarjeta-dato-nota">Fallidos o fuera de plazo (30 días)</span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<section class="tarjeta">
+
+    @* ======================== 3. Filtro y tabla ======================== *@
+    <form method="get" asp-action="Index" class="filtros">
+        <select name="idCliente" class="form-select" data-autoenvio aria-label="Cliente">
+            <option value="">Todos los clientes</option>
+            @foreach (var c in Model.Clientes)
+            {
+                <option value="@c.IdCliente" selected="@(Model.IdCliente == c.IdCliente)">@c.Nombre</option>
+            }
+        </select>
+    </form>
+
+    @if (Model.Reportes.Count == 0)
+    {
+        <div class="sin-resultados">
+            <i class="bi bi-envelope-x"></i>
+            <p>No hay reportes programados para este cliente.</p>
+        </div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table tabla-portal mb-0">
+                <thead>
+                    <tr>
+                        <th>Reporte</th>
+                        <th>Programación</th>
+                        <th>Destinatarios</th>
+                        <th>Último envío</th>
+                        <th>Estado</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var r in Model.Reportes)
+                    {
+                        var idDetalle = $"historial-{r.IdReporteProgramado}";
+                        var ultimo = r.UltimaEjecucion;
+
+                        @* --- Fila del reporte --- *@
+                        <tr class="@(r.Activo ? "" : "text-secondary")">
+                            <td>
+                                <span class="fw-medium">@r.TipoReporte</span>
+                                <small class="d-block text-secondary">@r.Cliente</small>
+                            </td>
+                            <td class="text-nowrap">
+                                @r.Programacion
+                                <small class="d-block text-secondary">Tolerancia @r.ToleranciaMinutos min</small>
+                            </td>
+                            <td>
+                                @r.Correos.FirstOrDefault()
+                                @if (r.Correos.Length > 1)
+                                {
+                                    <small class="d-block text-secondary" title="@string.Join(", ", r.Correos)">y @(r.Correos.Length - 1) más</small>
+                                }
+                            </td>
+                            <td class="text-nowrap">
+                                @if (ultimo is null)
+                                {
+                                    <span class="text-secondary">Aún no se envía</span>
+                                }
+                                else
+                                {
+                                    var (texto, clase) = EstadoEnvio(ultimo);
+                                    @((ultimo.FechaEnvio ?? ultimo.FechaLimite).ToString("dd/MM/yyyy · HH:mm"))
+                                    <span class="estado @clase d-table mt-1">@texto</span>
+                                }
+                            </td>
+                            <td>
+                                <span class="estado @(r.Activo ? "estado-en-plazo" : "estado-cerrado")">@(r.Activo ? "Activo" : "Pausado")</span>
+                            </td>
+                            <td>
+                                <div class="acciones">
+                                    <form method="post" asp-action="CambiarEstado">
+                                        <input type="hidden" name="id" value="@r.IdReporteProgramado" />
+                                        <input type="hidden" name="activo" value="@((!r.Activo).ToString().ToLower())" />
+                                        <button type="submit" class="btn btn-sm btn-outline-portal">@(r.Activo ? "Pausar" : "Reactivar")</button>
+                                    </form>
+                                    <button type="button" class="btn btn-sm btn-outline-portal text-nowrap collapsed"
+                                            data-bs-toggle="collapse" data-bs-target="#@idDetalle"
+                                            aria-expanded="false" aria-controls="@idDetalle">
+                                        <i class="bi bi-chevron-down icono-desplegar"></i> Historial
+                                    </button>
+                                </div>
+                            </td>
+                        </tr>
+
+                        @* --- Historial de envíos --- *@
+                        <tr class="collapse fila-detalle" id="@idDetalle">
+                            <td colspan="6">
+                                @if (r.Ejecuciones.Count == 0)
+                                {
+                                    <p class="text-secondary small mb-0 pt-3">Aún no hay envíos de este reporte.</p>
+                                }
+                                else
+                                {
+                                    <table class="table table-sm tabla-detalle mb-0">
+                                        <thead>
+                                            <tr>
+                                                <th>Fecha límite</th>
+                                                <th>Enviado el</th>
+                                                <th>Resultado</th>
+                                                <th>Detalle</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            @foreach (var e in r.Ejecuciones)
+                                            {
+                                                var (texto, clase) = EstadoEnvio(e);
+                                                <tr>
+                                                    <td class="text-nowrap">@e.FechaLimite.ToString("dd/MM/yyyy · HH:mm")</td>
+                                                    <td class="text-nowrap">@(e.FechaEnvio?.ToString("dd/MM/yyyy · HH:mm") ?? "—")</td>
+                                                    <td><span class="estado @clase">@texto</span></td>
+                                                    <td class="text-secondary">@(e.MensajeError ?? "—")</td>
+                                                </tr>
+                                            }
+                                        </tbody>
+                                    </table>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        <div class="tabla-pie">@Model.Reportes.Count reportes</div>
+    }
+</section>
+
+@* ======================== 4. Nuevo reporte ======================== *@
+<div class="modal fade" id="nuevoReporte" tabindex="-1" aria-labelledby="nuevoReporteTitulo" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <form method="post" asp-action="Crear" class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="nuevoReporteTitulo">Nuevo reporte programado</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+            </div>
+            <div class="modal-body row g-3">
+                <div class="col-12">
+                    <label for="IdCliente" class="form-label">Cliente</label>
+                    <select id="IdCliente" name="IdCliente" class="form-select" required>
+                        <option value="">Elige el cliente</option>
+                        @foreach (var c in Model.Clientes)
+                        {
+                            <option value="@c.IdCliente">@c.Nombre</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-12">
+                    <label for="TipoReporte" class="form-label">Reporte</label>
+                    <select id="TipoReporte" name="TipoReporte" class="form-select" required>
+                        <option value="">Elige el reporte</option>
+                        @foreach (var tipo in TiposReporte.Todos)
+                        {
+                            <option value="@tipo">@tipo</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-6">
+                    <label for="Frecuencia" class="form-label">Frecuencia</label>
+                    <select id="Frecuencia" name="Frecuencia" class="form-select" required>
+                        @foreach (var fr in FrecuenciaReporte.Todas)
+                        {
+                            <option value="@fr">@fr</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-6">
+                    @* Mensual: día del mes (1–28). Semanal: día de la semana. Se muestra uno u otro. *@
+                    <div id="campoDiaMes">
+                        <label for="DiaMes" class="form-label">Día del mes</label>
+                        <input type="number" id="DiaMes" min="1" max="28" value="1" class="form-control" />
+                    </div>
+                    <div id="campoDiaSemana" hidden>
+                        <label for="DiaSemana" class="form-label">Día de la semana</label>
+                        <select id="DiaSemana" class="form-select">
+                            @for (var d = 1; d <= 7; d++)
+                            {
+                                <option value="@d">@DiasSemana.Nombre(d)</option>
+                            }
+                        </select>
+                    </div>
+                    <input type="hidden" id="DiaEjecucion" name="DiaEjecucion" value="1" />
+                </div>
+                <div class="col-6">
+                    <label for="HoraEjecucion" class="form-label">Hora de envío</label>
+                    <input type="time" id="HoraEjecucion" name="HoraEjecucion" value="08:00" class="form-control" required />
+                </div>
+                <div class="col-6">
+                    <label for="ToleranciaMinutos" class="form-label">Tolerancia (minutos)</label>
+                    <input type="number" id="ToleranciaMinutos" name="ToleranciaMinutos" value="60" min="0" max="1440" class="form-control" required />
+                </div>
+                <div class="col-12">
+                    <label for="CorreosDestinatarios" class="form-label">Correos de destino</label>
+                    <input type="text" id="CorreosDestinatarios" name="CorreosDestinatarios" maxlength="500"
+                           placeholder="correo1@empresa.com; correo2@empresa.com" class="form-control" required />
+                    <div class="form-text">Separa varios correos con punto y coma (;).</div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-portal" data-bs-dismiss="modal">Cancelar</button>
+                <button type="submit" class="btn btn-portal">Programar reporte</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        // Muestra "día del mes" o "día de la semana" según la frecuencia, y copia el valor al campo que se envía
+        (() => {
+            const frecuencia = document.getElementById('Frecuencia');
+            const campoMes = document.getElementById('campoDiaMes');
+            const campoSemana = document.getElementById('campoDiaSemana');
+            const diaMes = document.getElementById('DiaMes');
+            const diaSemana = document.getElementById('DiaSemana');
+            const dia = document.getElementById('DiaEjecucion');
+
+            const actualizar = () => {
+                const semanal = frecuencia.value === '@FrecuenciaReporte.Semanal';
+                campoMes.hidden = semanal;
+                campoSemana.hidden = !semanal;
+                dia.value = semanal ? diaSemana.value : diaMes.value;
+            };
+
+            [frecuencia, diaMes, diaSemana].forEach(c => c.addEventListener('change', actualizar));
+            diaMes.addEventListener('input', actualizar);
+            actualizar();
+        })();
+    </script>
+}

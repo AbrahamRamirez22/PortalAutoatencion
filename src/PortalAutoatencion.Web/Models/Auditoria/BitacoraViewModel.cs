@@ -43,7 +43,7 @@ public class BitacoraItem
 // Valores de la columna Resultado
 public static class ResultadoBitacora
 {
-    public const string Exito = "Exito";
+    public const string Exito = "Exitoso";   // igual que el CHECK de la BD (Exitoso / Fallido)
     public const string Fallido = "Fallido";
 
     public static string Nombre(string resultado) => resultado == Exito ? "Éxito" : "Fallido";
