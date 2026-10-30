@@ -486,3 +486,6 @@ $RECYCLE.BIN/
 
 # Archivos de trabajo locales
 Claude outputs/
+
+# Carpeta de publicación (nube)
+publicar/

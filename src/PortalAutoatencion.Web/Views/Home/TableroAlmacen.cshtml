@@ -63,6 +63,15 @@
         </div>
     </div>
 
+    @if (Model.CitasHoy.Count == 0)
+    {
+        <div class="sin-resultados">
+            <i class="bi bi-calendar-x"></i>
+            <p>No hay citas programadas para hoy.</p>
+        </div>
+    }
+    else
+    {
     <div class="table-responsive">
         <table class="table tabla-portal mb-0">
             <thead>
@@ -117,4 +126,5 @@
             </tbody>
         </table>
     </div>
+    }
 </section>

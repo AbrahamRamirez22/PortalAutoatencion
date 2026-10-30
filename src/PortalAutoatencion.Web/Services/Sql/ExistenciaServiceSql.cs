@@ -15,10 +15,12 @@ namespace PortalAutoatencion.Web.Services.Sql
             // ------------------------------------------------------------
             // 1. Obtener ingresos del cliente
             // ------------------------------------------------------------
-            var ingresos = await _db.DetOrdenIngresos
-                .AsNoTracking()
+            var ingresosDb = await _db.DetOrdenIngresos
+                .Include(x=> x.IdProductoNavigation)
+                .Include(x => x.IdOrdenIngresoNavigation)
                 .Where(x =>
-                    x.IdOrdenIngresoNavigation.IdCliente == idCliente)
+                    x.IdOrdenIngresoNavigation.IdCliente == idCliente).ToListAsync();
+            var ingresos = ingresosDb
                 .Select(x => new
                 {
                     x.IdDetOrdenIngreso,
@@ -33,8 +35,7 @@ namespace PortalAutoatencion.Web.Services.Sql
                     FechaIngreso = x.IdOrdenIngresoNavigation.FechaIngreso,
                     FechaVencimientoRegimen = x.IdOrdenIngresoNavigation.FechaVencimientoRegimen,
                     NumeroOrdenIngreso = x.IdOrdenIngresoNavigation.Correlativo
-                })
-                .ToListAsync();
+                }).ToList();
 
             if (ingresos.Count == 0)
                 return new List<ExistenciaItem>();
@@ -157,7 +158,9 @@ namespace PortalAutoatencion.Web.Services.Sql
                     listaExistencias = listaExistencias.Where(e =>
                         e.Producto.Contains(texto, StringComparison.OrdinalIgnoreCase) ||
                         e.CodigoProducto.Contains(texto, StringComparison.OrdinalIgnoreCase) ||
-                        (e.Lote ?? "").Contains(texto, StringComparison.OrdinalIgnoreCase)).ToList();
+                        (e.Lote ?? "").Contains(texto, StringComparison.OrdinalIgnoreCase) ||
+                        e.NumeroOrdenIngreso.Contains(texto,StringComparison.OrdinalIgnoreCase)
+                        ).ToList();
                 }
 
                 // Estado del plazo y tipo

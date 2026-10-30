@@ -11,6 +11,7 @@ using PortalAutoatencion.Web.Services;
 using PortalAutoatencion.Web.Services.Fake;
 using PortalAutoatencion.Web.Services.Sql;
 using Microsoft.EntityFrameworkCore;
+using PortalAutoatencion.Web.Services.Security;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -59,10 +60,8 @@ builder.Services
 // Servicios de datos (cada uno pasa a Sql cuando su versión real esté lista)
 builder.Services.AddScoped<IRecuperacionService, RecuperacionServiceFake>();
 builder.Services.AddScoped<IEnvioCorreoService, EnvioCorreoServiceFake>();
-builder.Services.AddScoped<ITableroService, TableroServiceFake>();
 builder.Services.AddScoped<IUsuarioService, UsuarioServiceFake>();   // Sql: pendiente
 builder.Services.AddScoped<IBitacoraService, BitacoraServiceFake>();   // Sql: pendiente
-builder.Services.AddScoped<IPermanenciaService, PermanenciaServiceFake>();   // Sql: pendiente
 builder.Services.AddScoped<IConsultaTradicionalService, ConsultaTradicionalServiceFake>();   // Sql: pendiente
 builder.Services.AddScoped<IReporteProgramadoService, ReporteProgramadoServiceFake>();   // Sql: pendiente
 
@@ -76,6 +75,11 @@ if (usarBaseDatos)
     builder.Services.AddScoped<ICapacidadService, CapacidadServiceSql>();
     builder.Services.AddScoped<IReglaAlertaService, ReglaAlertaServiceSql>();
     builder.Services.AddScoped<IExistenciaService, ExistenciaServiceSql>();
+    builder.Services.AddScoped<ITableroService, TableroServiceSql>();
+    builder.Services.AddScoped<IPermanenciaService, PermanenciaServiceSql>();
+
+    //
+    builder.Services.AddSingleton<TokenRecuperacionService>();
 } else
 {
     builder.Services.AddScoped<IAutenticacionService, AutenticacionServiceFake>();
@@ -86,6 +90,8 @@ if (usarBaseDatos)
     builder.Services.AddScoped<ICapacidadService, CapacidadServiceFake>();
     builder.Services.AddScoped<IReglaAlertaService, ReglaAlertaServiceFake>();
     builder.Services.AddScoped<IExistenciaService, ExistenciaServiceFake>();
+    builder.Services.AddScoped<ITableroService, TableroServiceFake>();
+    builder.Services.AddScoped<IPermanenciaService, PermanenciaServiceFake>();
 }
 
 var app = builder.Build();
