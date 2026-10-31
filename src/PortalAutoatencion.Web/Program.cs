@@ -58,7 +58,6 @@ builder.Services
     });
 
 // Servicios de datos (cada uno pasa a Sql cuando su versión real esté lista)
-builder.Services.AddScoped<IRecuperacionService, RecuperacionServiceFake>();
 builder.Services.AddScoped<IEnvioCorreoService, EnvioCorreoServiceFake>();
 builder.Services.AddScoped<IUsuarioService, UsuarioServiceFake>();   // Sql: pendiente
 builder.Services.AddScoped<IBitacoraService, BitacoraServiceFake>();   // Sql: pendiente
@@ -68,6 +67,7 @@ builder.Services.AddScoped<IReporteProgramadoService, ReporteProgramadoServiceFa
 if (usarBaseDatos)
 {
     builder.Services.AddScoped<IAutenticacionService, AutenticacionServiceSql>();
+    builder.Services.AddScoped<IRecuperacionService, RecuperacionServiceSql>();
     builder.Services.AddScoped<ICitaService, CitaServiceSql>();
     builder.Services.AddScoped<IDespachoService, DespachoServiceSql>();
     builder.Services.AddScoped<IIngresoService, IngresoServiceSql>();
@@ -80,9 +80,11 @@ if (usarBaseDatos)
 
     //
     builder.Services.AddSingleton<TokenRecuperacionService>();
-} else
+}
+else
 {
     builder.Services.AddScoped<IAutenticacionService, AutenticacionServiceFake>();
+    builder.Services.AddScoped<IRecuperacionService, RecuperacionServiceFake>();
     builder.Services.AddScoped<ICitaService, CitaServiceFake>();
     builder.Services.AddScoped<IDespachoService, DespachoServiceFake>();
     builder.Services.AddScoped<IIngresoService, IngresoServiceFake>();

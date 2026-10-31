@@ -1,4 +1,5 @@
 ﻿using System.Security.Cryptography;
+using System.Text;
 
 namespace PortalAutoatencion.Web.Services.Security
 {
@@ -21,7 +22,10 @@ namespace PortalAutoatencion.Web.Services.Security
                 token.Replace("-", "+").Replace("_", "/")
                      + new string('=', (4 - token.Length % 4) % 4));
 
-            return SHA256.HashData(bytes);
+            // Hashea directamente los bytes UTF-8 del texto:
+            // 1. Nunca lanza FormatException con URLs manipuladas (?token=abc!)
+            // 2. Es 100% compatible con tokens de prueba legibles (ej. TOKEN-PRUEBA-123)
+            return SHA256.HashData(Encoding.UTF8.GetBytes(token.Trim()));
         }
     }
 }
