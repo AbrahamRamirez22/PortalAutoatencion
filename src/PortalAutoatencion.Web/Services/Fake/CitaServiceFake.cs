@@ -112,15 +112,24 @@ public class CitaServiceFake : ICitaService
                 IdFranjaHoraria = franja.IdFranjaHoraria,
                 Fecha = fecha,
                 TipoOperacion = datos.TipoOperacion!,
-                Canal = "Portal",
+                Canal = datos.Canal,
                 PlacaVehiculo = placa,
                 NombreConductor = datos.NombreConductor!.Trim(),
                 LicenciaConductor = datos.LicenciaConductor!.Trim().ToUpperInvariant(),
                 NombreEmpresaTransporte = datos.NombreEmpresaTransporte!.Trim(),
             };
+            if (datos.EsExterna)
+            {
+                // Por correo o WhatsApp la registra Operaciones: queda aprobada (CK_Cita_Revisor)
+                cita.Estado = EstadoCita.Aprobada;
+                cita.IdUsuarioRevisa = idUsuario;
+                cita.FechaRevision = DateTime.Now;
+            }
             Citas.Add(cita);
 
-            return ResultadoCita.Ok($"Tu cita {cita.Codigo} quedó registrada. Operaciones la revisará y verás aquí si fue aprobada.", cita.Codigo);
+            return ResultadoCita.Ok(datos.EsExterna
+                ? $"La cita {cita.Codigo} quedó registrada y aprobada (pedida por {datos.Canal})."
+                : $"Tu cita {cita.Codigo} quedó registrada. Operaciones la revisará y verás aquí si fue aprobada.", cita.Codigo);
         }
     }
 

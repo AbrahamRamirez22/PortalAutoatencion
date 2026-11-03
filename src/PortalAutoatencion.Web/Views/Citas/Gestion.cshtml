@@ -19,11 +19,20 @@
     var volverA = Context.Request.Path + Context.Request.QueryString;   // tras una acción, vuelve a esta misma lista
 }
 
-<div class="mb-4">
-    <h2 class="pagina-saludo">Gestionar citas</h2>
-    <p class="pagina-subtitulo">
-        @(Model.EsAdministrador ? "Revisa las solicitudes de los clientes y controla la atención en muelle." : "Citas del muelle: marca cada una cuando termine la atención.")
-    </p>
+<div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-4">
+    <div>
+        <h2 class="pagina-saludo">Gestionar citas</h2>
+        <p class="pagina-subtitulo mb-0">
+            @(Model.EsAdministrador ? "Revisa las solicitudes de los clientes y controla la atención en muelle." : "Citas del muelle: marca cada una cuando termine la atención.")
+        </p>
+    </div>
+    @if (Model.EsAdministrador)
+    {
+        @* Para las citas que el cliente pidió por correo o WhatsApp *@
+        <a asp-action="Registrar" class="btn btn-portal">
+            <i class="bi bi-plus-lg"></i> Registrar cita
+        </a>
+    }
 </div>
 
 @* ======================== 1. Resumen ======================== *@
@@ -130,7 +139,7 @@
                                 <small class="d-block text-secondary">@cita.NombreConductor · @cita.LicenciaConductor</small>
                                 <small class="d-block text-secondary">@cita.NombreEmpresaTransporte</small>
                             </td>
-                            <td>@cita.Canal</td>
+                            <td class="text-nowrap"><i class="bi @CanalCita.Icono(cita.Canal) text-secondary"></i> @cita.Canal</td>
                             <td>
                                 <span class="estado @EstadoCita.ClaseCss(cita.Estado)">@EstadoCita.Nombre(cita.Estado)</span>
                                 @if (cita.MotivoRechazo is not null)

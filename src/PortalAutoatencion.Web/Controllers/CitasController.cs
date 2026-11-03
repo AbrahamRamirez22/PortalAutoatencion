@@ -7,6 +7,7 @@
 //   POST /Citas/Cancelar
 // Operaciones (Administrador y Operador):
 //   /Citas/Gestion      → todas las citas con acciones
+//   /Citas/Registrar    → (Administrador) registrar una cita pedida por correo o WhatsApp
 //   POST /Citas/CambiarEstado
 //     - Administrador: aprobar / rechazar (con motivo)
 //     - Ambos: marcar atendida / no asistió (el día de la cita)
@@ -26,10 +27,12 @@ public class CitasController : Controller
     private const string Internos = Perfiles.Administrador + "," + Perfiles.OperadorAlmacen;
 
     private readonly ICitaService _citas;
+    private readonly IUsuarioService _usuarios;   // lista de clientes con portal activo
 
-    public CitasController(ICitaService citas)
+    public CitasController(ICitaService citas, IUsuarioService usuarios)
     {
         _citas = citas;
+        _usuarios = usuarios;
     }
 
     // Datos de la sesión (nunca de la URL)
@@ -73,6 +76,8 @@ public class CitasController : Controller
     [Authorize(Roles = Perfiles.Cliente)]
     public async Task<IActionResult> Nueva(NuevaCitaViewModel modelo)
     {
+        modelo.Canal = CanalCita.Portal;   // el cliente siempre pide por el portal
+
         if (ModelState.IsValid)
         {
             var resultado = await _citas.SolicitarAsync(IdCliente, IdUsuario, modelo);
@@ -130,6 +135,54 @@ public class CitasController : Controller
             PorAtenderHoy = todas.Count(c => c.Fecha.Date == DateTime.Today && c.Estado == EstadoCita.Aprobada),
             AtendidasHoy = todas.Count(c => c.Fecha.Date == DateTime.Today && c.Estado == EstadoCita.Atendida),
         });
+    }
+
+    // ------------------------------------------------------------
+    // GET /Citas/Registrar?fecha=2026-11-05
+    // El cliente pidió la cita por correo o WhatsApp y Operaciones
+    // la registra en su nombre (cuenta para el PCL del OE4).
+    // ------------------------------------------------------------
+    [Authorize(Roles = Perfiles.Administrador)]
+    public async Task<IActionResult> Registrar(DateTime? fecha)
+    {
+        var modelo = new RegistrarCitaViewModel { Fecha = (fecha ?? DateTime.Today.AddDays(1)).Date };
+        await PrepararRegistro(modelo);
+        return View(modelo);
+    }
+
+    // ------------------------------------------------------------
+    // POST /Citas/Registrar
+    // ------------------------------------------------------------
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    [Authorize(Roles = Perfiles.Administrador)]
+    public async Task<IActionResult> Registrar(RegistrarCitaViewModel modelo)
+    {
+        if (!CanalCita.Externos.Contains(modelo.Canal))
+        {
+            ModelState.AddModelError(nameof(modelo.Canal), "Elige si la pidió por correo o por WhatsApp.");
+        }
+
+        if (ModelState.IsValid)
+        {
+            var resultado = await _citas.SolicitarAsync(modelo.IdCliente!.Value, IdUsuario, modelo);
+            if (resultado.Exito)
+            {
+                TempData["Exito"] = resultado.Mensaje;
+                return RedirectToAction(nameof(Gestion));
+            }
+            ModelState.AddModelError(string.Empty, resultado.Mensaje);
+        }
+
+        await PrepararRegistro(modelo);
+        return View(modelo);
+    }
+
+    // Clientes y cupos del día para pintar el formulario
+    private async Task PrepararRegistro(RegistrarCitaViewModel modelo)
+    {
+        modelo.Clientes = await _usuarios.ObtenerEmpresasAsync();
+        modelo.Franjas = await _citas.ObtenerFranjasAsync((modelo.Fecha ?? DateTime.Today).Date);
     }
 
     // ------------------------------------------------------------

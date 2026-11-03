@@ -6,6 +6,7 @@
 // ============================================================
 
 using System.ComponentModel.DataAnnotations;
+using PortalAutoatencion.Web.Models.Usuarios;
 
 namespace PortalAutoatencion.Web.Models.Citas;
 
@@ -33,6 +34,27 @@ public static class EstadoCita
         Pendiente => "estado-por-vencer",
         Rechazada or NoAsistio => "estado-vencido",
         _ => "estado-cerrado"
+    };
+}
+
+// ------------------------------------------------------------
+// Canal por el que se pidió la cita (CHECK de Cita.Canal).
+// El PCL del OE4 mide cuántas llegan por el Portal frente al total.
+// ------------------------------------------------------------
+public static class CanalCita
+{
+    public const string Portal = "Portal";       // la pidió el cliente desde el portal
+    public const string Correo = "Correo";       // la registró Operaciones
+    public const string WhatsApp = "WhatsApp";   // la registró Operaciones
+
+    // Los que registra Operaciones en nombre del cliente
+    public static readonly string[] Externos = [Correo, WhatsApp];
+
+    public static string Icono(string canal) => canal switch
+    {
+        Correo => "bi-envelope",
+        WhatsApp => "bi-whatsapp",
+        _ => "bi-globe",
     };
 }
 
@@ -159,8 +181,15 @@ public class NuevaCitaViewModel
     [Display(Name = "Empresa de transporte")]
     public string? NombreEmpresaTransporte { get; set; }
 
+    // Canal de la solicitud: el cliente siempre usa "Portal" (lo fija el controlador);
+    // Operaciones elige Correo o WhatsApp al registrar una cita que llegó por esa vía.
+    public string Canal { get; set; } = CanalCita.Portal;
+
     // --- Para pintar la pantalla (no se envían) ---
     public List<FranjaDisponible> Franjas { get; set; } = [];
+
+    // Las que registra Operaciones ya quedan aprobadas (la revisión la hizo quien la registra)
+    public bool EsExterna => Canal != CanalCita.Portal;
 
     // Placa normalizada: mayúsculas y con guion (ABC123 → ABC-123)
     public string PlacaNormalizada()
@@ -168,4 +197,18 @@ public class NuevaCitaViewModel
         var p = (PlacaVehiculo ?? "").Trim().ToUpperInvariant().Replace("-", "");
         return p.Length == 6 ? $"{p[..3]}-{p[3..]}" : p;
     }
+}
+
+// ------------------------------------------------------------
+// Formulario "Registrar cita por correo o WhatsApp" (Administrador)
+// Mismos datos que la solicitud del cliente + el cliente y el canal.
+// ------------------------------------------------------------
+public class RegistrarCitaViewModel : NuevaCitaViewModel
+{
+    [Required(ErrorMessage = "Elige el cliente.")]
+    [Display(Name = "Cliente")]
+    public int? IdCliente { get; set; }
+
+    // --- Para pintar la pantalla (no se envía) ---
+    public List<EmpresaItem> Clientes { get; set; } = [];
 }

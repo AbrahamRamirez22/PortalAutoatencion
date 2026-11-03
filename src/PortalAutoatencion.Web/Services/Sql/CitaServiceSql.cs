@@ -161,12 +161,15 @@ public class CitaServiceSql : ICitaService
                 IdFranjaHoraria = idFranja,
                 Fecha = fechaDateOnly,
                 TipoOperacion = datos.TipoOperacion!,
-                Canal = "Portal", // Base del cálculo PCL del OE4
+                Canal = datos.Canal, // Base del cálculo PCL del OE4 (Portal, Correo o WhatsApp)
                 PlacaVehiculo = placa,
                 NombreConductor = datos.NombreConductor!.Trim(),
                 LicenciaConductor = datos.LicenciaConductor!.Trim().ToUpperInvariant(),
                 NombreEmpresaTransporte = datos.NombreEmpresaTransporte!.Trim(),
-                Estado = EstadoCita.Pendiente
+                // Por correo o WhatsApp la registra Operaciones: queda aprobada y revisada por quien la registra
+                Estado = datos.EsExterna ? EstadoCita.Aprobada : EstadoCita.Pendiente,
+                IdUsuarioRevisa = datos.EsExterna ? idUsuario : null,
+                FechaRevision = datos.EsExterna ? DateTime.UtcNow : null
             };
 
             _db.Cita.Add(nuevaCita);
@@ -177,7 +180,9 @@ public class CitaServiceSql : ICitaService
             var codigoGenerado = nuevaCita.Codigo ?? $"CIT-{nuevaCita.IdCita:D8}";
 
             return ResultadoCita.Ok(
-                $"Tu cita {codigoGenerado} quedó registrada. Operaciones la revisará y verás aquí si fue aprobada.",
+                datos.EsExterna
+                    ? $"La cita {codigoGenerado} quedó registrada y aprobada (pedida por {datos.Canal})."
+                    : $"Tu cita {codigoGenerado} quedó registrada. Operaciones la revisará y verás aquí si fue aprobada.",
                 codigoGenerado);
         }
         catch (Exception)
