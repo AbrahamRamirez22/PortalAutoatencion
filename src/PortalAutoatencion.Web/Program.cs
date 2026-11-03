@@ -11,7 +11,6 @@ using PortalAutoatencion.Web.Services;
 using PortalAutoatencion.Web.Services.Fake;
 using PortalAutoatencion.Web.Services.Sql;
 using Microsoft.EntityFrameworkCore;
-using PortalAutoatencion.Web.Services.Security;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -28,6 +27,8 @@ CultureInfo.DefaultThreadCurrentUICulture = cultura;
 builder.Services.AddControllersWithViews(opciones =>
 {
     opciones.Filters.Add(new AuthorizeFilter());
+    // Contraseña temporal: obliga a crear una propia antes de usar el portal
+    opciones.Filters.Add(new PortalAutoatencion.Web.Filters.CambioPasswordObligatorioFilter());
 });
 
 // Login real: acceso a la petición (IP y navegador para la Bitácora) y cifrado de contraseñas
@@ -58,12 +59,17 @@ builder.Services
     });
 
 // Servicios de datos (cada uno pasa a Sql cuando su versión real esté lista)
-builder.Services.AddScoped<IEnvioCorreoService, EnvioCorreoServiceFake>();
-builder.Services.AddScoped<IUsuarioService, UsuarioServiceFake>();   // Sql: pendiente
 builder.Services.AddScoped<IBitacoraService, BitacoraServiceFake>();   // Sql: pendiente
 builder.Services.AddScoped<IConsultaTradicionalService, ConsultaTradicionalServiceFake>();   // Sql: pendiente
 builder.Services.AddScoped<IReporteProgramadoService, ReporteProgramadoServiceFake>();   // Sql: pendiente
-
+//
+//envío de correos
+builder.Services.Configure<SmtpOpciones>(builder.Configuration.GetSection("Smtp"));
+if (builder.Configuration.GetValue<bool>("Smtp:Habilitado") && usarBaseDatos)
+    builder.Services.AddScoped<IEnvioCorreoService, EnvioCorreoServiceSmtp>();
+else
+    builder.Services.AddScoped<IEnvioCorreoService, EnvioCorreoServiceFake>();
+//
 if (usarBaseDatos)
 {
     builder.Services.AddScoped<IAutenticacionService, AutenticacionServiceSql>();
@@ -77,11 +83,8 @@ if (usarBaseDatos)
     builder.Services.AddScoped<IExistenciaService, ExistenciaServiceSql>();
     builder.Services.AddScoped<ITableroService, TableroServiceSql>();
     builder.Services.AddScoped<IPermanenciaService, PermanenciaServiceSql>();
-
-    //
-    builder.Services.AddSingleton<TokenRecuperacionService>();
-}
-else
+    builder.Services.AddScoped<IUsuarioService, UsuarioServiceSql>();
+} else
 {
     builder.Services.AddScoped<IAutenticacionService, AutenticacionServiceFake>();
     builder.Services.AddScoped<IRecuperacionService, RecuperacionServiceFake>();
@@ -94,6 +97,7 @@ else
     builder.Services.AddScoped<IExistenciaService, ExistenciaServiceFake>();
     builder.Services.AddScoped<ITableroService, TableroServiceFake>();
     builder.Services.AddScoped<IPermanenciaService, PermanenciaServiceFake>();
+    builder.Services.AddScoped<IUsuarioService, UsuarioServiceFake>();
 }
 
 var app = builder.Build();

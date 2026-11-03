@@ -16,6 +16,10 @@ public interface IAutenticacionService
 {
     // Revisa las credenciales y dice si puede entrar (y si no, por qué).
     Task<ResultadoLogin> ValidarAsync(string correo, string password);
+
+    // Guarda la contraseña que el usuario crea al entrar con una temporal
+    // (y apaga RequiereCambioPassword). Devuelve false si el usuario ya no existe o está inactivo.
+    Task<bool> CambiarPasswordAsync(int idUsuarioPortal, string nuevaPassword);
 }
 
 // ------------------------------------------------------------

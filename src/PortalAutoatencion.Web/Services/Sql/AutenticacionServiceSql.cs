@@ -133,9 +133,32 @@ public class AutenticacionServiceSql : IAutenticacionService
                 Correo = usuario.Correo,
                 Perfil = usuario.Perfil,
                 IdCliente = usuario.IdCliente,
-                NombreCliente = cliente?.NombreCliente
+                NombreCliente = cliente?.NombreCliente,
+                RequiereCambioPassword = usuario.RequiereCambioPassword
             }
         };
+    }
+
+    /// <summary>
+    /// Guarda la contraseña que crea el usuario después de entrar con una temporal y apaga RequiereCambioPassword.
+    /// </summary>
+    public async Task<bool> CambiarPasswordAsync(int idUsuarioPortal, string nuevaPassword)
+    {
+        var usuario = await _context.Set<UsuarioPortal>()
+            .FirstOrDefaultAsync(u => u.IdUsuarioPortal == idUsuarioPortal);
+
+        if (usuario is null || !usuario.IsActivo || string.IsNullOrEmpty(nuevaPassword))
+        {
+            return false;
+        }
+
+        usuario.PasswordHash = _passwordHasher.HashPassword(usuario, nuevaPassword);
+        usuario.RequiereCambioPassword = false;
+        await _context.SaveChangesAsync();
+
+        await RegistrarBitacoraAsync(usuario.IdUsuarioPortal, usuario.Correo, "Exitoso",
+            "Cambió la contraseña temporal por una propia", "Cambiar contraseña");
+        return true;
     }
 
     private PasswordVerificationResult VerificarPassword(UsuarioPortal usuario, string password)
@@ -166,13 +189,14 @@ public class AutenticacionServiceSql : IAutenticacionService
     /// <summary>
     /// Registra el intento en Bitacora con su propio SaveChanges: si la auditoría falla, el inicio de sesión no se rompe.
     /// </summary>
-    private async Task RegistrarBitacoraAsync(int? idUsuario, string usuarioIntentado, string resultado, string detalle)
+    private async Task RegistrarBitacoraAsync(int? idUsuario, string usuarioIntentado, string resultado, string detalle,
+        string accion = "Iniciar sesión")
     {
         var bitacora = new Bitacora
         {
             IdUsuarioPortal = idUsuario,
             UsuarioIntentado = Cortar(usuarioIntentado, 150),
-            Accion = "Iniciar sesión",
+            Accion = accion,
             Modulo = "Autenticación",
             EntidadAfectada = "UsuarioPortal",
             RegistroAfectadoId = idUsuario?.ToString(),

@@ -77,8 +77,25 @@ public class AutenticacionServiceFake : IAutenticacionService
                     Perfil = usuario.Perfil,
                     IdCliente = usuario.IdCliente,
                     NombreCliente = cliente?.NombreCliente,
+                    RequiereCambioPassword = usuario.RequiereCambioPassword,
                 },
             };
+        }
+    }
+
+    public Task<bool> CambiarPasswordAsync(int idUsuarioPortal, string nuevaPassword)
+    {
+        lock (Usuarios)
+        {
+            var usuario = Usuarios.FirstOrDefault(u => u.IdUsuarioPortal == idUsuarioPortal);
+            if (usuario is null || !usuario.IsActivo)
+            {
+                return Task.FromResult(false);
+            }
+
+            usuario.Password = nuevaPassword;
+            usuario.RequiereCambioPassword = false;
+            return Task.FromResult(true);
         }
     }
 

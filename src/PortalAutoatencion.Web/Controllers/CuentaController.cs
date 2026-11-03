@@ -1,7 +1,7 @@
 // ============================================================
 // CuentaController
 // Inicio y cierre de sesión, y recuperación de contraseña.
-// Rutas: /Cuenta/Login   /Cuenta/Salir
+// Rutas: /Cuenta/Login   /Cuenta/Salir   /Cuenta/CambiarPassword
 //        /Cuenta/Recuperar   /Cuenta/RecuperarEnviado   /Cuenta/Restablecer
 // ============================================================
 
@@ -10,6 +10,7 @@ using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using PortalAutoatencion.Web.Filters;
 using PortalAutoatencion.Web.Models;
 using PortalAutoatencion.Web.Services;
 
@@ -22,18 +23,21 @@ public class CuentaController : Controller
     private readonly IRecuperacionService _recuperacion;
     private readonly IEnvioCorreoService _correo;
     private readonly IWebHostEnvironment _entorno;
+    private readonly ILogger<CuentaController> _log;
 
     // Los servicios llegan solos (inyección de dependencias, ver Program.cs)
     public CuentaController(
         IAutenticacionService autenticacion,
         IRecuperacionService recuperacion,
         IEnvioCorreoService correo,
-        IWebHostEnvironment entorno)
+        IWebHostEnvironment entorno,
+        ILogger<CuentaController> log)
     {
         _autenticacion = autenticacion;
         _recuperacion = recuperacion;
         _correo = correo;
         _entorno = entorno;
+        _log = log;
     }
 
     // ------------------------------------------------------------
@@ -91,6 +95,12 @@ public class CuentaController : Controller
             claims.Add(new("NombreCliente", usuario.NombreCliente ?? ""));
         }
 
+        // Entró con contraseña temporal: queda marcado hasta que cree la suya
+        if (usuario.RequiereCambioPassword)
+        {
+            claims.Add(new(CambioPasswordObligatorioFilter.Claim, "true"));
+        }
+
         var identidad = new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme);
 
         // 4. Crear la sesión ("Recordarme" = la cookie sobrevive al cerrar el navegador)
@@ -98,6 +108,11 @@ public class CuentaController : Controller
             CookieAuthenticationDefaults.AuthenticationScheme,
             new ClaimsPrincipal(identidad),
             new AuthenticationProperties { IsPersistent = model.Recordarme });
+
+        if (usuario.RequiereCambioPassword)
+        {
+            return RedirectToAction(nameof(CambiarPassword));
+        }
 
         return RedirectToAction("Index", "Home");
     }
@@ -123,6 +138,56 @@ public class CuentaController : Controller
     public async Task<IActionResult> Salir()
     {
         await HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+        return RedirectToAction(nameof(Login));
+    }
+
+    // ============================================================
+    // CONTRASEÑA TEMPORAL (usuario creado por el administrador)
+    // ============================================================
+
+    // ------------------------------------------------------------
+    // GET /Cuenta/CambiarPassword
+    // Pantalla "Crea tu propia contraseña".
+    // ------------------------------------------------------------
+    [HttpGet]
+    public IActionResult CambiarPassword()
+    {
+        if (User.Identity?.IsAuthenticated != true)
+        {
+            return RedirectToAction(nameof(Login));
+        }
+
+        return View(new CambiarPasswordViewModel());
+    }
+
+    // ------------------------------------------------------------
+    // POST /Cuenta/CambiarPassword
+    // Guarda la nueva contraseña, cierra la sesión y vuelve al login
+    // para que entre con su contraseña propia.
+    // ------------------------------------------------------------
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> CambiarPassword(CambiarPasswordViewModel model)
+    {
+        if (User.Identity?.IsAuthenticated != true)
+        {
+            return RedirectToAction(nameof(Login));
+        }
+
+        if (!ModelState.IsValid)
+        {
+            return View(model);
+        }
+
+        var idUsuario = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+        if (!await _autenticacion.CambiarPasswordAsync(idUsuario, model.Password))
+        {
+            ModelState.AddModelError(string.Empty, "No se pudo guardar tu contraseña. Comunícate con el área de Operaciones.");
+            return View(model);
+        }
+
+        await HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+        TempData["Mensaje"] = "Tu contraseña se guardó. Ingresa con tu nueva contraseña.";
         return RedirectToAction(nameof(Login));
     }
 
@@ -158,7 +223,15 @@ public class CuentaController : Controller
         if (token is not null)
         {
             var enlace = Url.Action(nameof(Restablecer), "Cuenta", new { token }, Request.Scheme)!;
-            await _correo.EnviarRecuperacionAsync(model.Correo.Trim(), enlace);
+            try
+            {
+                await _correo.EnviarRecuperacionAsync(model.Correo.Trim(), enlace);
+            }
+            catch (Exception ex)
+            {
+                // Si el correo falla, no se muestra un error técnico: el mensaje sigue siendo el mismo
+                _log.LogError(ex, "No se pudo enviar el correo de recuperación");
+            }
 
             // Solo en desarrollo: mostrar el enlace en pantalla para probar sin correo
             if (_entorno.IsDevelopment())

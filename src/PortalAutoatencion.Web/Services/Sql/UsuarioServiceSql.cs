@@ -1,33 +1,47 @@
-﻿using Microsoft.EntityFrameworkCore;
+﻿using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
 using PortalAutoatencion.Web.Data;
 using PortalAutoatencion.Web.Models;
 using PortalAutoatencion.Web.Models.Usuarios;
-using PortalAutoatencion.Web.Services.Security;
+using PortalAutoatencion.Web.Services.Fake;
 using System.Net.Mail;
 using System.Security.Cryptography;
+using static System.Net.WebRequestMethods;
 
 namespace PortalAutoatencion.Web.Services.Sql
 {
     public class UsuarioServiceSql : IUsuarioService
     {
         private readonly PortalDbContext _db;
-        //
-        private readonly TokenRecuperacionService _tokenService;
+        private readonly IPasswordHasher<Entities.UsuarioPortal> _passwordHasher;
+        private readonly IEnvioCorreoService _correo;
+        private readonly IHttpContextAccessor _http;
+        private readonly ILogger<UsuarioServiceSql> _log;
         private static readonly string[] PerfilesValidos = [Perfiles.Administrador, Perfiles.OperadorAlmacen, Perfiles.Cliente];
-        public UsuarioServiceSql(PortalDbContext db, TokenRecuperacionService tokenService)
+
+        public UsuarioServiceSql(PortalDbContext db, IPasswordHasher<Entities.UsuarioPortal> passwordHasher,
+            IEnvioCorreoService correo, IHttpContextAccessor http, ILogger<UsuarioServiceSql> log)
         {
             _db = db;
-            _tokenService = tokenService;
+            _passwordHasher = passwordHasher;
+            _correo = correo;
+            _http = http;
+            _log = log;
         }
 
-        public Task<ResultadoOperacion> CambiarEstadoAsync(int idUsuarioPortal, bool activo)
+        public async Task<ResultadoOperacion> CambiarEstadoAsync(int idUsuarioPortal, bool activo)
         {
-            throw new NotImplementedException();
-        }
+            var usuario = await _db.UsuarioPortals.FirstOrDefaultAsync(u => u.IdUsuarioPortal == idUsuarioPortal);
+            if (usuario is null)
+                return await Resultado(ResultadoOperacion.Error("El usuario ya no existe."));
 
-        public async Task<int> ContarUsuariosAsync()
-        {
-            return (await _db.Clientes.ToListAsync()).Count;
+            usuario.IsActivo = activo;
+            _db.UsuarioPortals.Update(usuario);
+            await _db.SaveChangesAsync();
+
+            return await Resultado(ResultadoOperacion.Ok(activo
+                ? $"Se activó a {usuario.Nombres} {usuario.Apellidos}."
+                : $"Se desactivó a {usuario.Nombres} {usuario.Apellidos}. Ya no podrá iniciar sesión."));
         }
 
 
@@ -48,7 +62,7 @@ namespace PortalAutoatencion.Web.Services.Sql
                 return await Resultado(ResultadoOperacion.Error("Elige el perfil."));
 
             // 2. El correo no se repite (en la BD: índice único)
-            if (await _db.UsuarioPortals.AnyAsync(u => u.Correo.Equals(correo, StringComparison.OrdinalIgnoreCase)))
+            if (await _db.UsuarioPortals.AnyAsync(u => u.Correo == correo))
                 return await Resultado(ResultadoOperacion.Error("Ya existe un usuario con ese correo."));
 
             // 3. Clientes: empresa obligatoria y con portal activo. Internos: sin empresa.
@@ -60,51 +74,63 @@ namespace PortalAutoatencion.Web.Services.Sql
                     return await Resultado(ResultadoOperacion.Error("Elige la empresa del cliente."));
                 idCliente = cliente.IdCliente;
             }
-
-            // 4. Guardar con una contraseña temporal (en la BD real se envía por correo y se pide cambiarla)
-            var temporal = ContrasenaTemporal();
-            using(var transaction = await _db.Database.BeginTransactionAsync())
+            // 4. Guardar con la contraseña temporal hasheada
+            var passwordTemporal = ContrasenaTemporal();
+            var usuario = new Entities.UsuarioPortal
             {
-                try
-                {
-                    //crear el token y calulando el hash
-                    string token = _tokenService.GenerarToken();
-                    byte[] tokenHash = _tokenService.CalcularHash(token);
-                    var expiracion = DateTime.UtcNow.AddMinutes(30); // Expira en 30 minutos
+                IdCliente = idCliente,
+                Perfil = datos.Perfil!,
+                Nombres = nombres,
+                Apellidos = apellidos,
+                Correo = correo,
+                IsActivo = true,
+                RequiereCambioPassword = true      // sin Token ni TokenExpiracion
+            };
+            usuario.PasswordHash = _passwordHasher.HashPassword(usuario, passwordTemporal);
 
-                    var usuario = new Entities.UsuarioPortal
-                    {
-                        IdCliente = idCliente,
-                        Perfil = datos.Perfil!,
-                        Nombres = nombres,
-                        Apellidos = apellidos,
-                        Correo = correo,
-                        PasswordHash = "",
-                        TokenExpiracion = expiracion,
-                        TokenRecuperacionHash = tokenHash,
-                        IsActivo=false,
-                        RequiereCambioPassword=true
-                    };
-                    _db.UsuarioPortals.Add(usuario);
-                    await _db.SaveChangesAsync();
-                    await transaction.CommitAsync();
-
-                } catch (Exception ex)
-                {
-                    await transaction.RollbackAsync();
-                    return await Resultado(ResultadoOperacion.Error($"Error al crear el usuario: {ex.Message}"));
-                }
+            try
+            {
+                _db.UsuarioPortals.Add(usuario);
+                await _db.SaveChangesAsync();      // un solo SaveChanges: no hace falta transacción
+            } catch (DbUpdateException ex)
+            {
+                _log.LogError(ex, "No se pudo crear el usuario {Correo}", correo);
+                return await Resultado(ResultadoOperacion.Error("No se pudo crear el usuario."));
             }
 
-            //5. Envio de correo con contraseña temporal (en la BD real se envía por correo y se pide cambiarla)
+            // 5. Correo DESPUÉS de guardar
+            try
+            {
+                var req = _http.HttpContext!.Request;
+                var urlLogin = $"{req.Scheme}://{req.Host}/Cuenta/Login";
+                await _correo.EnviarCredencialesAsync(correo, $"{nombres} {apellidos}", passwordTemporal, urlLogin);
+            } catch (Exception ex)
+            {
+                _log.LogError(ex, "Usuario {correo} creado, pero falló el envío del correo", correo);
+                return await Resultado(ResultadoOperacion.Error(
+                    $"El usuario {correo} se creó, pero no se pudo enviar el correo con sus credenciales."));
+            }
 
-
-            return await Resultado(ResultadoOperacion.Ok($"Se creó el usuario {correo}. Contraseña temporal: {temporal}"));
+            return await Resultado(ResultadoOperacion.Ok($"Se creó el usuario {correo}. Se enviaron las credenciales a su correo."));
         }
 
-        public Task<ResultadoOperacion> DesbloquearAsync(int idUsuarioPortal)
+        public async Task<ResultadoOperacion> DesbloquearAsync(int idUsuarioPortal)
         {
-            throw new NotImplementedException();
+            var usuario = await _db.UsuarioPortals.FirstOrDefaultAsync(u => u.IdUsuarioPortal == idUsuarioPortal);
+            if (usuario is null)
+                return await Resultado(ResultadoOperacion.Error("El usuario ya no existe."));
+
+            usuario.BloqueadoHasta = null;
+            usuario.IntentosFallidos = 0;
+            _db.UsuarioPortals.Update(usuario);
+            await _db.SaveChangesAsync();
+
+            return await Resultado(ResultadoOperacion.Ok($"Se desbloqueó la cuenta de {usuario.Nombres} {usuario.Apellidos}."));
+        }
+
+        public async Task<int> ContarUsuariosAsync()
+        {
+            return (await _db.Clientes.ToListAsync()).Count;
         }
 
         public async Task<List<EmpresaItem>> ObtenerEmpresasAsync()

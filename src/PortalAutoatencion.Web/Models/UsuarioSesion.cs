@@ -18,5 +18,8 @@ public class UsuarioSesion
     public int? IdCliente { get; set; }
     public string? NombreCliente { get; set; }
 
+    // Entró con una contraseña temporal: debe crear la suya antes de usar el portal
+    public bool RequiereCambioPassword { get; set; }
+
     public string NombreCompleto => $"{Nombres} {Apellidos}";
 }

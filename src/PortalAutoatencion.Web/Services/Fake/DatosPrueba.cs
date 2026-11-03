@@ -36,6 +36,7 @@ public static class DatosPrueba
         public int IntentosFallidos { get; set; }
         public DateTime? BloqueadoHasta { get; set; }
         public bool IsActivo { get; set; } = true;          // set: el administrador puede desactivarlo
+        public bool RequiereCambioPassword { get; set; }    // true = entró con contraseña temporal
     }
 
     public record Producto(int IdProducto, int IdCliente, string Codigo, string Descripcion, string UnidadBulto);

@@ -102,7 +102,8 @@ public class UsuarioServiceFake : IUsuarioService
             Nombres = nombres,
             Apellidos = apellidos,
             Correo = correo,
-            Password = temporal
+            Password = temporal,
+            RequiereCambioPassword = true   // al entrar, se le pide crear su propia contraseña
         });
 
         return Resultado(ResultadoOperacion.Ok($"Se creó el usuario {correo}. Contraseña temporal: {temporal}"));
