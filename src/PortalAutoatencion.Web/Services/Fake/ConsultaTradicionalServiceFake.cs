@@ -83,19 +83,19 @@ public class ConsultaTradicionalServiceFake : IConsultaTradicionalService
     {
         (int Dias, string Hora, int Cliente, string Canal, string Tipo, int Usuario)[] datos =
         [
-            (24, "09:10", 1, CanalConsulta.Telefono,   "Existencias",    1),
-            (22, "11:35", 2, CanalConsulta.Correo,     "Facturas",       1),
-            (20, "15:20", 3, CanalConsulta.Telefono,   "Plazo aduanero", 1),
-            (18, "08:45", 1, CanalConsulta.WhatsApp,   "Citas",          2),
-            (15, "10:05", 1, CanalConsulta.Telefono,   "Plazo aduanero", 1),
-            (13, "16:40", 2, CanalConsulta.WhatsApp,   "Despachos",      2),
-            (11, "09:30", 3, CanalConsulta.Presencial, "Ingresos",       1),
-            (9,  "12:15", 1, CanalConsulta.Correo,     "Facturas",       1),
-            (7,  "08:20", 2, CanalConsulta.Telefono,   "Existencias",    1),
-            (5,  "14:50", 3, CanalConsulta.Telefono,   "Plazo aduanero", 1),
-            (3,  "10:10", 1, CanalConsulta.WhatsApp,   "Citas",          2),
-            (2,  "17:25", 2, CanalConsulta.Correo,     "Otro",           1),
-            (1,  "09:55", 3, CanalConsulta.Telefono,   "Existencias",    1),
+            (24, "09:10", 1, CanalConsulta.WhatsApp, TiposConsulta.Existencias,  1),
+            (22, "11:35", 2, CanalConsulta.Correo,   TiposConsulta.Facturacion,  1),
+            (20, "15:20", 3, CanalConsulta.WhatsApp, TiposConsulta.Permanencia,  1),
+            (18, "08:45", 1, CanalConsulta.Correo,   TiposConsulta.EstadoCuenta, 2),
+            (15, "10:05", 1, CanalConsulta.WhatsApp, TiposConsulta.Permanencia,  1),
+            (13, "16:40", 2, CanalConsulta.WhatsApp, TiposConsulta.Despachos,    2),
+            (11, "09:30", 3, CanalConsulta.Correo,   TiposConsulta.Ingresos,     1),
+            (9,  "12:15", 1, CanalConsulta.Correo,   TiposConsulta.Facturacion,  1),
+            (7,  "08:20", 2, CanalConsulta.WhatsApp, TiposConsulta.Existencias,  1),
+            (5,  "14:50", 3, CanalConsulta.WhatsApp, TiposConsulta.Permanencia,  1),
+            (3,  "10:10", 1, CanalConsulta.Correo,   TiposConsulta.EstadoCuenta, 2),
+            (2,  "17:25", 2, CanalConsulta.Correo,   TiposConsulta.Otros,        1),
+            (1,  "09:55", 3, CanalConsulta.WhatsApp, TiposConsulta.Existencias,  1),
         ];
 
         var id = 1;

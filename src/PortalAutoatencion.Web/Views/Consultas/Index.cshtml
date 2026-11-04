@@ -21,7 +21,7 @@
 <div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-4">
     <div>
         <h2 class="pagina-saludo">Consultas tradicionales</h2>
-        <p class="pagina-subtitulo mb-0">Consultas que los clientes hacen por teléfono, correo, WhatsApp o en persona, en vez de usar el portal.</p>
+        <p class="pagina-subtitulo mb-0">Consultas que los clientes hacen por correo o WhatsApp, en vez de usar el portal.</p>
     </div>
     <button type="button" class="btn btn-portal" data-bs-toggle="modal" data-bs-target="#nuevaConsulta">
         <i class="bi bi-plus-lg"></i> Registrar consulta
@@ -43,7 +43,7 @@
             </div>
             @foreach (var canal in CanalConsulta.Todos)
             {
-                <div class="col-6 col-md-3">
+                <div class="col-6">
                     @* Clic: filtra por ese canal; clic otra vez en la elegida: quita el filtro *@
                     <a class="tarjeta-dato tarjeta-enlazada @(f.Canal == canal ? "tarjeta-activa" : "")" asp-action="Index"
                        asp-route-canal="@(f.Canal == canal ? null : canal)" asp-route-idCliente="@f.IdCliente" asp-route-tipo="@f.Tipo"
@@ -66,8 +66,8 @@
             @foreach (var tema in Model.PorTipo)
             {
                 <div class="tema-consulta">
-                    <span>@tema.Tipo</span>
-                    <div class="progress" role="progressbar" aria-label="@tema.Tipo" aria-valuenow="@tema.Cantidad" aria-valuemin="0" aria-valuemax="@maxTema">
+                    <span>@TiposConsulta.Nombre(tema.Tipo)</span>
+                    <div class="progress" role="progressbar" aria-label="@TiposConsulta.Nombre(tema.Tipo)" aria-valuenow="@tema.Cantidad" aria-valuemin="0" aria-valuemax="@maxTema">
                         <div class="progress-bar" style="width: @(tema.Cantidad * 100 / maxTema)%"></div>
                     </div>
                     <span class="fw-medium text-end">@tema.Cantidad</span>
@@ -110,7 +110,7 @@
             <option value="">Todos los temas</option>
             @foreach (var tipo in TiposConsulta.Todos)
             {
-                <option value="@tipo" selected="@(f.Tipo == tipo)">@tipo</option>
+                <option value="@tipo" selected="@(f.Tipo == tipo)">@TiposConsulta.Nombre(tipo)</option>
             }
         </select>
 
@@ -145,7 +145,7 @@
                             <td class="text-nowrap">@c.FechaSolicitud.ToString("dd/MM/yyyy · HH:mm")</td>
                             <td>@c.Cliente</td>
                             <td class="text-nowrap"><i class="bi @CanalConsulta.Icono(c.Canal) text-secondary"></i> @CanalConsulta.Nombre(c.Canal)</td>
-                            <td>@c.TipoConsulta</td>
+                            <td>@TiposConsulta.Nombre(c.TipoConsulta)</td>
                             <td class="text-secondary">@c.RegistradoPor</td>
                         </tr>
                     }
@@ -191,7 +191,7 @@
                         <option value="">Elige el tema</option>
                         @foreach (var tipo in TiposConsulta.Todos)
                         {
-                            <option value="@tipo">@tipo</option>
+                            <option value="@tipo">@TiposConsulta.Nombre(tipo)</option>
                         }
                     </select>
                 </div>

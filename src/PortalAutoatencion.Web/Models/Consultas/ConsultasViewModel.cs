@@ -1,8 +1,8 @@
 // ============================================================
 // ConsultasViewModel
 // Registro de consultas tradicionales (OE2): cuando un cliente
-// pregunta por teléfono, correo, WhatsApp o en persona en vez
-// de usar el portal, el personal lo anota aquí.
+// pregunta por correo o WhatsApp en vez de usar el portal,
+// el personal lo anota aquí.
 // Sirve para medir cuánto se usa todavía la atención tradicional
 // (indicador PA: consultas resueltas en el portal).
 // Tabla: SolicitudConsultaTradicional.
@@ -63,32 +63,46 @@ public class NuevaConsultaForm
 }
 
 // ------------------------------------------------------------
-// Valores fijos (columnas Canal varchar(20) y TipoConsulta varchar(30))
+// Valores fijos: los mismos del CHECK de la BD
+// (SolicitudConsultaTradicional.Canal y .TipoConsulta).
+// Se guarda el valor de la BD; en pantalla se muestra Nombre().
 // ------------------------------------------------------------
 public static class CanalConsulta
 {
-    public const string Telefono = "Telefono";
     public const string Correo = "Correo";
     public const string WhatsApp = "WhatsApp";
-    public const string Presencial = "Presencial";
 
-    public static readonly string[] Todos = [Telefono, Correo, WhatsApp, Presencial];
+    public static readonly string[] Todos = [Correo, WhatsApp];
 
-    public static string Nombre(string canal) => canal == Telefono ? "Teléfono" : canal;
+    public static string Nombre(string canal) => canal;
 
     public static string Icono(string canal) => canal switch
     {
-        Telefono => "bi-telephone",
         Correo => "bi-envelope",
         WhatsApp => "bi-whatsapp",
-        _ => "bi-person"
+        _ => "bi-chat"
     };
 }
 
 public static class TiposConsulta
 {
+    public const string Existencias = "Existencias";
+    public const string Permanencia = "Permanencia";
+    public const string Ingresos = "Ingresos";
+    public const string Despachos = "Despachos";
+    public const string Facturacion = "Facturacion";
+    public const string EstadoCuenta = "EstadoCuenta";
+    public const string Otros = "Otros";
+
     public static readonly string[] Todos =
-    [
-        "Existencias", "Plazo aduanero", "Ingresos", "Despachos", "Facturas", "Citas", "Otro"
-    ];
+        [Existencias, Permanencia, Ingresos, Despachos, Facturacion, EstadoCuenta, Otros];
+
+    // Nombre para mostrar (el valor de la BD no lleva tildes ni espacios)
+    public static string Nombre(string tipo) => tipo switch
+    {
+        Permanencia => "Plazo aduanero",
+        Facturacion => "Facturas",
+        EstadoCuenta => "Estado de cuenta",
+        _ => tipo
+    };
 }
