@@ -59,8 +59,6 @@ builder.Services
     });
 
 // Servicios de datos (cada uno pasa a Sql cuando su versión real esté lista)
-builder.Services.AddScoped<IBitacoraService, BitacoraServiceFake>();   // Sql: pendiente
-builder.Services.AddScoped<IConsultaTradicionalService, ConsultaTradicionalServiceFake>();   // Sql: pendiente
 builder.Services.AddScoped<IReporteProgramadoService, ReporteProgramadoServiceFake>();   // Sql: pendiente
 //
 //envío de correos
@@ -84,6 +82,8 @@ if (usarBaseDatos)
     builder.Services.AddScoped<ITableroService, TableroServiceSql>();
     builder.Services.AddScoped<IPermanenciaService, PermanenciaServiceSql>();
     builder.Services.AddScoped<IUsuarioService, UsuarioServiceSql>();
+    builder.Services.AddScoped<IBitacoraService, BitacoraServiceSql>();
+    builder.Services.AddScoped<IConsultaTradicionalService, ConsultaTradicionalServiceSql>();
 } else
 {
     builder.Services.AddScoped<IAutenticacionService, AutenticacionServiceFake>();
@@ -98,6 +98,8 @@ if (usarBaseDatos)
     builder.Services.AddScoped<ITableroService, TableroServiceFake>();
     builder.Services.AddScoped<IPermanenciaService, PermanenciaServiceFake>();
     builder.Services.AddScoped<IUsuarioService, UsuarioServiceFake>();
+    builder.Services.AddScoped<IBitacoraService, BitacoraServiceFake>();
+    builder.Services.AddScoped<IConsultaTradicionalService, ConsultaTradicionalServiceFake>();
 }
 
 var app = builder.Build();

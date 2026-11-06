@@ -1,16 +1,21 @@
+using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.EntityFrameworkCore;
 using PortalAutoatencion.Web.Data;
 using PortalAutoatencion.Web.Entities;
 using PortalAutoatencion.Web.Models.Despachos;
+using System.ComponentModel;
+
 
 namespace PortalAutoatencion.Web.Services.Sql
 {
     public class DespachoServiceSql : IDespachoService
     {
-        private PortalDbContext _db;
-        public DespachoServiceSql(PortalDbContext db)
+        private readonly PortalDbContext _db;
+        private readonly IBitacoraService _bitacoraService;
+        public DespachoServiceSql(PortalDbContext db, IBitacoraService bitacoraService)
         {
             _db = db;
+            _bitacoraService = bitacoraService;
         }
 
         public async Task<List<AutorizacionRetiroItem>> ObtenerDespachosAsync(int idCliente, DespachosFiltro? filtro = null)
@@ -145,6 +150,9 @@ namespace PortalAutoatencion.Web.Services.Sql
                     .Where(a => a.Estado.Equals(estado, StringComparison.OrdinalIgnoreCase))
                     .ToList();
             }
+            //
+            //
+            await RegistrarBitacora("Exitoso", "Consulta de despachos" + (filtro != null ? $" con filtro" : ""), "", "Consultar Despachos", "AutorizacionRetiros");
 
             return despachos;
         }
@@ -164,7 +172,10 @@ namespace PortalAutoatencion.Web.Services.Sql
                     a.IdAutorizacionRetiro == idAutorizacionRetiro);
 
             if (autorizacion is null)
+            {
+                await RegistrarBitacora("Fallido", $"Consulta de detalle de despachos de autorización con ID {idAutorizacionRetiro}. No encontrada", idAutorizacionRetiro.ToString(), "Consultar Detalle", "AutorizacionRetiros");
                 return null;
+            }
 
             var lineas = await ObtenerLineasAsync(idAutorizacionRetiro);
 
@@ -179,6 +190,10 @@ namespace PortalAutoatencion.Web.Services.Sql
                 })
                 .FirstOrDefaultAsync();
 
+            //
+            //obtención de detalle de despacho exitosa, registro en bitácora
+            await RegistrarBitacora("Exitoso", $"Consulta de detalle de despachos de autorización {autorizacion.Correlativo}", autorizacion.IdAutorizacionRetiro.ToString(), "Consultar Detalle", "DetAutorizacionRetiro");
+
             return new DespachoDetalleViewModel
             {
                 Autorizacion = Cabecera(autorizacion, lineas, constancia is not null),
@@ -188,6 +203,11 @@ namespace PortalAutoatencion.Web.Services.Sql
             };
         }
 
+        private async Task RegistrarBitacora(string resultado, string detalle, string idAfectado, string accion, string entidad)
+        {
+            //obtención de permanencias exitosa, registro en bitácora
+            await _bitacoraService.CrearBitacoraAsync(accion, "Despachos", entidad, idAfectado, resultado, detalle);
+        }
 
         // ------------------------------------------------------------
         // Obtener líneas de una autorización
@@ -245,6 +265,6 @@ namespace PortalAutoatencion.Web.Services.Sql
                 )
             };
         }
-        
+
     }
 }

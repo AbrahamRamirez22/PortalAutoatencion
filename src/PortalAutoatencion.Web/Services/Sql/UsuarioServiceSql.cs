@@ -18,26 +18,33 @@ namespace PortalAutoatencion.Web.Services.Sql
         private readonly IHttpContextAccessor _http;
         private readonly ILogger<UsuarioServiceSql> _log;
         private static readonly string[] PerfilesValidos = [Perfiles.Administrador, Perfiles.OperadorAlmacen, Perfiles.Cliente];
+        private readonly IBitacoraService _bitacoraService;
 
         public UsuarioServiceSql(PortalDbContext db, IPasswordHasher<Entities.UsuarioPortal> passwordHasher,
-            IEnvioCorreoService correo, IHttpContextAccessor http, ILogger<UsuarioServiceSql> log)
+            IEnvioCorreoService correo, IHttpContextAccessor http, ILogger<UsuarioServiceSql> log, IBitacoraService bitacoraService)
         {
             _db = db;
             _passwordHasher = passwordHasher;
             _correo = correo;
             _http = http;
             _log = log;
+            _bitacoraService = bitacoraService;
         }
 
         public async Task<ResultadoOperacion> CambiarEstadoAsync(int idUsuarioPortal, bool activo)
         {
             var usuario = await _db.UsuarioPortals.FirstOrDefaultAsync(u => u.IdUsuarioPortal == idUsuarioPortal);
             if (usuario is null)
+            {
+                await RegistrarBitacora("Cambiar Estado", "Usuarios", "Fallido", $"No se pudo {(activo ? "activar" : "desactivar")} al usuario con ID {idUsuarioPortal}. No existe.", idUsuarioPortal.ToString());
                 return await Resultado(ResultadoOperacion.Error("El usuario ya no existe."));
+            }
 
             usuario.IsActivo = activo;
             _db.UsuarioPortals.Update(usuario);
             await _db.SaveChangesAsync();
+            
+            await RegistrarBitacora("Cambiar Estado", "Usuarios", "Exitoso", $"Se {(activo ? "activó" : "desactivó")} a {usuario.Nombres} {usuario.Apellidos}", usuario.IdUsuarioPortal.ToString());
 
             return await Resultado(ResultadoOperacion.Ok(activo
                 ? $"Se activó a {usuario.Nombres} {usuario.Apellidos}."
@@ -92,9 +99,13 @@ namespace PortalAutoatencion.Web.Services.Sql
             {
                 _db.UsuarioPortals.Add(usuario);
                 await _db.SaveChangesAsync();      // un solo SaveChanges: no hace falta transacción
+                // Bitácora: se creó el usuario
+                await RegistrarBitacora("Crear Usuario", "Usuarios", "Exitoso", $"Se creó el usuario {correo}", usuario.IdUsuarioPortal.ToString());
             } catch (DbUpdateException ex)
             {
                 _log.LogError(ex, "No se pudo crear el usuario {Correo}", correo);
+                // Bitácora: no se pudo crear el usuario
+                await RegistrarBitacora("Crear Usuario", "Usuarios", "Fallido", $"No se pudo crear el usuario {correo}. Error {ex.Message}", usuario.IdUsuarioPortal.ToString());
                 return await Resultado(ResultadoOperacion.Error("No se pudo crear el usuario."));
             }
 
@@ -103,7 +114,7 @@ namespace PortalAutoatencion.Web.Services.Sql
             {
                 var req = _http.HttpContext!.Request;
                 var urlLogin = $"{req.Scheme}://{req.Host}/Cuenta/Login";
-                await _correo.EnviarCredencialesAsync(correo, $"{nombres} {apellidos}", passwordTemporal, urlLogin);
+                await _correo.EnviarCredencialesAsync(correo, $"{nombres} {apellidos}", passwordTemporal, urlLogin, usuario.IdUsuarioPortal);
             } catch (Exception ex)
             {
                 _log.LogError(ex, "Usuario {correo} creado, pero falló el envío del correo", correo);
@@ -125,6 +136,8 @@ namespace PortalAutoatencion.Web.Services.Sql
             _db.UsuarioPortals.Update(usuario);
             await _db.SaveChangesAsync();
 
+            // Bitácora: se desbloqueó la cuenta
+            await RegistrarBitacora("Desbloquear Cuenta", "Usuarios", "Exitoso", $"Se desbloqueó la cuenta de {usuario.Nombres} {usuario.Apellidos}", usuario.IdUsuarioPortal.ToString());
             return await Resultado(ResultadoOperacion.Ok($"Se desbloqueó la cuenta de {usuario.Nombres} {usuario.Apellidos}."));
         }
 
@@ -177,6 +190,12 @@ namespace PortalAutoatencion.Web.Services.Sql
             // Internos primero, luego clientes; dentro de cada grupo por nombre
             lista = lista.OrderBy(u => u.Perfil == Perfiles.Cliente).ThenBy(u => u.NombreCompleto).ToList();
             return await Task.FromResult(lista);
+        }
+
+        private async Task RegistrarBitacora(string accion, string modulo, string resultado, string detalle, string idAfectado)
+        {
+            //obtención de permanencias exitosa, registro en bitácora
+            await _bitacoraService.CrearBitacoraAsync(accion, modulo, "UsuarioPortal", idAfectado, resultado, detalle);
         }
 
         // ------------------------------------------------------------

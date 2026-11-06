@@ -88,4 +88,14 @@ public class BitacoraServiceFake : IBitacoraService
             Detalle = d.Detalle
         }).ToList();
     }
+
+    public Task<bool> CrearBitacoraAsync(int idUsuario, string usuarioIntentado, string accion, string modulo, string entidadAfectada, string registroAfectadoId, string resultado, string detalle)
+    {
+        return Task.FromResult(true);   // con datos de prueba no se guarda nada
+    }
+
+    public Task<bool> CrearBitacoraAsync(string accion, string modulo, string entidadAfectada, string registroAfectadoId, string resultado, string detalle, int? idUsuarioManual = null, string? usuarioManual = null)
+    {
+        return Task.FromResult(true);   // con datos de prueba no se guarda nada
+    }
 }

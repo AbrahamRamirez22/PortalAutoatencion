@@ -11,6 +11,6 @@ namespace PortalAutoatencion.Web.Services;
 
 public interface IEnvioCorreoService
 {
-    Task EnviarRecuperacionAsync(string correo, string enlace);
-    Task EnviarCredencialesAsync(string correo, string nombre, string passwordTemporal, string urlLogin);
+    Task EnviarRecuperacionAsync(string correo, string enlace, int idUsuarioPortal);
+    Task EnviarCredencialesAsync(string correo, string nombre, string passwordTemporal, string urlLogin, int idUsuarioPortal);
 }

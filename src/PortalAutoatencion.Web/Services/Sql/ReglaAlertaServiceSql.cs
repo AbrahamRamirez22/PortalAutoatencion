@@ -16,10 +16,12 @@ public class ReglaAlertaServiceSql : IReglaAlertaService
 {
     private readonly PortalDbContext _context;
     private const int DiasMaximos = 365;
+    private readonly IBitacoraService _bitacoraService;
 
-    public ReglaAlertaServiceSql(PortalDbContext context)
+    public ReglaAlertaServiceSql(PortalDbContext context, IBitacoraService bitacoraService)
     {
         _context = context;
+        _bitacoraService = bitacoraService;
     }
 
     public async Task<List<ReglaAlertaItem>> ObtenerReglasAsync()
@@ -50,6 +52,7 @@ public class ReglaAlertaServiceSql : IReglaAlertaService
 
         if (existente is not null)
         {
+            await RegistrarBitacora("Crear Regla", "Regla Permanencia", "Fallido", $"Regla no creada. Existe otra regla con {diasAnticipacion} días", existente.IdRegla.ToString() );
             return ResultadoOperacion.Error(existente.IsActivo
                 ? $"Ya existe una regla de {diasAnticipacion} días."
                 : $"Ya existe una regla de {diasAnticipacion} días desactivada: actívala.");
@@ -66,7 +69,15 @@ public class ReglaAlertaServiceSql : IReglaAlertaService
         _context.Set<ReglaAlertaPermanencia>().Add(regla);
         await _context.SaveChangesAsync();
 
+        await RegistrarBitacora("Crear Regla", "Reglas de Alerta", "Exitoso", $"Regla creada correctamente", regla.IdRegla.ToString());
+
         return ResultadoOperacion.Ok($"Se creó la regla: se avisará {diasAnticipacion} días antes del vencimiento.");
+    }
+
+    private async Task RegistrarBitacora(string accion,string modulo, string resultado, string detalle, string idAfectado)
+    {
+        //obtención de permanencias exitosa, registro en bitácora
+        await _bitacoraService.CrearBitacoraAsync(accion, modulo, "ReglaAlertaPermanencia", idAfectado, resultado, detalle);
     }
 
     public async Task<ResultadoOperacion> CambiarEstadoAsync(int idRegla, bool activo)

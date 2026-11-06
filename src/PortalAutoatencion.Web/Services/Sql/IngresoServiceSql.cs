@@ -2,16 +2,19 @@ using Microsoft.EntityFrameworkCore;
 using PortalAutoatencion.Web.Data;
 using PortalAutoatencion.Web.Entities;
 using PortalAutoatencion.Web.Models.Ingresos;
+using PortalAutoatencion.Web.Models.Permanencia;
+using System.Net;
 
 namespace PortalAutoatencion.Web.Services.Sql
 {
     public class IngresoServiceSql : IIngresoService
     {
         private readonly PortalDbContext _db;
-
-        public IngresoServiceSql(PortalDbContext db)
+        private readonly IBitacoraService _bitacoraService;
+        public IngresoServiceSql(PortalDbContext db, IBitacoraService bitacoraService)
         {
             _db = db;
+            _bitacoraService = bitacoraService;
         }
 
         // ------------------------------------------------------------
@@ -130,7 +133,9 @@ namespace PortalAutoatencion.Web.Services.Sql
                     return Cabecera(o, lineas);
                 })
                 .ToList();
-
+            //obtención de órdenes exitosa, registro en bitácora
+            await RegistrarBitacora("Exitoso", "OrdenIngreso", "","Consulta de ingresos y permanencias aduaneras" + (filtro != null ? $" con filtro" : ""), "Consultar Ingreso");
+            //
             return resultado;
         }
 
@@ -150,17 +155,28 @@ namespace PortalAutoatencion.Web.Services.Sql
                     o.IdOrdenIngreso == idOrdenIngreso);
 
             if (orden is null)
+            {
+                //obtención de detalle de orden fallida, registro en bitácora
+                await RegistrarBitacora("Fallido", "DetOrdenIngreso", idOrdenIngreso.ToString(), $"Consulta de detalle de ingresos de orden {idOrdenIngreso}. No encontrada", "Consultar Detalle de Ingreso");
                 return null;
+            }
 
             var lineas = await ObtenerLineasAsync(idOrdenIngreso);
-
+            //obtención de detalle de orden exitosa, registro en bitácora
+            await RegistrarBitacora("Exitoso", "DetOrdenIngreso", idOrdenIngreso.ToString(), $"Consulta de detalle de ingresos de orden {orden.Correlativo}", "Consultar Detalle de Ingreso");
+            //
+            //
             return new OrdenIngresoDetalleViewModel
             {
                 Orden = Cabecera(orden, lineas),
                 Lineas = lineas
             };
         }
-
+        private async Task RegistrarBitacora(string resultado, string entidad, string idAfectado, string detalle, string accion)
+        {
+            //obtención de permanencias exitosa, registro en bitácora
+            await _bitacoraService.CrearBitacoraAsync(accion, "Ingresos", entidad, idAfectado, resultado, detalle);
+        }
 
         // ------------------------------------------------------------
         // Obtener líneas de una orden específica

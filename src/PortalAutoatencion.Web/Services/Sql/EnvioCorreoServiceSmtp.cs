@@ -22,14 +22,16 @@ public class EnvioCorreoServiceSmtp : IEnvioCorreoService
 {
     private readonly SmtpOpciones _o;
     private readonly ILogger<EnvioCorreoServiceSmtp> _log;
+    private readonly IBitacoraService _bitacoraService;
 
-    public EnvioCorreoServiceSmtp(IOptions<SmtpOpciones> opciones, ILogger<EnvioCorreoServiceSmtp> log)
+    public EnvioCorreoServiceSmtp(IOptions<SmtpOpciones> opciones, ILogger<EnvioCorreoServiceSmtp> log, IBitacoraService bitacoraService)
     {
         _o = opciones.Value;
         _log = log;
+        _bitacoraService = bitacoraService;
     }
 
-    public Task EnviarRecuperacionAsync(string correo, string enlace) =>
+    public Task EnviarRecuperacionAsync(string correo, string enlace, int idUsuarioPortal) =>
         EnviarAsync(
             correo,
             "Recupera tu contraseña",
@@ -39,9 +41,10 @@ public class EnvioCorreoServiceSmtp : IEnvioCorreoService
             <p><a href="{enlace}">{enlace}</a></p>
             <p>Si no lo solicitaste, ignora este mensaje.</p>
             """,
-            $"Crea una nueva contraseña desde este enlace (vence en 15 minutos): {enlace}");
+            $"Crea una nueva contraseña desde este enlace (vence en 15 minutos): {enlace}",
+            idUsuarioPortal);
 
-    public Task EnviarCredencialesAsync(string correo, string nombre, string passwordTemporal, string urlLogin) =>
+    public Task EnviarCredencialesAsync(string correo, string nombre, string passwordTemporal, string urlLogin, int idUsuarioPortal) =>
         EnviarAsync(
             correo,
             "Tu acceso al Portal de Autoatención",
@@ -52,9 +55,10 @@ public class EnvioCorreoServiceSmtp : IEnvioCorreoService
                <b>Contraseña temporal:</b> {WebUtility.HtmlEncode(passwordTemporal)}</p>
             <p>Ingresa en <a href="{urlLogin}">{urlLogin}</a>. Al iniciar sesión se te pedirá crear tu propia contraseña.</p>
             """,
-            $"Usuario: {correo}\nContraseña temporal: {passwordTemporal}\nIngresa en {urlLogin} y crea tu propia contraseña.");
+            $"Usuario: {correo}\nContraseña temporal: {passwordTemporal}\nIngresa en {urlLogin} y crea tu propia contraseña.",
+            idUsuarioPortal);
 
-    private async Task EnviarAsync(string para, string asunto, string html, string texto)
+    private async Task EnviarAsync(string para, string asunto, string html, string texto, int idUsuarioPortal)
     {
         var mensaje = new MimeMessage();
         mensaje.From.Add(new MailboxAddress(_o.NombreRemitente, _o.Remitente));
@@ -77,11 +81,24 @@ public class EnvioCorreoServiceSmtp : IEnvioCorreoService
 
             await smtp.SendAsync(mensaje);
             await smtp.DisconnectAsync(true);
+            //
+            //envio de correo exitoso, registro en bitácora
+            await RegistrarBitacora("Exitoso", $"Correo enviado a {para} con el asunto {asunto}", idUsuarioPortal.ToString());
+            //
+            //
         } catch (Exception ex)
         {
             // El detalle técnico queda en el log; quien llama decide qué mostrar al usuario
             _log.LogError(ex, "Falló el envío de correo a {Para} vía {Servidor}:{Puerto}", para, _o.Servidor, _o.Puerto);
-            throw;
+            //
+            //correo no enviado, registro en bitácora
+            await RegistrarBitacora("Fallido", $"Correo no enviado a {para} con el asunto {asunto}. Error: {ex.Message}", idUsuarioPortal.ToString());
+            throw;   // quien llama avisa en pantalla que el correo no se envió
         }
+    }
+    private async Task RegistrarBitacora(string resultado, string detalle, string idAfectado)
+    {
+        //obtención de permanencias exitosa, registro en bitácora
+        await _bitacoraService.CrearBitacoraAsync("Enviar correo con credenciales temporales", "Crear usuario portal", "UsuarioPortal", idAfectado, resultado, detalle);
     }
 }

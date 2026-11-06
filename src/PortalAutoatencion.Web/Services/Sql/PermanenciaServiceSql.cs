@@ -7,7 +7,12 @@ namespace PortalAutoatencion.Web.Services.Sql
     public class PermanenciaServiceSql : IPermanenciaService
     {
         private readonly PortalDbContext _db;
-        public PermanenciaServiceSql(PortalDbContext db) => _db = db;
+        private readonly IBitacoraService _bitacoraService;
+        public PermanenciaServiceSql(PortalDbContext db, IBitacoraService bitacoraService)
+        {
+            _db = db;
+            _bitacoraService = bitacoraService;
+        }
 
         public async Task<List<PermanenciaItem>> ObtenerAsync(FiltroPermanencia? filtro = null)
         {
@@ -28,7 +33,7 @@ namespace PortalAutoatencion.Web.Services.Sql
                         d.DetAutorizacionRetiros.Sum(a => a.CantidadBultos)),
                     FechaVencimientoRegimen = o.FechaVencimientoRegimen!.Value.ToDateTime(TimeOnly.MinValue),
                     Alertas = _db.AlertaVencimientoAduaneros
-                        .Where(a=>a.IdOrdenIngreso==o.IdOrdenIngreso)
+                        .Where(a => a.IdOrdenIngreso == o.IdOrdenIngreso)
                         .OrderByDescending(a => a.FechaAlerta)
                         .Select(a => new AlertaEnviada
                         {
@@ -68,12 +73,15 @@ namespace PortalAutoatencion.Web.Services.Sql
                     items = items.Where(i =>
                         i.NumeroOrdenIngreso.Contains(texto, StringComparison.OrdinalIgnoreCase) ||
                         (i.Descripcion != null && i.Descripcion.Contains(texto, StringComparison.OrdinalIgnoreCase) ||
-                        i.Cliente.Contains(texto,StringComparison.OrdinalIgnoreCase)
+                        i.Cliente.Contains(texto, StringComparison.OrdinalIgnoreCase)
                         )
                     ).ToList();
                 }
             }
-
+            //obtención de permanencias exitosa, registro en bitácora
+            await RegistrarBitacora("Exitoso", "Consulta de permanencias" + (filtro != null ? $" con filtro" : ""), filtro);
+            //
+            //
             return items.OrderBy(i => i.DiasRestantes).ToList();
         }
 
@@ -81,8 +89,15 @@ namespace PortalAutoatencion.Web.Services.Sql
         {
             var ordenes = await ObtenerAsync();
             return await _db.Clientes
-                .Where(x=> ordenes.Select(o=>o.IdCliente).Contains(x.IdCliente))
-                .Select(x=> new ClienteOpcion(IdCliente: x.IdCliente, Nombre: x.NombreCliente) { }).ToListAsync();
+                .Where(x => ordenes.Select(o => o.IdCliente).Contains(x.IdCliente))
+                .Select(x => new ClienteOpcion(IdCliente: x.IdCliente, Nombre: x.NombreCliente) { }).ToListAsync();
+        }
+        private async Task RegistrarBitacora(string resultado, string detalle, FiltroPermanencia? filtro)
+        {
+            //obtención de permanencias exitosa, registro en bitácora
+            await _bitacoraService.CrearBitacoraAsync("Consultar permanencias", "Permanencia", "OrdenIngreso", "", resultado, detalle);
+            //
+            //
         }
     }
 }

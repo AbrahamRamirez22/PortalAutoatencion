@@ -11,9 +11,11 @@ namespace PortalAutoatencion.Web.Services.Sql
     public class FacturaServiceSql : IFacturaService
     {
         private readonly PortalDbContext _db;
-        public FacturaServiceSql(PortalDbContext db)
+        private readonly IBitacoraService _bitacoraService;
+        public FacturaServiceSql(PortalDbContext db, IBitacoraService bitacoraService)
         {
             _db = db;
+            _bitacoraService = bitacoraService;
         }
 
         public async Task<List<FacturaItem>> ObtenerFacturasAsync(int idCliente, FacturasFiltro? filtro = null)
@@ -55,6 +57,11 @@ namespace PortalAutoatencion.Web.Services.Sql
                 if (!string.IsNullOrEmpty(filtro.Moneda)) lista = lista.Where(f => f.Moneda == filtro.Moneda);
             }
 
+            //consulta de facturas exitosa, registro en bitácora
+            await _bitacoraService.CrearBitacoraAsync("Consultar Facturas", "Facturas", "Facturas", "", "Exitoso", "Consulta de facturas" + (filtro != null ? $" con filtro" : ""));
+            //
+            //
+
             return lista.ToList();
         }
 
@@ -76,7 +83,10 @@ namespace PortalAutoatencion.Web.Services.Sql
                     x.IdFacturado == idFacturado);
 
             if (factura is null)
+            {
+                await RegistrarBitacora("Fallido", $"Factura con ID {idFacturado}no encontrada o no pertenece al cliente con ID {idCliente}.", "");
                 return null;
+            }
 
             // ------------------------------------------------------------
             // 2. Preparar la consulta para Nubefact
@@ -132,19 +142,38 @@ namespace PortalAutoatencion.Web.Services.Sql
                 // --------------------------------------------------------
                 if (string.IsNullOrWhiteSpace(respuestaNubefact.enlace_del_pdf))
                 {
+                    //obtención de enlace del PDF fallida, registro en bitácora
+                    await RegistrarBitacora("Fallido", $"Obtención de enlace del PDF fallida: doc {factura.SerieDoc}-{factura.NumDoc}", factura.IdFacturado.ToString());
+                    //
+                    //
                     return null;
                 }
-
+                //obtención enlace del PDF exitosa, registro en bitácora
+                await RegistrarBitacora("Exitoso", $"Obtención de enlace del PDF exitosa: doc {factura.SerieDoc}-{factura.NumDoc}", factura.IdFacturado.ToString()  );
+                //
+                //
                 return respuestaNubefact.enlace_del_pdf;
             } catch (HttpRequestException ex)
             {
                 Console.WriteLine($"Error de comunicación con Nubefact: {ex.Message}");
+                //Error de comunicación con Nubefact, registro en bitácora
+                await RegistrarBitacora("Fallido", $"Error de comunicación con servidor de facturación externa. doc {factura.SerieDoc}-{factura.NumDoc}", factura.IdFacturado.ToString());
+                //
+                //
                 return null;
             } catch (JsonException ex)
             {
                 Console.WriteLine($"Error al interpretar respuesta de Nubefact: {ex.Message}");
+                //Error de interpretación de respuesta de Nubefact, registro en bitácora
+                await RegistrarBitacora("Fallido", $"Error al interpretar respuesta de Nubefact. doc {factura.SerieDoc}-{factura.NumDoc}", factura.IdFacturado.ToString());
+                //
                 return null;
             }
+        }
+        private async Task RegistrarBitacora(string resultado, string detalle, string idAfectado)
+        {
+            //obtención de permanencias exitosa, registro en bitácora
+            await _bitacoraService.CrearBitacoraAsync("Consultar Facturas", "Facturas", "Facturas", idAfectado, resultado, detalle);
         }
 
     }

@@ -225,7 +225,7 @@ public class CuentaController : Controller
             var enlace = Url.Action(nameof(Restablecer), "Cuenta", new { token }, Request.Scheme)!;
             try
             {
-                await _correo.EnviarRecuperacionAsync(model.Correo.Trim(), enlace);
+                await _correo.EnviarRecuperacionAsync(model.Correo.Trim(), enlace, 0);   // 0: el id del usuario lo registra RecuperacionServiceSql
             }
             catch (Exception ex)
             {

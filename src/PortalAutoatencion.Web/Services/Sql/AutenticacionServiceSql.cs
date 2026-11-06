@@ -30,17 +30,21 @@ public class AutenticacionServiceSql : IAutenticacionService
     private readonly IHttpContextAccessor _httpContextAccessor;
     private readonly IPasswordHasher<UsuarioPortal> _passwordHasher;
     private readonly ILogger<AutenticacionServiceSql> _logger;
+    //
+    private readonly IBitacoraService _bitacoraService;
 
     public AutenticacionServiceSql(
         PortalDbContext context,
         IHttpContextAccessor httpContextAccessor,
         IPasswordHasher<UsuarioPortal> passwordHasher,
-        ILogger<AutenticacionServiceSql> logger)
+        ILogger<AutenticacionServiceSql> logger,
+        IBitacoraService bitacoraService)
     {
         _context = context;
         _httpContextAccessor = httpContextAccessor;
         _passwordHasher = passwordHasher;
         _logger = logger;
+        _bitacoraService = bitacoraService;
     }
 
     public async Task<ResultadoLogin> ValidarAsync(string correo, string password)
@@ -192,7 +196,9 @@ public class AutenticacionServiceSql : IAutenticacionService
     private async Task RegistrarBitacoraAsync(int? idUsuario, string usuarioIntentado, string resultado, string detalle,
         string accion = "Iniciar sesión")
     {
-        var bitacora = new Bitacora
+        await _bitacoraService.CrearBitacoraAsync(accion,"Autenticación", "UsuarioPortal", idUsuario?.ToString() ?? "", resultado, detalle,idUsuario, usuarioIntentado);
+
+        /*var bitacora = new Bitacora
         {
             IdUsuarioPortal = idUsuario,
             UsuarioIntentado = Cortar(usuarioIntentado, 150),
@@ -216,9 +222,9 @@ public class AutenticacionServiceSql : IAutenticacionService
         {
             _context.Entry(bitacora).State = EntityState.Detached; // no dejar la fila fallida pendiente
             _logger.LogError(ex, "No se pudo registrar la bitácora de autenticación");
-        }
+        }*/
     }
-
+    /*
     private string ObtenerIp()
     {
         var ip = _httpContextAccessor.HttpContext?.Connection.RemoteIpAddress?.ToString() ?? "0.0.0.0";
@@ -226,7 +232,7 @@ public class AutenticacionServiceSql : IAutenticacionService
     }
 
     private static string Cortar(string texto, int max) => texto.Length > max ? texto[..max] : texto;
-
+    */
     private static DateTime ALima(DateTime utc) =>
         TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(utc, DateTimeKind.Utc), ZonaLima);
 

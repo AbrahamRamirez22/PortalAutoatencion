@@ -8,10 +8,12 @@ namespace PortalAutoatencion.Web.Services.Sql;
 public class CitaServiceSql : ICitaService
 {
     private readonly PortalDbContext _db;
+    private readonly IBitacoraService _bitacoraService;
 
-    public CitaServiceSql(PortalDbContext db)
+    public CitaServiceSql(PortalDbContext db, IBitacoraService bitacoraService)
     {
         _db = db;
+        _bitacoraService = bitacoraService;
     }
 
     // ============================================================
@@ -179,19 +181,29 @@ public class CitaServiceSql : ICitaService
 
             var codigoGenerado = nuevaCita.Codigo ?? $"CIT-{nuevaCita.IdCita:D8}";
 
+            //
+            //
+            await RegistrarBitacora("Solicitar Cita", "Exitoso", $"Registro de cita {codigoGenerado}", nuevaCita.IdCita.ToString());
+            //
+            //
+
             return ResultadoCita.Ok(
                 datos.EsExterna
                     ? $"La cita {codigoGenerado} quedó registrada y aprobada (pedida por {datos.Canal})."
                     : $"Tu cita {codigoGenerado} quedó registrada. Operaciones la revisará y verás aquí si fue aprobada.",
                 codigoGenerado);
-        }
-        catch (Exception)
+        } catch (Exception)
         {
             await tx.RollbackAsync();
+            await RegistrarBitacora("Solicitar Cita", "Fallido", $"Registro de cita para {placa} en {fecha:yyyy-MM-dd} franja {idFranja}", "");
             throw;
         }
     }
-
+    private async Task RegistrarBitacora(string accion, string resultado, string detalle, string idAfectado)
+    {
+        //obtención de permanencias exitosa, registro en bitácora
+        await _bitacoraService.CrearBitacoraAsync(accion, "Citas", "Cita", idAfectado, resultado, detalle);
+    }
     public async Task<ResultadoCita> CancelarAsync(int idCliente, int idCita)
     {
         var cita = await _db.Cita
@@ -211,7 +223,11 @@ public class CitaServiceSql : ICitaService
 
         cita.Estado = EstadoCita.Cancelada;
         await _db.SaveChangesAsync();
-
+        //
+        //
+        await _bitacoraService.CrearBitacoraAsync("Cancelar Cita", "Citas", "Cita", cita.IdCita.ToString(), "Exitoso", $"Cita {cita.Codigo} cancelada");
+        //
+        //
         return ResultadoCita.Ok($"La cita {cita.Codigo} fue cancelada.");
     }
 
@@ -273,7 +289,11 @@ public class CitaServiceSql : ICitaService
         cita.FechaRevision = DateTime.UtcNow;
 
         await _db.SaveChangesAsync();
-
+        //
+        //
+        await _bitacoraService.CrearBitacoraAsync("Cambiar estado Cita", "Citas", "Cita", cita.IdCita.ToString(), "Exitoso", $"Cita {cita.Codigo} actualizada a {EstadoCita.Nombre(nuevoEstado).ToLower()}");
+        //
+        //
         return ResultadoCita.Ok($"Cita {cita.Codigo}: {EstadoCita.Nombre(nuevoEstado).ToLower()}.");
     }
 

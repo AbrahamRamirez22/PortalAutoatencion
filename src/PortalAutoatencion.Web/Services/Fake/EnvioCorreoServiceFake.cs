@@ -15,13 +15,13 @@ public class EnvioCorreoServiceFake : IEnvioCorreoService
         _log = log;
     }
 
-    public Task EnviarCredencialesAsync(string correo, string nombre, string passwordTemporal, string urlLogin)
+    public Task EnviarCredencialesAsync(string correo, string nombre, string passwordTemporal, string urlLogin, int idUsuarioPortal)
     {
         _log.LogInformation("Correo simulado para {Correo} — contraseña temporal: {Pass} — {Url}", correo, passwordTemporal, urlLogin);
         return Task.CompletedTask;
     }
 
-    public Task EnviarRecuperacionAsync(string correo, string enlace)
+    public Task EnviarRecuperacionAsync(string correo, string enlace, int idUsuarioPortal)
     {
         _log.LogInformation("Correo simulado para {Correo} — enlace de recuperación: {Enlace}", correo, enlace);
         return Task.CompletedTask;

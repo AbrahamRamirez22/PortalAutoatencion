@@ -8,7 +8,12 @@ namespace PortalAutoatencion.Web.Services.Sql
     public class ExistenciaServiceSql : IExistenciaService
     {
         private readonly PortalDbContext _db;
-        public ExistenciaServiceSql(PortalDbContext db) => _db = db;
+        private readonly IBitacoraService _bitacoraService;
+        public ExistenciaServiceSql(PortalDbContext db, IBitacoraService bitacoraService)
+        {
+            _db = db;
+            _bitacoraService = bitacoraService;
+        }
 
         public async Task<List<ExistenciaItem>> ObtenerExistenciasAsync(int idCliente, ExistenciasFiltro? filtro = null)
         {
@@ -170,12 +175,22 @@ namespace PortalAutoatencion.Web.Services.Sql
             }
 
 
+            //
+            //registro en bitácora de la consulta de existencias
+            await _bitacoraService.CrearBitacoraAsync("Consultar Existencias", "Existencias", "Existencias", "", "Exitoso", "Consulta de existencias"+ (filtro != null ? $" con filtro" : ""));
+            //
+            //
             // ------------------------------------------------------------
             // 8. Ordenar resultado
             // ------------------------------------------------------------
             return listaExistencias
                 .OrderBy(e => e.DiasRestantes ?? int.MaxValue)
                 .ToList();
+        }
+        private async Task RegistrarBitacora(string resultado, string detalle)
+        {
+            //obtención de permanencias exitosa, registro en bitácora
+            await _bitacoraService.CrearBitacoraAsync("Consultar permanencias", "Permanencia", "OrdenIngreso", "", resultado, detalle);
         }
     }
 }

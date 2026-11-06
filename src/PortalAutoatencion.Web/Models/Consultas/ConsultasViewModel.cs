@@ -53,7 +53,7 @@ public class ConsultaItem
     public string TipoConsulta { get; set; } = "";
     public string RegistradoPor { get; set; } = "";   // usuario que la anotó
 }
-
+ 
 public class NuevaConsultaForm
 {
     public DateTime? FechaSolicitud { get; set; }
