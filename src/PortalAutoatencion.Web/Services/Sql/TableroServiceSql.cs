@@ -1,8 +1,11 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using PortalAutoatencion.Web.Data;
+using PortalAutoatencion.Web.Entities;
 using PortalAutoatencion.Web.Models;
 using PortalAutoatencion.Web.Models.Existencias;
 using PortalAutoatencion.Web.Models.Tablero;
+using System.Linq.Expressions;
+using static PortalAutoatencion.Web.Services.Fake.DatosPrueba;
 
 namespace PortalAutoatencion.Web.Services.Sql
 {
@@ -27,129 +30,210 @@ namespace PortalAutoatencion.Web.Services.Sql
         // ------------------------------------------------------------
         public async Task<TableroClienteViewModel> ObtenerTableroClienteAsync(int idCliente)
         {
+            var hoy = DateOnly.FromDateTime(Hoy);
+
+            // 1. Existencias
             var existencias = await _existencias.ObtenerExistenciasAsync(idCliente);
-            var ordenes = OrdenExistencia.Agrupar(existencias);   // mismo criterio que la pantalla Existencias
-            var facturas = await _db.Facturados.Where(f => f.IdCliente == idCliente).ToListAsync();
+            var ordenes = OrdenExistencia.Agrupar(existencias);
 
-            // Últimos movimientos: líneas de ingreso + líneas entregadas
-            var ingresos = new List<MovimientoItem>();
-            foreach (var o in await _ingresos.ObtenerOrdenesAsync(idCliente))
-            {
-                var detalle = await _ingresos.ObtenerDetalleAsync(idCliente, o.IdOrdenIngreso);
-                ingresos.AddRange(detalle!.Lineas.Select(l => new MovimientoItem
+            // 2. Saldo de facturas
+            var saldos = await _db.Facturados
+                .AsNoTracking()
+                .Where(f => f.IdCliente == idCliente)
+                .GroupBy(f => f.IdMonedaNavigation.CodigoMoneda)
+                .Select(g => new { Moneda = g.Key, Saldo = g.Sum(f => f.Saldo) })
+                .ToListAsync();
+
+            // 3. Últimos 6 ingresos: UNA consulta, solo las líneas necesarias
+            var ingresos = await _db.DetOrdenIngresos
+                .AsNoTracking()
+                .Where(d => d.IdOrdenIngresoNavigation.IdCliente == idCliente)
+                .OrderByDescending(d => d.IdOrdenIngresoNavigation.FechaIngreso)
+                .Take(6)
+                .Select(d => new MovimientoItem
                 {
-                    FechaHora = o.FechaIngreso,
+                    FechaHora = d.IdOrdenIngresoNavigation.FechaIngreso,
                     TipoMovimiento = "Ingreso",
-                    Producto = l.Producto,
-                    Lote = l.Lote,
-                    Cantidad = l.CantidadBultos,
-                    Documento = o.NumeroOrden,
-                }));
-            }
+                    Producto = d.IdProductoNavigation.Descripcion1,
+                    Lote = d.Lote ?? "",
+                    Cantidad = d.CantidadBulto,
+                    Documento = d.IdOrdenIngresoNavigation.Correlativo,
+                })
+                .ToListAsync();
 
-            //obtebner los detalles de los despachos
-            var detallesDespacho = new List<Models.Despachos.DespachoDetalleViewModel>();
-            foreach (var d in (await _despachos.ObtenerDespachosAsync(idCliente)).Where(d => d.TieneConstancia))
-            {
-                detallesDespacho.Add((await _despachos.ObtenerDetalleAsync(idCliente, d.IdAutorizacionRetiro))!);
-            }
-
-            var despachos = detallesDespacho
-                .SelectMany(d => d.Lineas.Select(l => new MovimientoItem
+            // 4. Últimos 6 despachos entregados: UNA consulta
+            var despachos = await _db.DetConstanciaEntregas
+                .AsNoTracking()
+                .Where(c => c.IdConstanciaEntregaNavigation
+                             .IdAutorizacionRetiroNavigation.IdCliente == idCliente)
+                .OrderByDescending(c => c.IdConstanciaEntregaNavigation.FechaConstancia)
+                .Take(6)
+                .Select(c => new MovimientoItem
                 {
-                    FechaHora = d.FechaConstancia!.Value,
+                    FechaHora = c.IdConstanciaEntregaNavigation.FechaConstancia,
                     TipoMovimiento = "Despacho",
-                    Producto = l.Producto,
-                    Lote = l.Lote,
-                    Cantidad = l.BultosEntregados,
-                    Documento = d.NumeroConstancia!,
-                }));
+                    Producto = c.IdDetAutorizacionRetiroNavigation
+                                .IdDetOrdenIngresoNavigation.IdProductoNavigation.Descripcion1,
+                    Lote = c.IdDetAutorizacionRetiroNavigation
+                            .IdDetOrdenIngresoNavigation.Lote ?? "",
+                    Cantidad = c.CantidadBulto,
+                    Documento = c.IdConstanciaEntregaNavigation.Correlativo,
+                })
+                .ToListAsync();
 
-            // ------------------------------------------------------------
+            // 5. Próximas citas del cliente: filtradas y limitadas en SQL
+            var proximasCitas = await ObtenerCitasAsync(c =>
+                c.IdCliente == idCliente
+                && c.Fecha >= hoy
+                && (c.Estado == "Aprobada" || c.Estado == "Pendiente"),
+                max: 4);
+            /*var citas = await (from c in _db.Cita.AsNoTracking()
+                               where c.IdCliente == idCliente
+                                  && c.Fecha >= hoy
+                                  && (c.Estado == "Aprobada" || c.Estado == "Pendiente")
+                               join f in _db.FranjaHoraria on c.IdFranjaHoraria equals f.IdFranjaHoraria
+                               join cl in _db.Clientes on c.IdCliente equals cl.IdCliente
+                               orderby c.Fecha, f.HoraInicio
+                               select new
+                               {
+                                   c.IdCita,
+                                   c.Codigo,
+                                   cl.NombreCliente,
+                                   c.Fecha,
+                                   f.HoraInicio,
+                                   c.TipoOperacion,
+                                   c.PlacaVehiculo,
+                                   c.NombreConductor,
+                                   c.LicenciaConductor,
+                                   c.Estado
+                               })
+                              .Take(4)
+                              .ToListAsync();*/
+
+            var nombreCliente = await _db.Clientes
+                .AsNoTracking()
+                .Where(c => c.IdCliente == idCliente)
+                .Select(c => c.NombreCliente)
+                .FirstAsync();
+
             return new TableroClienteViewModel
             {
-                NombreCliente = (await _db.Clientes.FirstAsync(c => c.IdCliente == idCliente)).NombreCliente,
-
+                NombreCliente = nombreCliente,
                 ProductosEnAlmacen = existencias.Count,
                 BultosEnAlmacen = existencias.Sum(e => e.SaldoBultos),
                 OrdenesPorVencer = ordenes.Count(o => o.Estado == EstadoAduanero.PorVencer),
-                SaldoPendientePen = facturas.Where(f => f.Moneda == "PEN").Sum(f => f.Saldo),
-                SaldoPendienteUsd = facturas.Where(f => f.Moneda == "USD").Sum(f => f.Saldo),
+                SaldoPendientePen = saldos.FirstOrDefault(s => s.Moneda == "PEN")?.Saldo ?? 0,
+                SaldoPendienteUsd = saldos.FirstOrDefault(s => s.Moneda == "USD")?.Saldo ?? 0,
 
-                // Solo mercadería en depósito aduanero, la más urgente primero
-                OrdenesPlazo = ordenes
-               .Where(o => o.EsAduanero)
-               .Take(6)
-               .ToList(),
+                OrdenesPlazo = ordenes.Where(o => o.EsAduanero).Take(6).ToList(),
 
-                // Citas activas desde hoy
-                ProximasCitas = CitasConHora()
-               .Where(c => c.IdCliente == idCliente && c.Item.Fecha >= Hoy
-                        && (c.Item.Estado == "Aprobada" || c.Item.Estado == "Pendiente"))
-               .Select(c => c.Item)
-               .Take(4)
-               .ToList(),
+                ProximasCitas = proximasCitas,
 
                 UltimosMovimientos = ingresos.Concat(despachos)
-               .OrderByDescending(m => m.FechaHora)
-               .Take(6)
-               .ToList(),
+                    .OrderByDescending(m => m.FechaHora)
+                    .Take(6)
+                    .ToList(),
             };
         }
 
         // --- Citas con su franja y cliente (JOIN Cita + FranjaHoraria + Clientes), ordenadas ---
-        private List<(int IdCliente, CitaItem Item)> CitasConHora()
+        private async Task<List<CitaItem>> ObtenerCitasAsync(Expression<Func<Citum, bool>> filtro, int? max = null)
         {
-            var datos = (from c in _db.Cita
-                         join f in _db.FranjaHoraria on c.IdFranjaHoraria equals f.IdFranjaHoraria
-                         join cl in _db.Clientes on c.IdCliente equals cl.IdCliente
-                         orderby c.Fecha, f.HoraInicio
-                         select new
-                         {
-                             c.IdCliente,
-                             c.IdCita,
-                             c.Codigo,
-                             cl.NombreCliente,
-                             c.Fecha,
-                             f.HoraInicio,
-                             c.TipoOperacion,
-                             c.PlacaVehiculo,
-                             c.NombreConductor,
-                             c.LicenciaConductor,
-                             c.Estado,
-                         })
-                        .ToList();
+            var query = from c in _db.Cita.AsNoTracking().Where(filtro)   // filtro se traduce a SQL
+                        join f in _db.FranjaHoraria on c.IdFranjaHoraria equals f.IdFranjaHoraria
+                        join cl in _db.Clientes on c.IdCliente equals cl.IdCliente
+                        orderby c.Fecha, f.HoraInicio
+                        select new
+                        {
+                            c.IdCita,
+                            c.Codigo,
+                            cl.NombreCliente,
+                            c.Fecha,
+                            f.HoraInicio,
+                            c.TipoOperacion,
+                            c.PlacaVehiculo,
+                            c.NombreConductor,
+                            c.LicenciaConductor,
+                            c.Estado,
+                        };
 
-            return datos
-                .Select(x => (x.IdCliente, new CitaItem
-                {
-                    IdCita = x.IdCita,
-                    Codigo = x.Codigo,
-                    NombreCliente = x.NombreCliente,
-                    Fecha = x.Fecha.ToDateTime(TimeOnly.MinValue),
-                    HoraInicio = x.HoraInicio.ToTimeSpan(),
-                    TipoOperacion = x.TipoOperacion,
-                    PlacaVehiculo = x.PlacaVehiculo,
-                    NombreConductor = x.NombreConductor,
-                    LicenciaConductor = x.LicenciaConductor,
-                    Estado = x.Estado,
-                }))
-                .ToList();
+            var datos = max.HasValue
+                ? await query.Take(max.Value).ToListAsync()
+                : await query.ToListAsync();
+
+            return datos.Select(x => new CitaItem
+            {
+                IdCita = x.IdCita,
+                Codigo = x.Codigo,
+                NombreCliente = x.NombreCliente,
+                Fecha = x.Fecha.ToDateTime(TimeOnly.MinValue),
+                HoraInicio = x.HoraInicio.ToTimeSpan(),
+                TipoOperacion = x.TipoOperacion,
+                PlacaVehiculo = x.PlacaVehiculo,
+                NombreConductor = x.NombreConductor,
+                LicenciaConductor = x.LicenciaConductor,
+                Estado = x.Estado,
+            }).ToList();
         }
+        /* private List<(int IdCliente, CitaItem Item)> CitasConHora()
+         {
+             var datos = (from c in _db.Cita
+                          join f in _db.FranjaHoraria on c.IdFranjaHoraria equals f.IdFranjaHoraria
+                          join cl in _db.Clientes on c.IdCliente equals cl.IdCliente
+                          orderby c.Fecha, f.HoraInicio
+                          select new
+                          {
+                              c.IdCliente,
+                              c.IdCita,
+                              c.Codigo,
+                              cl.NombreCliente,
+                              c.Fecha,
+                              f.HoraInicio,
+                              c.TipoOperacion,
+                              c.PlacaVehiculo,
+                              c.NombreConductor,
+                              c.LicenciaConductor,
+                              c.Estado,
+                          })
+                         .ToList();
+
+             return datos
+                 .Select(x => (x.IdCliente, new CitaItem
+                 {
+                     IdCita = x.IdCita,
+                     Codigo = x.Codigo,
+                     NombreCliente = x.NombreCliente,
+                     Fecha = x.Fecha.ToDateTime(TimeOnly.MinValue),
+                     HoraInicio = x.HoraInicio.ToTimeSpan(),
+                     TipoOperacion = x.TipoOperacion,
+                     PlacaVehiculo = x.PlacaVehiculo,
+                     NombreConductor = x.NombreConductor,
+                     LicenciaConductor = x.LicenciaConductor,
+                     Estado = x.Estado,
+                 }))
+                 .ToList();
+         }*/
 
 
         // ------------------------------------------------------------
         // Tablero del Operador de Almacén (citas de hoy)
         // ------------------------------------------------------------
-        public Task<TableroAlmacenViewModel> ObtenerTableroAlmacenAsync()
+        public async Task<TableroAlmacenViewModel> ObtenerTableroAlmacenAsync()
         {
-            return Task.FromResult(new TableroAlmacenViewModel
+            /*return Task.FromResult(new TableroAlmacenViewModel
             {
                 CitasHoy = CitasConHora()
                     .Where(c => c.Item.Fecha == Hoy && (c.Item.Estado == "Aprobada" || c.Item.Estado == "Atendida"))
                     .Select(c => c.Item)
                     .ToList(),
-            });
+            });*/
+            var hoy = DateOnly.FromDateTime(Hoy);
+
+            return new TableroAlmacenViewModel
+            {
+                CitasHoy = await ObtenerCitasAsync(c =>
+                    c.Fecha == hoy && (c.Estado == "Aprobada" || c.Estado == "Atendida")),
+            };
         }
 
 
@@ -159,13 +243,13 @@ namespace PortalAutoatencion.Web.Services.Sql
         public async Task<TableroOperacionesViewModel> ObtenerTableroOperacionesAsync()
         {
             // Órdenes por vencer de todos los clientes (por orden, igual que Existencias)
-            var lotesPorVencer = 0;
+           // var lotesPorVencer = 0;
             /*foreach (var cliente in _db.Clientes)
             {
                 lotesPorVencer += OrdenExistencia.Agrupar(await _existencias.ObtenerExistenciasAsync(cliente.IdCliente))
                     .Count(o => o.Estado == EstadoAduanero.PorVencer);
             }*/
-            var clientes = await _db.Clientes
+            /*var clientes = await _db.Clientes
                 .AsNoTracking()
                 .Select(c => c.IdCliente)
                 .ToListAsync();
@@ -173,18 +257,21 @@ namespace PortalAutoatencion.Web.Services.Sql
             foreach (var idCliente in clientes)
             {
                 var existencias = await _existencias
-                    .ObtenerExistenciasAsync(idCliente);
+                    .ObtenerExistenciasAsync(idCliente, null,true);
 
                 var ordenes = OrdenExistencia.Agrupar(existencias);
 
                 lotesPorVencer += ordenes.Count(
                     o => o.Estado == EstadoAduanero.PorVencer);
-            }
+            }*/
+            var lotesPorVencer = await _existencias.CantidadLotesPorvencerAsync();
 
-            var pendientes = CitasConHora()
+            var pendientes = await ObtenerCitasAsync(c => c.Estado == "Pendiente");
+            /*var pendientes = CitasConHora()
                 .Where(c => c.Item.Estado == "Pendiente")
                 .Select(c => c.Item)
-                .ToList();
+                .ToList();*/
+
 
             return new TableroOperacionesViewModel
             {

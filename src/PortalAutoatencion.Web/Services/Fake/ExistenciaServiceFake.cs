@@ -81,4 +81,16 @@ public class ExistenciaServiceFake : IExistenciaService
          orderby a.FechaAlerta descending
          select ((DateTime Fecha, int Dias)?)(a.FechaAlerta, r.DiasAnticipacion))
         .FirstOrDefault();
+
+    // Órdenes por vencer de todos los clientes (para el tablero del administrador)
+    public async Task<int> CantidadLotesPorvencerAsync(int diasUmbral = 30)
+    {
+        var total = 0;
+        foreach (var cliente in Clientes)
+        {
+            total += OrdenExistencia.Agrupar(await ObtenerExistenciasAsync(cliente.IdCliente))
+                .Count(o => o.Estado == PortalAutoatencion.Web.Models.EstadoAduanero.PorVencer);
+        }
+        return total;
+    }
 }

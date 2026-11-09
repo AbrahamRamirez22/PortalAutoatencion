@@ -156,7 +156,7 @@ public class CitaServiceSql : ICitaService
             }
 
             // 4. Inserción de la entidad Cita
-            var nuevaCita = new Cita
+            var nuevaCita = new Citum
             {
                 IdCliente = idCliente,
                 IdUsuarioRegistro = idUsuario,
@@ -301,7 +301,7 @@ public class CitaServiceSql : ICitaService
     // AYUDANTES
     // ============================================================
 
-    private static IQueryable<Cita> AplicarFiltros(IQueryable<Cita> query, CitasFiltro filtro)
+    private static IQueryable<Citum> AplicarFiltros(IQueryable<Citum> query, CitasFiltro filtro)
     {
         if (!string.IsNullOrWhiteSpace(filtro.Buscar))
         {
@@ -331,7 +331,7 @@ public class CitaServiceSql : ICitaService
         return query;
     }
 
-    private static CitaFila MapearFila(Cita c) => new()
+    private static CitaFila MapearFila(Citum c) => new()
     {
         IdCita = c.IdCita,
         Codigo = c.Codigo,

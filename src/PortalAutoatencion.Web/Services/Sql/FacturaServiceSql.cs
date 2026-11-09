@@ -25,11 +25,11 @@ namespace PortalAutoatencion.Web.Services.Sql
                 .Select(f => new FacturaItem
                 {
                     IdFacturado = f.IdFacturado,
-                    SerieDoc = f.SerieDoc,
-                    NumDoc = f.NumDoc,
+                    SerieDoc = f.Serie,
+                    NumDoc = f.Numdoc,
                     FechaEmision = f.FechaEmision.ToDateTime(TimeOnly.MinValue),
                     FechaVencimiento = f.FechaVencimiento.ToDateTime(TimeOnly.MinValue),
-                    Moneda = f.Moneda,
+                    Moneda = f.IdMonedaNavigation.CodigoMoneda,
                     Gravado = f.Gravado,
                     MontoIgv = f.MontoIgv,
                     Total = f.Total,
@@ -95,8 +95,8 @@ namespace PortalAutoatencion.Web.Services.Sql
             {
                 operacion = "consultar_comprobante",
                 tipo_de_comprobante = 1,
-                serie = factura.SerieDoc,
-                numero = Convert.ToInt32(factura.NumDoc)
+                serie = factura.Serie,
+                numero = Convert.ToInt32(factura.Numdoc)
             };
 
             // Newtonsoft.Json 13.0.4
@@ -143,13 +143,13 @@ namespace PortalAutoatencion.Web.Services.Sql
                 if (string.IsNullOrWhiteSpace(respuestaNubefact.enlace_del_pdf))
                 {
                     //obtención de enlace del PDF fallida, registro en bitácora
-                    await RegistrarBitacora("Fallido", $"Obtención de enlace del PDF fallida: doc {factura.SerieDoc}-{factura.NumDoc}", factura.IdFacturado.ToString());
+                    await RegistrarBitacora("Fallido", $"Obtención de enlace del PDF fallida: doc {factura.Serie}-{factura.Numdoc}", factura.IdFacturado.ToString());
                     //
                     //
                     return null;
                 }
                 //obtención enlace del PDF exitosa, registro en bitácora
-                await RegistrarBitacora("Exitoso", $"Obtención de enlace del PDF exitosa: doc {factura.SerieDoc}-{factura.NumDoc}", factura.IdFacturado.ToString()  );
+                await RegistrarBitacora("Exitoso", $"Obtención de enlace del PDF exitosa: doc {factura.Serie}-{factura.Numdoc}", factura.IdFacturado.ToString()  );
                 //
                 //
                 return respuestaNubefact.enlace_del_pdf;
@@ -157,7 +157,7 @@ namespace PortalAutoatencion.Web.Services.Sql
             {
                 Console.WriteLine($"Error de comunicación con Nubefact: {ex.Message}");
                 //Error de comunicación con Nubefact, registro en bitácora
-                await RegistrarBitacora("Fallido", $"Error de comunicación con servidor de facturación externa. doc {factura.SerieDoc}-{factura.NumDoc}", factura.IdFacturado.ToString());
+                await RegistrarBitacora("Fallido", $"Error de comunicación con servidor de facturación externa. doc {factura.Serie}-{factura.Numdoc}", factura.IdFacturado.ToString());
                 //
                 //
                 return null;
@@ -165,7 +165,7 @@ namespace PortalAutoatencion.Web.Services.Sql
             {
                 Console.WriteLine($"Error al interpretar respuesta de Nubefact: {ex.Message}");
                 //Error de interpretación de respuesta de Nubefact, registro en bitácora
-                await RegistrarBitacora("Fallido", $"Error al interpretar respuesta de Nubefact. doc {factura.SerieDoc}-{factura.NumDoc}", factura.IdFacturado.ToString());
+                await RegistrarBitacora("Fallido", $"Error al interpretar respuesta de Nubefact. doc {factura.Serie}-{factura.Numdoc}", factura.IdFacturado.ToString());
                 //
                 return null;
             }

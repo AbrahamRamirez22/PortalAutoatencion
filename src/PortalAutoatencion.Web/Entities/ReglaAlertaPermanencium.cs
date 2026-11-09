@@ -3,7 +3,7 @@ using System.Collections.Generic;
 
 namespace PortalAutoatencion.Web.Entities;
 
-public partial class ReglaAlertaPermanencia
+public partial class ReglaAlertaPermanencium
 {
     public int IdRegla { get; set; }
 

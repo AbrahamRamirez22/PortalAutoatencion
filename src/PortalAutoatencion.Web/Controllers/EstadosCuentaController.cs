@@ -36,7 +36,7 @@ public class EstadosCuentaController : Controller
 
         // 2. Moneda: la pedida, o la primera que tenga movimientos
         var monedas = todas.Select(f => f.Moneda).Distinct().OrderBy(m => m == "USD").ToList();
-        var monedaElegida = moneda is "PEN" or "USD" ? moneda : monedas.FirstOrDefault() ?? "PEN";
+        var monedaElegida = moneda is "PEN" or "USD"  ? moneda : monedas.FirstOrDefault() ?? "PEN";
 
         // 3. Filtros: moneda y periodo de emisión
         var facturas = todas.Where(f => f.Moneda == monedaElegida);

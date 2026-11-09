@@ -3,7 +3,7 @@ using System.Collections.Generic;
 
 namespace PortalAutoatencion.Web.Entities;
 
-public partial class ExcepcionFranjaHoraria
+public partial class ExcepcionFranjaHorarium
 {
     public int IdExcepcion { get; set; }
 
@@ -19,7 +19,7 @@ public partial class ExcepcionFranjaHoraria
 
     public DateTime FechaRegistro { get; set; }
 
-    public virtual FranjaHoraria IdFranjaHorariaNavigation { get; set; } = null!;
+    public virtual FranjaHorarium IdFranjaHorariaNavigation { get; set; } = null!;
 
     public virtual UsuarioPortal IdUsuarioRegistroNavigation { get; set; } = null!;
 }

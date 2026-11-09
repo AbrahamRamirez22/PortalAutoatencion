@@ -1,6 +1,7 @@
 ﻿using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using PortalAutoatencion.Web.Data;
+using PortalAutoatencion.Web.Entities;
 using PortalAutoatencion.Web.Models.Existencias;
 
 namespace PortalAutoatencion.Web.Services.Sql
@@ -15,121 +16,105 @@ namespace PortalAutoatencion.Web.Services.Sql
             _bitacoraService = bitacoraService;
         }
 
+        public async Task<int> CantidadLotesPorvencerAsync(int diasUmbral = 30)
+        {
+            /*return await _db.DetOrdenIngresos
+                .Where(x=> 
+                    x.CantidadDispBultoAutRet> 0 && 
+                    x.IdOrdenIngresoNavigation.IsAduanero && 
+                    (x.IdOrdenIngresoNavigation.FechaVencimientoRegimen <= DateOnly.FromDateTime(DateTime.Now.AddDays(30)) &&
+                       x.IdOrdenIngresoNavigation.FechaVencimientoRegimen >= DateOnly.FromDateTime(DateTime.Now))
+                    )
+                .GroupBy(x=> x.IdOrdenIngreso)
+                .CountAsync();*/
+            var hoy = DateOnly.FromDateTime(DateTime.Today);
+            var limite = hoy.AddDays(diasUmbral);
+
+            // Saldo por detalle de ingreso, calculado en la BD
+            var despachado = _db.DetAutorizacionRetiros
+                .GroupBy(r => r.IdDetOrdenIngreso)
+                .Select(g => new { Id = g.Key, Total = g.Sum(r => r.CantidadBulto) });
+
+            return await _db.OrdenIngresos
+                .AsNoTracking()
+                .Where(o => o.IsAduanero
+                         && o.FechaVencimientoRegimen >= hoy
+                         && o.FechaVencimientoRegimen <= limite)
+                .Where(o => o.DetOrdenIngresos.Any(d =>
+                    d.CantidadBulto > (despachado
+                        .Where(x => x.Id == d.IdDetOrdenIngreso)
+                        .Select(x => x.Total)
+                        .FirstOrDefault())))
+                .CountAsync();
+        }
+
         public async Task<List<ExistenciaItem>> ObtenerExistenciasAsync(int idCliente, ExistenciasFiltro? filtro = null)
         {
-            // ------------------------------------------------------------
-            // 1. Obtener ingresos del cliente
-            // ------------------------------------------------------------
-            var ingresosDb = await _db.DetOrdenIngresos
-                .Include(x=> x.IdProductoNavigation)
-                .Include(x => x.IdOrdenIngresoNavigation)
-                .Where(x =>
-                    x.IdOrdenIngresoNavigation.IdCliente == idCliente).ToListAsync();
-            var ingresos = ingresosDb
-                .Select(x => new
+            // 1. Ingresos con saldo > 0, calculado en SQL, solo columnas necesarias
+            var query = _db.DetOrdenIngresos
+                .AsNoTracking()
+                .Where(d => d.IdOrdenIngresoNavigation.IdCliente == idCliente)
+                .Select(d => new
                 {
-                    x.IdDetOrdenIngreso,
-                    x.IdOrdenIngreso,
-                    x.CantidadBulto,
-                    x.Lote,
-                    x.FechaVencimiento,
-                    CodigoProducto = x.IdProductoNavigation.Codigo,
-                    Producto = x.IdProductoNavigation.Descripcion,
-                    UnidadBulto = x.IdProductoNavigation.UnidadBulto,
-                    EsAduanero = x.IdOrdenIngresoNavigation.IsAduanero,
-                    FechaIngreso = x.IdOrdenIngresoNavigation.FechaIngreso,
-                    FechaVencimientoRegimen = x.IdOrdenIngresoNavigation.FechaVencimientoRegimen,
-                    NumeroOrdenIngreso = x.IdOrdenIngresoNavigation.Correlativo
-                }).ToList();
+                    d.IdDetOrdenIngreso,
+                    d.IdOrdenIngreso,
+                    d.Lote,
+                    d.FechaVencimiento,
+                    Cantidad = d.CantidadBulto,
+                    Despachado = _db.DetAutorizacionRetiros
+                        .Where(r => r.IdDetOrdenIngreso == d.IdDetOrdenIngreso)
+                        .Sum(r => (decimal?)r.CantidadBulto) ?? 0,
+                    CodigoProducto = d.IdProductoNavigation.CodigoProducto,
+                    Producto = d.IdProductoNavigation.Descripcion1,
+                    UnidadBulto = d.IdProductoNavigation.IdUnidadNavigation.SiglaUnidadBulto,
+                    EsAduanero = d.IdOrdenIngresoNavigation.IsAduanero,
+                    FechaIngreso = d.IdOrdenIngresoNavigation.FechaIngreso,
+                    FechaVencimientoRegimen = d.IdOrdenIngresoNavigation.FechaVencimientoRegimen,
+                    NumeroOrdenIngreso = d.IdOrdenIngresoNavigation.Correlativo
+                })
+                .Where(x => x.Cantidad - x.Despachado > 0);   // saldo > 0 en la BD
 
+            // 2. Filtros
+            if (filtro is not null)
+            {
+                if (!string.IsNullOrWhiteSpace(filtro.Buscar))
+                {
+                    var texto = filtro.Buscar.Trim();
+                    query = query.Where(x =>
+                        x.Producto.Contains(texto) ||
+                        x.CodigoProducto.Contains(texto) ||
+                        (x.Lote != null && x.Lote.Contains(texto)) ||
+                        x.NumeroOrdenIngreso.Contains(texto));
+                }
+
+                if (filtro.Tipo == "Aduanero") query = query.Where(x => x.EsAduanero);
+                else if (filtro.Tipo == "Nacionalizado") query = query.Where(x => !x.EsAduanero);
+            }
+
+            var ingresos = await query.ToListAsync();
             if (ingresos.Count == 0)
                 return new List<ExistenciaItem>();
 
+            // 3. Última alerta enviada por orden
+            var ultimasAlertas = (await _db.AlertaVencimientoAduaneros
+                    .AsNoTracking()
+                    .Where(a => a.Estado == "Enviada"
+                             && a.IdOrdenIngresoNavigation.IdCliente == idCliente)
+                    .Select(a => new
+                    {
+                        a.IdOrdenIngreso,
+                        a.FechaAlerta,
+                        a.IdReglaNavigation.DiasAnticipacion
+                    })
+                    .ToListAsync())
+                .GroupBy(a => a.IdOrdenIngreso)
+                .ToDictionary(g => g.Key, g => g.OrderByDescending(a => a.FechaAlerta).First());
 
-            // ------------------------------------------------------------
-            // 2. Obtener IDs necesarios
-            // ------------------------------------------------------------
-            var idsDetallesIngreso = ingresos
-                .Select(x => x.IdDetOrdenIngreso)
-                .ToList();
-
-            var idsOrdenesIngreso = ingresos
-                .Select(x => x.IdOrdenIngreso)
-                .Distinct()
-                .ToList();
-
-
-            // ------------------------------------------------------------
-            // 3. Obtener cantidades despachadas agrupadas por detalle
-            // ------------------------------------------------------------
-            var despachos = await _db.DetAutorizacionRetiros
-                .AsNoTracking()
-                .Where(x =>
-                    idsDetallesIngreso.Contains(x.IdDetOrdenIngreso))
-                .GroupBy(x => x.IdDetOrdenIngreso)
-                .Select(g => new
-                {
-                    IdDetOrdenIngreso = g.Key,
-                    CantidadDespachada = g.Sum(x => x.CantidadBultos)
-                })
-                .ToDictionaryAsync(
-                    x => x.IdDetOrdenIngreso,
-                    x => x.CantidadDespachada);
-
-
-            // ------------------------------------------------------------
-            // 4. Obtener alertas enviadas
-            // ------------------------------------------------------------
-            var alertas = await _db.AlertaVencimientoAduaneros
-                .AsNoTracking()
-                .Where(x =>
-                    idsOrdenesIngreso.Contains(x.IdOrdenIngreso) &&
-                    x.Estado == "Enviada")
-                .Select(x => new
-                {
-                    x.IdOrdenIngreso,
-                    x.FechaAlerta,
-                    DiasAnticipacion = x.IdReglaNavigation.DiasAnticipacion
-                })
-                .ToListAsync();
-
-
-            // ------------------------------------------------------------
-            // 5. Obtener la última alerta de cada orden
-            // ------------------------------------------------------------
-            var ultimasAlertas = alertas
-                .GroupBy(x => x.IdOrdenIngreso)
-                .ToDictionary(
-                    g => g.Key,
-                    g => g.OrderByDescending(x => x.FechaAlerta).First());
-
-
-            // ------------------------------------------------------------
-            // 6. Construir existencias
-            // ------------------------------------------------------------
-            var listaExistencias = new List<ExistenciaItem>();
-
-            foreach (var item in ingresos)
+            // 4. Construir existencias
+            var lista = ingresos.Select(item =>
             {
-                // Cantidad total despachada
-                despachos.TryGetValue(
-                    item.IdDetOrdenIngreso,
-                    out var cantidadDespachada);
-
-                // Saldo actual
-                var saldo =
-                    item.CantidadBulto - cantidadDespachada;
-
-                // Solo mostrar productos con existencia
-                if (saldo <= 0)
-                    continue;
-
-                // Buscar última alerta de la orden
-                ultimasAlertas.TryGetValue(
-                    item.IdOrdenIngreso,
-                    out var alerta);
-
-                var existencia = new ExistenciaItem
+                ultimasAlertas.TryGetValue(item.IdOrdenIngreso, out var alerta);
+                return new ExistenciaItem
                 {
                     IdDetOrdenIngreso = item.IdDetOrdenIngreso,
                     IdOrdenIngreso = item.IdOrdenIngreso,
@@ -137,60 +122,28 @@ namespace PortalAutoatencion.Web.Services.Sql
                     CodigoProducto = item.CodigoProducto,
                     Producto = item.Producto,
                     Lote = item.Lote ?? "",
-                    FechaIngreso = item.FechaIngreso.ToDateTime(TimeOnly.MinValue),
+                    FechaIngreso = item.FechaIngreso,
                     EsAduanero = item.EsAduanero,
-                    FechaVencimientoProducto = item.FechaVencimiento.HasValue ? item.FechaVencimiento.Value.ToDateTime(TimeOnly.MinValue) : null,
-                    FechaVencimientoRegimen = item.FechaVencimientoRegimen.HasValue ? item.FechaVencimientoRegimen.Value.ToDateTime(TimeOnly.MinValue) : null,
-                    SaldoBultos = saldo,
+                    FechaVencimientoProducto = item.FechaVencimiento?.ToDateTime(TimeOnly.MinValue),
+                    FechaVencimientoRegimen = item.FechaVencimientoRegimen?.ToDateTime(TimeOnly.MinValue),
+                    SaldoBultos = item.Cantidad - item.Despachado,
                     UnidadBulto = item.UnidadBulto,
                     FechaUltimaAlerta = alerta?.FechaAlerta,
                     DiasUltimaAlerta = alerta?.DiasAnticipacion
                 };
+            }).ToList();
 
-                listaExistencias.Add(existencia);
-            }
+            // 5. Estado:
+            if (!string.IsNullOrEmpty(filtro?.Estado))
+                lista = lista.Where(e => e.Estado == filtro.Estado).ToList();
 
+            //insertar bitácora
+            //if (!Istablero)
+            await _bitacoraService.CrearBitacoraAsync("Consultar Existencias", "Existencias",
+                "Existencias", "", "Exitoso",
+                "Consulta de existencias" + (filtro != null ? " con filtro" : ""));
 
-            // ------------------------------------------------------------
-            // 7. Aplicar filtros calculados
-            // ------------------------------------------------------------
-            if (filtro is not null)
-            {
-                // Búsqueda por producto, código o lote
-                if (!string.IsNullOrWhiteSpace(filtro.Buscar))
-                {
-                    var texto = filtro.Buscar.Trim();
-                    listaExistencias = listaExistencias.Where(e =>
-                        e.Producto.Contains(texto, StringComparison.OrdinalIgnoreCase) ||
-                        e.CodigoProducto.Contains(texto, StringComparison.OrdinalIgnoreCase) ||
-                        (e.Lote ?? "").Contains(texto, StringComparison.OrdinalIgnoreCase) ||
-                        e.NumeroOrdenIngreso.Contains(texto,StringComparison.OrdinalIgnoreCase)
-                        ).ToList();
-                }
-
-                // Estado del plazo y tipo
-                if (!string.IsNullOrEmpty(filtro.Estado)) listaExistencias = listaExistencias.Where(e => e.Estado == filtro.Estado).ToList();
-                if (filtro.Tipo == "Aduanero") listaExistencias = listaExistencias.Where(e => e.EsAduanero).ToList();
-                else if (filtro.Tipo == "Nacionalizado") listaExistencias = listaExistencias.Where(e => !e.EsAduanero).ToList();
-            }
-
-
-            //
-            //registro en bitácora de la consulta de existencias
-            await _bitacoraService.CrearBitacoraAsync("Consultar Existencias", "Existencias", "Existencias", "", "Exitoso", "Consulta de existencias"+ (filtro != null ? $" con filtro" : ""));
-            //
-            //
-            // ------------------------------------------------------------
-            // 8. Ordenar resultado
-            // ------------------------------------------------------------
-            return listaExistencias
-                .OrderBy(e => e.DiasRestantes ?? int.MaxValue)
-                .ToList();
-        }
-        private async Task RegistrarBitacora(string resultado, string detalle)
-        {
-            //obtención de permanencias exitosa, registro en bitácora
-            await _bitacoraService.CrearBitacoraAsync("Consultar permanencias", "Permanencia", "OrdenIngreso", "", resultado, detalle);
+            return lista.OrderBy(e => e.DiasRestantes ?? int.MaxValue).ToList();
         }
     }
 }

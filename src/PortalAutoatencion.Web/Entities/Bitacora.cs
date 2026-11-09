@@ -21,7 +21,7 @@ public partial class Bitacora
 
     public string Resultado { get; set; } = null!;
 
-    public string DireccionIp { get; set; } = null!;
+    public string DireccionIP { get; set; } = null!;
 
     public string? UserAgent { get; set; }
 

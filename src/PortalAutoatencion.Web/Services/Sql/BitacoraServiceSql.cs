@@ -44,7 +44,7 @@ namespace PortalAutoatencion.Web.Services.Sql
                 EntidadAfectada = entidadAfectada,
                 RegistroAfectadoId = registroAfectadoId,
                 Resultado = resultado, // CHECK: 'Exitoso' o 'Fallido'
-                DireccionIp = Cortar(ObtenerIp(), 45),
+                DireccionIP = Cortar(ObtenerIp(), 45),
                 UserAgent = Cortar(_httpContextAccessor.HttpContext?.Request.Headers.UserAgent.ToString() ?? "Portal Web", 300),
                 Detalle = Cortar(detalle, 1000),
                 FechaHora = DateTime.Now
@@ -112,7 +112,7 @@ namespace PortalAutoatencion.Web.Services.Sql
                     Modulo = x.Modulo,
                     Accion = x.Accion,
                     Resultado = x.Resultado,
-                    DireccionIp = x.DireccionIp,
+                    DireccionIp = x.DireccionIP,
                     Detalle = x.Detalle
                 })
                 .ToListAsync();

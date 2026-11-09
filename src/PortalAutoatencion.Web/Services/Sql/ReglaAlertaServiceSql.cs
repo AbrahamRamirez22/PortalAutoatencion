@@ -26,7 +26,7 @@ public class ReglaAlertaServiceSql : IReglaAlertaService
 
     public async Task<List<ReglaAlertaItem>> ObtenerReglasAsync()
     {
-        return await (from r in _context.Set<ReglaAlertaPermanencia>()
+        return await (from r in _context.Set<ReglaAlertaPermanencium>()
                       orderby r.DiasAnticipacion descending
                       select new ReglaAlertaItem
                       {
@@ -47,7 +47,7 @@ public class ReglaAlertaServiceSql : IReglaAlertaService
             return ResultadoOperacion.Error($"Los días deben estar entre 1 y {DiasMaximos}.");
 
         // 2. Unicidad de días (Restricción UQ_ReglaAlerta_Dias en SQL)
-        var existente = await _context.Set<ReglaAlertaPermanencia>()
+        var existente = await _context.Set<ReglaAlertaPermanencium>()
             .FirstOrDefaultAsync(r => r.DiasAnticipacion == diasAnticipacion);
 
         if (existente is not null)
@@ -59,14 +59,14 @@ public class ReglaAlertaServiceSql : IReglaAlertaService
         }
 
         // 3. Guardar nueva regla
-        var regla = new ReglaAlertaPermanencia
+        var regla = new ReglaAlertaPermanencium
         {
             DiasAnticipacion = diasAnticipacion,
             IsActivo = true,
             FechaRegistro = DateTime.UtcNow
         };
 
-        _context.Set<ReglaAlertaPermanencia>().Add(regla);
+        _context.Set<ReglaAlertaPermanencium>().Add(regla);
         await _context.SaveChangesAsync();
 
         await RegistrarBitacora("Crear Regla", "Reglas de Alerta", "Exitoso", $"Regla creada correctamente", regla.IdRegla.ToString());
@@ -82,7 +82,7 @@ public class ReglaAlertaServiceSql : IReglaAlertaService
 
     public async Task<ResultadoOperacion> CambiarEstadoAsync(int idRegla, bool activo)
     {
-        var regla = await _context.Set<ReglaAlertaPermanencia>().FindAsync(idRegla);
+        var regla = await _context.Set<ReglaAlertaPermanencium>().FindAsync(idRegla);
         if (regla is null)
             return ResultadoOperacion.Error("La regla ya no existe.");
 

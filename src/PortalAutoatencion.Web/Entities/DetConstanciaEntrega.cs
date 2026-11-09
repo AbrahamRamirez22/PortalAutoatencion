@@ -11,7 +11,17 @@ public partial class DetConstanciaEntrega
 
     public int IdDetAutorizacionRetiro { get; set; }
 
-    public int CantidadBultos { get; set; }
+    public decimal CantidadBulto { get; set; }
+
+    public decimal CantidadComercial { get; set; }
+
+    public decimal CantidadFisica { get; set; }
+
+    public short CantidadPaletas { get; set; }
+
+    public string Observacion { get; set; } = null!;
+
+    public decimal PesoNeto { get; set; }
 
     public virtual ConstanciaEntrega IdConstanciaEntregaNavigation { get; set; } = null!;
 

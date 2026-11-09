@@ -28,9 +28,9 @@ namespace PortalAutoatencion.Web.Services.Sql
                     IdCliente = o.IdCliente,
                     Cliente = o.IdClienteNavigation.NombreCliente,
                     Descripcion = o.DescripcionMercaderia,
-                    FechaIngreso = o.FechaIngreso.ToDateTime(TimeOnly.MinValue),
+                    FechaIngreso = o.FechaIngreso,
                     SaldoBultos = o.DetOrdenIngresos.Sum(d => d.CantidadBulto -
-                        d.DetAutorizacionRetiros.Sum(a => a.CantidadBultos)),
+                        d.DetAutorizacionRetiros.Sum(a => a.CantidadBulto)),
                     FechaVencimientoRegimen = o.FechaVencimientoRegimen!.Value.ToDateTime(TimeOnly.MinValue),
                     Alertas = _db.AlertaVencimientoAduaneros
                         .Where(a => a.IdOrdenIngreso == o.IdOrdenIngreso)
@@ -79,7 +79,7 @@ namespace PortalAutoatencion.Web.Services.Sql
                 }
             }
             //obtención de permanencias exitosa, registro en bitácora
-            await RegistrarBitacora("Exitoso", "Consulta de permanencias" + (filtro != null ? $" con filtro" : ""), filtro);
+                await RegistrarBitacora("Exitoso", "Consulta de permanencias" + (filtro != null ? $" con filtro" : ""), filtro);
             //
             //
             return items.OrderBy(i => i.DiasRestantes).ToList();

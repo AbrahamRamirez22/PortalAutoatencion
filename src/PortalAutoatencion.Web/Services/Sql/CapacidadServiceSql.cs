@@ -30,7 +30,7 @@ public class CapacidadServiceSql : ICapacidadService
 
     public async Task<List<FranjaHorariaItem>> ObtenerFranjasAsync()
     {
-        var franjas = await _context.Set<FranjaHoraria>()
+        var franjas = await _context.Set<FranjaHorarium>()
             .AsNoTracking()
             .OrderBy(f => f.DiaSemana)
             .ThenBy(f => f.HoraInicio)
@@ -64,14 +64,14 @@ public class CapacidadServiceSql : ICapacidadService
         byte dia = (byte)datos.DiaSemana;
 
         // 3. Control de solapamiento horario en el mismo día
-        var cruce = await _context.Set<FranjaHoraria>()
+        var cruce = await _context.Set<FranjaHorarium>()
             .AnyAsync(f => f.DiaSemana == dia && inicio < f.HoraFin && fin > f.HoraInicio);
 
         if (cruce)
             return ResultadoOperacion.Error("Esa franja se cruza con otra del mismo día.");
 
         // 4. Persistencia
-        var nuevaFranja = new FranjaHoraria
+        var nuevaFranja = new FranjaHorarium
         {
             DiaSemana = dia,
             HoraInicio = inicio,
@@ -93,7 +93,7 @@ public class CapacidadServiceSql : ICapacidadService
         if (capacidad is < 0 or > CapacidadMaxima)
             return ResultadoOperacion.Error($"La capacidad debe estar entre 0 y {CapacidadMaxima}.");
 
-        var franja = await _context.Set<FranjaHoraria>().FindAsync(idFranjaHoraria);
+        var franja = await _context.Set<FranjaHorarium>().FindAsync(idFranjaHoraria);
         if (franja is null)
         {
 
@@ -114,7 +114,7 @@ public class CapacidadServiceSql : ICapacidadService
 
     public async Task<ResultadoOperacion> EliminarFranjaAsync(int idFranjaHoraria)
     {
-        var franja = await _context.Set<FranjaHoraria>().FindAsync(idFranjaHoraria);
+        var franja = await _context.Set<FranjaHorarium>().FindAsync(idFranjaHoraria);
         if (franja is null)
         {
             //
@@ -125,7 +125,7 @@ public class CapacidadServiceSql : ICapacidadService
 
 
         // Integridad referencial con citas existentes
-        var tieneCitas = await _context.Set<Cita>().AnyAsync(c => c.IdFranjaHoraria == idFranjaHoraria);
+        var tieneCitas = await _context.Set<Citum>().AnyAsync(c => c.IdFranjaHoraria == idFranjaHoraria);
         if (tieneCitas)
         {
             //
@@ -136,7 +136,7 @@ public class CapacidadServiceSql : ICapacidadService
 
 
         // Eliminar excepciones asociadas antes de suprimir la franja
-        var excepciones = await _context.Set<ExcepcionFranjaHoraria>()
+        var excepciones = await _context.Set<ExcepcionFranjaHorarium>()
             .Where(e => e.IdFranjaHoraria == idFranjaHoraria)
             .ToListAsync();
 
@@ -147,13 +147,13 @@ public class CapacidadServiceSql : ICapacidadService
             {
                 idsExcepciones += item.IdExcepcion + ", ";
             }
-            _context.Set<ExcepcionFranjaHoraria>().RemoveRange(excepciones);
+            _context.Set<ExcepcionFranjaHorarium>().RemoveRange(excepciones);
             //
             await _bitacoraService.CrearBitacoraAsync("Eliminar Excepción de franja", "Capacidad de Atención", "FranjaHoraria", idsExcepciones.TrimEnd(',', ' '), "Exitoso", "Se eliminan las excepciones asociadas a la franja con id " + idFranjaHoraria + " a eliminar");
             //
         }
 
-        _context.Set<FranjaHoraria>().Remove(franja);
+        _context.Set<FranjaHorarium>().Remove(franja);
         await _context.SaveChangesAsync();
 
         //
@@ -172,8 +172,8 @@ public class CapacidadServiceSql : ICapacidadService
     {
         var fechaDesde = DateOnly.FromDateTime(desde);
 
-        var lista = await (from e in _context.Set<ExcepcionFranjaHoraria>()
-                           join f in _context.Set<FranjaHoraria>() on e.IdFranjaHoraria equals f.IdFranjaHoraria
+        var lista = await (from e in _context.Set<ExcepcionFranjaHorarium>()
+                           join f in _context.Set<FranjaHorarium>() on e.IdFranjaHoraria equals f.IdFranjaHoraria
                            where e.Fecha >= fechaDesde
                            orderby e.Fecha, f.HoraInicio
                            select new
@@ -217,7 +217,7 @@ public class CapacidadServiceSql : ICapacidadService
             return ResultadoOperacion.Error($"La capacidad debe estar entre 0 y {CapacidadMaxima}.");
 
         // 2. Coherencia del día de la semana
-        var franja = await _context.Set<FranjaHoraria>().FindAsync(datos.IdFranjaHoraria);
+        var franja = await _context.Set<FranjaHorarium>().FindAsync(datos.IdFranjaHoraria);
         if (franja is null)
             return ResultadoOperacion.Error("Elige la franja.");
 
@@ -228,14 +228,14 @@ public class CapacidadServiceSql : ICapacidadService
         // 3. Unicidad por franja y fecha (usando DateOnly)
         var fecha = DateOnly.FromDateTime(fechaDt);
 
-        var yaExiste = await _context.Set<ExcepcionFranjaHoraria>()
+        var yaExiste = await _context.Set<ExcepcionFranjaHorarium>()
             .AnyAsync(e => e.IdFranjaHoraria == franja.IdFranjaHoraria && e.Fecha == fecha);
 
         if (yaExiste)
             return ResultadoOperacion.Error("Ya hay una excepción para esa franja en esa fecha.");
 
         // 4. Registro con auditoría
-        var excepcion = new ExcepcionFranjaHoraria
+        var excepcion = new ExcepcionFranjaHorarium
         {
             IdFranjaHoraria = franja.IdFranjaHoraria,
             Fecha = fecha,
@@ -245,7 +245,7 @@ public class CapacidadServiceSql : ICapacidadService
             FechaRegistro = DateTime.UtcNow
         };
 
-        _context.Set<ExcepcionFranjaHoraria>().Add(excepcion);
+        _context.Set<ExcepcionFranjaHorarium>().Add(excepcion);
         await _context.SaveChangesAsync();
         //
         await _bitacoraService.CrearBitacoraAsync("Crear Excepción Franja", "Capacidad de Atención", "ExcepcionFranjaHoraria", excepcion.IdExcepcion.ToString() ?? "", "Exitoso", $"Registro de excepción para la franja con ID {franja.IdFranjaHoraria}");
@@ -255,11 +255,11 @@ public class CapacidadServiceSql : ICapacidadService
 
     public async Task<ResultadoOperacion> EliminarExcepcionAsync(int idExcepcion)
     {
-        var excepcion = await _context.Set<ExcepcionFranjaHoraria>().FindAsync(idExcepcion);
+        var excepcion = await _context.Set<ExcepcionFranjaHorarium>().FindAsync(idExcepcion);
         if (excepcion is null)
             return ResultadoOperacion.Error("La excepción ya no existe.");
 
-        _context.Set<ExcepcionFranjaHoraria>().Remove(excepcion);
+        _context.Set<ExcepcionFranjaHorarium>().Remove(excepcion);
         await _context.SaveChangesAsync();
         //
         await _bitacoraService.CrearBitacoraAsync("Eliminar Excepción Franja", "Capacidad de Atención", "ExcepcionFranjaHoraria", excepcion.IdExcepcion.ToString() ?? idExcepcion.ToString(), "Exitoso", $"Eliminación de excepción para la franja con ID {excepcion.IdFranjaHoraria}");

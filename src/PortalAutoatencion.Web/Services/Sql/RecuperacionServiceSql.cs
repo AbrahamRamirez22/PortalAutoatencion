@@ -191,7 +191,7 @@ public class RecuperacionServiceSql : IRecuperacionService
             EntidadAfectada = "UsuarioPortal",
             RegistroAfectadoId = idUsuario?.ToString(),
             Resultado = resultado, // CHECK: 'Exitoso' o 'Fallido'
-            DireccionIp = Cortar(ObtenerIp(), 45),
+            DireccionIP = Cortar(ObtenerIp(), 45),
             UserAgent = Cortar(_httpContextAccessor.HttpContext?.Request.Headers.UserAgent.ToString() ?? "Portal Web", 300),
             Detalle = Cortar(detalle, 1000),
             FechaHora = DateTime.UtcNow

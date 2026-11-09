@@ -16,4 +16,5 @@ public interface IExistenciaService
     // Existencias de UN cliente (segregación por depositante).
     // Con filtro: lo aplica la consulta (en SQL, el WHERE). Sin filtro: todas.
     Task<List<ExistenciaItem>> ObtenerExistenciasAsync(int idCliente, ExistenciasFiltro? filtro = null);
+    Task<int> CantidadLotesPorvencerAsync(int diasUmbral = 30);
 }

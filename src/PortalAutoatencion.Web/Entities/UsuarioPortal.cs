@@ -37,11 +37,11 @@ public partial class UsuarioPortal
 
     public virtual ICollection<Bitacora> Bitacoras { get; set; } = new List<Bitacora>();
 
-    public virtual ICollection<Cita> CitumIdUsuarioRegistroNavigations { get; set; } = new List<Cita>();
+    public virtual ICollection<Citum> CitumIdUsuarioRegistroNavigations { get; set; } = new List<Citum>();
 
-    public virtual ICollection<Cita> CitumIdUsuarioRevisaNavigations { get; set; } = new List<Cita>();
+    public virtual ICollection<Citum> CitumIdUsuarioRevisaNavigations { get; set; } = new List<Citum>();
 
-    public virtual ICollection<ExcepcionFranjaHoraria> ExcepcionFranjaHoraria { get; set; } = new List<ExcepcionFranjaHoraria>();
+    public virtual ICollection<ExcepcionFranjaHorarium> ExcepcionFranjaHoraria { get; set; } = new List<ExcepcionFranjaHorarium>();
 
     public virtual Cliente? IdClienteNavigation { get; set; }
 

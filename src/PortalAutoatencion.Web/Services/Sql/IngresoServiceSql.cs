@@ -36,14 +36,14 @@ namespace PortalAutoatencion.Web.Services.Sql
                 // Rango de fechas
                 if (filtro.Desde.HasValue)
                 {
-                    var desde = DateOnly.FromDateTime(filtro.Desde.Value.Date);
+                    var desde = filtro.Desde.Value.Date;
 
                     query = query.Where(o => o.FechaIngreso >= desde);
                 }
 
                 if (filtro.Hasta.HasValue)
                 {
-                    var hasta = DateOnly.FromDateTime(filtro.Hasta.Value.Date);
+                    var hasta = filtro.Hasta.Value.Date;
 
                     query = query.Where(o => o.FechaIngreso <= hasta);
                 }
@@ -68,8 +68,8 @@ namespace PortalAutoatencion.Web.Services.Sql
                         (o.DescripcionMercaderia != null && o.DescripcionMercaderia.Contains(texto)) ||
                         _db.DetOrdenIngresos.Any(d => d.IdOrdenIngreso == o.IdOrdenIngreso &&
                             (
-                                d.IdProductoNavigation.Codigo.Contains(texto) ||
-                                d.IdProductoNavigation.Descripcion.Contains(texto) ||
+                                d.IdProductoNavigation.CodigoProducto.Contains(texto) ||
+                                d.DescripcionProducto1.Contains(texto) ||
                                 (d.Lote != null && d.Lote.Contains(texto))
                             )
                         )
@@ -102,13 +102,13 @@ namespace PortalAutoatencion.Web.Services.Sql
                     d.IdOrdenIngreso,
                     Detalle = new DetalleIngresoItem
                     {
-                        CodigoProducto = d.IdProductoNavigation.Codigo,
-                        Producto = d.IdProductoNavigation.Descripcion,
+                        CodigoProducto = d.IdProductoNavigation.CodigoProducto,
+                        Producto = d.DescripcionProducto1,
                         Lote = d.Lote,
                         FechaVencimiento = d.FechaVencimiento.HasValue
                                 ? d.FechaVencimiento.Value.ToDateTime(TimeOnly.MinValue) : null,
                         CantidadBultos = d.CantidadBulto,
-                        UnidadBulto = d.IdProductoNavigation.UnidadBulto
+                        UnidadBulto = d.IdProductoNavigation.IdUnidadNavigation.SiglaUnidadBulto
                     }
                 })
                 .ToListAsync();
@@ -189,12 +189,12 @@ namespace PortalAutoatencion.Web.Services.Sql
                 .Where(x => x.IdOrdenIngreso == idOrdenIngreso)
                 .Select(x => new DetalleIngresoItem
                 {
-                    CodigoProducto = x.IdProductoNavigation.Codigo,
-                    Producto = x.IdProductoNavigation.Descripcion,
+                    CodigoProducto = x.IdProductoNavigation.CodigoProducto,
+                    Producto = x.DescripcionProducto1,
                     Lote = x.Lote,
                     FechaVencimiento = x.FechaVencimiento.HasValue ? x.FechaVencimiento.Value.ToDateTime(TimeOnly.MinValue) : null,
                     CantidadBultos = x.CantidadBulto,
-                    UnidadBulto = x.IdProductoNavigation.UnidadBulto
+                    UnidadBulto = x.IdProductoNavigation.IdUnidadNavigation.SiglaUnidadBulto
                 })
                 .ToListAsync();
         }
@@ -212,7 +212,7 @@ namespace PortalAutoatencion.Web.Services.Sql
             {
                 IdOrdenIngreso = orden.IdOrdenIngreso,
                 Correlativo = orden.Correlativo,
-                FechaIngreso = orden.FechaIngreso.ToDateTime(TimeOnly.MinValue),
+                FechaIngreso = orden.FechaIngreso,
                 EsAduanero = orden.IsAduanero,
                 FechaVencimientoRegimen = orden.FechaVencimientoRegimen.HasValue ? orden.FechaVencimientoRegimen.Value.ToDateTime(TimeOnly.MinValue) : null,
                 DescripcionMercaderia = orden.DescripcionMercaderia ?? "",

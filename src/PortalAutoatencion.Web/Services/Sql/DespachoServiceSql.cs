@@ -55,9 +55,9 @@ namespace PortalAutoatencion.Web.Services.Sql
                         _db.DetAutorizacionRetiros.Any(d =>
                             d.IdAutorizacionRetiro == a.IdAutorizacionRetiro &&
                             (
-                                d.IdDetOrdenIngresoNavigation.IdProductoNavigation.Codigo.Contains(texto) ||
+                                d.IdDetOrdenIngresoNavigation.IdProductoNavigation.CodigoProducto.Contains(texto) ||
 
-                                d.IdDetOrdenIngresoNavigation.IdProductoNavigation.Descripcion.Contains(texto) ||
+                                d.IdDetOrdenIngresoNavigation.DescripcionProducto1.Contains(texto) ||
 
                                 (d.IdDetOrdenIngresoNavigation.Lote != null && d.IdDetOrdenIngresoNavigation.Lote.Contains(texto)) ||
 
@@ -91,18 +91,18 @@ namespace PortalAutoatencion.Web.Services.Sql
                     x.IdAutorizacionRetiro,
                     Detalle = new DetalleRetiroItem
                     {
-                        CodigoProducto = x.IdDetOrdenIngresoNavigation.IdProductoNavigation.Codigo,
-                        Producto = x.IdDetOrdenIngresoNavigation.IdProductoNavigation.Descripcion,
+                        CodigoProducto = x.IdDetOrdenIngresoNavigation.IdProductoNavigation.CodigoProducto,
+                        Producto = x.IdDetOrdenIngresoNavigation.DescripcionProducto1,
                         Lote = x.IdDetOrdenIngresoNavigation.Lote,
                         IdOrdenIngreso = x.IdDetOrdenIngresoNavigation.IdOrdenIngreso,
                         NumeroOrdenIngreso = x.IdDetOrdenIngresoNavigation.IdOrdenIngresoNavigation.Correlativo,
                         SerieGuia = x.SerieGuia,
                         NumeroGuia = x.NumeroGuia,
-                        CantidadBultos = x.CantidadBultos,
+                        CantidadBultos = x.CantidadBulto,
                         BultosEntregados = x.DetConstanciaEntregas
                             .Where(dc => dc.IdDetAutorizacionRetiro == x.IdDetAutorizacionRetiro)
-                            .Sum(dc => dc.CantidadBultos),
-                        UnidadBulto = x.IdDetOrdenIngresoNavigation.IdProductoNavigation.UnidadBulto
+                            .Sum(dc => dc.CantidadBulto),
+                        UnidadBulto = x.IdDetOrdenIngresoNavigation.IdProductoNavigation.IdUnidadNavigation.SiglaUnidadBulto
                     }
                 })
                 .ToListAsync();
@@ -220,20 +220,20 @@ namespace PortalAutoatencion.Web.Services.Sql
                 .Where(x => x.IdAutorizacionRetiro == idAutorizacionRetiro)
                 .Select(x => new DetalleRetiroItem
                 {
-                    CodigoProducto = x.IdDetOrdenIngresoNavigation.IdProductoNavigation.Codigo,
-                    Producto = x.IdDetOrdenIngresoNavigation.IdProductoNavigation.Descripcion,
+                    CodigoProducto = x.IdDetOrdenIngresoNavigation.IdProductoNavigation.CodigoProducto,
+                    Producto = x.IdDetOrdenIngresoNavigation.DescripcionProducto1,
                     Lote = x.IdDetOrdenIngresoNavigation.Lote,
                     IdOrdenIngreso = x.IdDetOrdenIngresoNavigation.IdOrdenIngreso,
                     NumeroOrdenIngreso = x.IdDetOrdenIngresoNavigation.IdOrdenIngresoNavigation.Correlativo,
                     SerieGuia = x.SerieGuia,
                     NumeroGuia = x.NumeroGuia,
-                    CantidadBultos = x.CantidadBultos,
+                    CantidadBultos = x.CantidadBulto,
                     BultosEntregados = x.DetConstanciaEntregas
                         .Where(dc =>
                             dc.IdDetAutorizacionRetiro ==
                             x.IdDetAutorizacionRetiro)
-                        .Sum(dc => dc.CantidadBultos),
-                    UnidadBulto = x.IdDetOrdenIngresoNavigation.IdProductoNavigation.UnidadBulto
+                        .Sum(dc => dc.CantidadBulto),
+                    UnidadBulto = x.IdDetOrdenIngresoNavigation.IdProductoNavigation.IdUnidadNavigation.SiglaUnidadBulto
                 })
                 .ToListAsync();
         }

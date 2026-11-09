@@ -3,7 +3,7 @@ using System.Collections.Generic;
 
 namespace PortalAutoatencion.Web.Entities;
 
-public partial class FranjaHoraria
+public partial class FranjaHorarium
 {
     public int IdFranjaHoraria { get; set; }
 
@@ -15,7 +15,7 @@ public partial class FranjaHoraria
 
     public int Capacidad { get; set; }
 
-    public virtual ICollection<Cita> Cita { get; set; } = new List<Cita>();
+    public virtual ICollection<Citum> Cita { get; set; } = new List<Citum>();
 
-    public virtual ICollection<ExcepcionFranjaHoraria> ExcepcionFranjaHoraria { get; set; } = new List<ExcepcionFranjaHoraria>();
+    public virtual ICollection<ExcepcionFranjaHorarium> ExcepcionFranjaHoraria { get; set; } = new List<ExcepcionFranjaHorarium>();
 }

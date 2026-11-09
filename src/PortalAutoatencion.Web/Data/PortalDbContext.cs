@@ -18,7 +18,7 @@ public partial class PortalDbContext : DbContext
 
     public virtual DbSet<Bitacora> Bitacoras { get; set; }
 
-    public virtual DbSet<Cita> Cita { get; set; }
+    public virtual DbSet<Citum> Cita { get; set; }
 
     public virtual DbSet<Cliente> Clientes { get; set; }
 
@@ -32,31 +32,35 @@ public partial class PortalDbContext : DbContext
 
     public virtual DbSet<EjecucionReporte> EjecucionReportes { get; set; }
 
-    public virtual DbSet<ExcepcionFranjaHoraria> ExcepcionFranjaHoraria { get; set; }
+    public virtual DbSet<ExcepcionFranjaHorarium> ExcepcionFranjaHoraria { get; set; }
 
     public virtual DbSet<Facturado> Facturados { get; set; }
 
-    public virtual DbSet<FranjaHoraria> FranjaHoraria { get; set; }
+    public virtual DbSet<FranjaHorarium> FranjaHoraria { get; set; }
+
+    public virtual DbSet<Moneda> Monedas { get; set; }
 
     public virtual DbSet<OrdenIngreso> OrdenIngresos { get; set; }
 
     public virtual DbSet<Producto> Productos { get; set; }
 
-    public virtual DbSet<ReglaAlertaPermanencia> ReglaAlertaPermanencia { get; set; }
+    public virtual DbSet<ReglaAlertaPermanencium> ReglaAlertaPermanencia { get; set; }
 
     public virtual DbSet<ReporteProgramado> ReporteProgramados { get; set; }
 
     public virtual DbSet<SolicitudConsultaTradicional> SolicitudConsultaTradicionals { get; set; }
 
+    public virtual DbSet<UnidadBulto> UnidadBultos { get; set; }
+
     public virtual DbSet<UsuarioPortal> UsuarioPortals { get; set; }
 
-    public virtual DbSet<VwExistenciasPorLote> VwExistenciasPorLotes { get; set; }
+    public virtual DbSet<vw_ExistenciasPorLote> vw_ExistenciasPorLotes { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.Entity<AlertaVencimientoAduanero>(entity =>
         {
-            entity.HasKey(e => e.IdAlerta).HasName("PK__AlertaVe__D2CDBC4F249C0E39");
+            entity.HasKey(e => e.IdAlerta).HasName("PK__AlertaVe__D2CDBC4F86969D66");
 
             entity.ToTable("AlertaVencimientoAduanero");
 
@@ -89,13 +93,37 @@ public partial class PortalDbContext : DbContext
 
         modelBuilder.Entity<AutorizacionRetiro>(entity =>
         {
-            entity.HasKey(e => e.IdAutorizacionRetiro).HasName("PK__Autoriza__970D639F30B93AB7");
+            entity.HasKey(e => e.IdAutorizacionRetiro);
 
             entity.HasIndex(e => new { e.IdCliente, e.FechaAutorizacion }, "IX_Autorizacion_Cliente").IsDescending(false, true);
 
+            entity.Property(e => e.CantidadTotal).HasColumnType("decimal(12, 3)");
+            entity.Property(e => e.Cif).HasColumnType("decimal(12, 3)");
             entity.Property(e => e.Correlativo)
-                .HasMaxLength(20)
+                .HasMaxLength(10)
                 .IsUnicode(false);
+            entity.Property(e => e.DuaNacionalizacion)
+                .HasMaxLength(50)
+                .IsUnicode(false);
+            entity.Property(e => e.DuaNacionalizacionResu)
+                .HasMaxLength(50)
+                .IsUnicode(false);
+            entity.Property(e => e.FecReg).HasColumnType("datetime");
+            entity.Property(e => e.FechaAutorizacion).HasColumnType("datetime");
+            entity.Property(e => e.Flete).HasColumnType("decimal(12, 3)");
+            entity.Property(e => e.Fob).HasColumnType("decimal(12, 3)");
+            entity.Property(e => e.MontoCancelado).HasColumnType("decimal(12, 3)");
+            entity.Property(e => e.MontoGarantizado).HasColumnType("decimal(12, 3)");
+            entity.Property(e => e.MontoLiquidado).HasColumnType("decimal(12, 3)");
+            entity.Property(e => e.NumDocumentoRef)
+                .HasMaxLength(50)
+                .IsUnicode(false);
+            entity.Property(e => e.Observacion)
+                .HasMaxLength(250)
+                .IsUnicode(false)
+                .HasDefaultValue("", "DF_AutorizacionRetiros_Observacion");
+            entity.Property(e => e.PesoBrutoTotal).HasColumnType("decimal(12, 3)");
+            entity.Property(e => e.Seguro).HasColumnType("decimal(12, 3)");
 
             entity.HasOne(d => d.IdClienteNavigation).WithMany(p => p.AutorizacionRetiros)
                 .HasForeignKey(d => d.IdCliente)
@@ -105,7 +133,7 @@ public partial class PortalDbContext : DbContext
 
         modelBuilder.Entity<Bitacora>(entity =>
         {
-            entity.HasKey(e => e.IdBitacora).HasName("PK__Bitacora__ED3A1B13B6021172");
+            entity.HasKey(e => e.IdBitacora).HasName("PK__Bitacora__ED3A1B132A3DFD03");
 
             entity.ToTable("Bitacora");
 
@@ -119,10 +147,9 @@ public partial class PortalDbContext : DbContext
                 .HasMaxLength(50)
                 .IsUnicode(false);
             entity.Property(e => e.Detalle).HasMaxLength(1000);
-            entity.Property(e => e.DireccionIp)
+            entity.Property(e => e.DireccionIP)
                 .HasMaxLength(45)
-                .IsUnicode(false)
-                .HasColumnName("DireccionIP");
+                .IsUnicode(false);
             entity.Property(e => e.EntidadAfectada)
                 .HasMaxLength(50)
                 .IsUnicode(false);
@@ -148,9 +175,9 @@ public partial class PortalDbContext : DbContext
                 .HasConstraintName("FK_Bitacora_UsuarioPortal");
         });
 
-        modelBuilder.Entity<Cita>(entity =>
+        modelBuilder.Entity<Citum>(entity =>
         {
-            entity.HasKey(e => e.IdCita).HasName("PK__Cita__394B0202FC48DFF7");
+            entity.HasKey(e => e.IdCita).HasName("PK__Cita__394B02029F65E34F");
 
             entity.HasIndex(e => new { e.FechaRegistro, e.Canal }, "IX_Cita_Canal");
 
@@ -220,110 +247,238 @@ public partial class PortalDbContext : DbContext
 
         modelBuilder.Entity<Cliente>(entity =>
         {
-            entity.HasKey(e => e.IdCliente).HasName("PK__Clientes__D59466428D1496E6");
-
-            entity.HasIndex(e => e.Ruc, "UQ__Clientes__CAF3326B6634B545").IsUnique();
+            entity.HasKey(e => e.IdCliente);
 
             entity.Property(e => e.CorreosAlertaAduana)
                 .HasMaxLength(500)
                 .IsUnicode(false);
+            entity.Property(e => e.CuentaDetraccion)
+                .HasMaxLength(50)
+                .IsUnicode(false);
+            entity.Property(e => e.DniRepresentanteLegal)
+                .HasMaxLength(50)
+                .IsUnicode(false);
+            entity.Property(e => e.Email1)
+                .HasMaxLength(50)
+                .IsUnicode(false);
+            entity.Property(e => e.Email2)
+                .HasMaxLength(50)
+                .IsUnicode(false);
+            entity.Property(e => e.Email3)
+                .HasMaxLength(50)
+                .IsUnicode(false);
+            entity.Property(e => e.EmailSolicitarOrdenServicio)
+                .HasMaxLength(50)
+                .IsUnicode(false)
+                .HasDefaultValue("");
+            entity.Property(e => e.FechaReg).HasColumnType("datetime");
             entity.Property(e => e.IsPortalActivo).HasDefaultValue(true);
             entity.Property(e => e.NombreCliente)
-                .HasMaxLength(150)
+                .HasMaxLength(100)
                 .IsUnicode(false);
-            entity.Property(e => e.Ruc)
-                .HasMaxLength(20)
+            entity.Property(e => e.NumeroDocIdentidad)
+                .HasMaxLength(15)
+                .IsUnicode(false);
+            entity.Property(e => e.Observacion)
+                .HasMaxLength(255)
+                .IsUnicode(false);
+            entity.Property(e => e.PartidaElectrónica)
+                .HasMaxLength(50)
+                .IsUnicode(false);
+            entity.Property(e => e.PorcAreaManiobra).HasColumnType("decimal(12, 2)");
+            entity.Property(e => e.RepresentanteLegal)
+                .HasMaxLength(100)
+                .IsUnicode(false);
+            entity.Property(e => e.RubroEmpresarial)
+                .HasMaxLength(250)
                 .IsUnicode(false)
-                .HasColumnName("RUC");
+                .HasDefaultValue("", "DF_Clientes_RubroEmpresarial");
+            entity.Property(e => e.Telefono)
+                .HasMaxLength(50)
+                .IsUnicode(false);
+            entity.Property(e => e.Web)
+                .HasMaxLength(50)
+                .IsUnicode(false);
         });
 
         modelBuilder.Entity<ConstanciaEntrega>(entity =>
         {
-            entity.HasKey(e => e.IdConstanciaEntrega).HasName("PK__Constanc__2248BCF7A92FF96A");
+            entity.HasKey(e => e.IdConstanciaEntrega);
 
             entity.HasIndex(e => e.IdAutorizacionRetiro, "IX_Constancia_Autoriz");
 
+            entity.Property(e => e.AreaLiberada).HasColumnType("decimal(12, 2)");
             entity.Property(e => e.Correlativo)
-                .HasMaxLength(20)
+                .HasMaxLength(10)
+                .IsUnicode(false);
+            entity.Property(e => e.DniResponsableCliente)
+                .HasMaxLength(10)
+                .IsUnicode(false);
+            entity.Property(e => e.FecReg).HasColumnType("datetime");
+            entity.Property(e => e.FechaConstancia).HasColumnType("datetime");
+            entity.Property(e => e.Observacion)
+                .HasMaxLength(8000)
+                .IsUnicode(false);
+            entity.Property(e => e.ResponsableCliente)
+                .HasMaxLength(100)
                 .IsUnicode(false);
 
             entity.HasOne(d => d.IdAutorizacionRetiroNavigation).WithMany(p => p.ConstanciaEntregas)
                 .HasForeignKey(d => d.IdAutorizacionRetiro)
                 .OnDelete(DeleteBehavior.ClientSetNull)
-                .HasConstraintName("FK_ConstanciaEntregas_Autorizacion");
+                .HasConstraintName("FK_ConstanciaEntregas_AutorizacionRetiros");
+
+            entity.HasOne(d => d.IdEntregadoANavigation).WithMany(p => p.ConstanciaEntregas)
+                .HasForeignKey(d => d.IdEntregadoA)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_ConstanciaEntregas_Clientes");
         });
 
         modelBuilder.Entity<DetAutorizacionRetiro>(entity =>
         {
-            entity.HasKey(e => e.IdDetAutorizacionRetiro).HasName("PK__DetAutor__D5A55114E1F02E45");
+            entity.HasKey(e => e.IdDetAutorizacionRetiro);
 
             entity.HasIndex(e => e.IdAutorizacionRetiro, "IX_DetAutorizacion_Autoriz");
 
             entity.HasIndex(e => e.IdDetOrdenIngreso, "IX_DetAutorizacion_DetIng");
 
+            entity.Property(e => e.CantidadBulto).HasColumnType("decimal(12, 3)");
+            entity.Property(e => e.CantidadComercial).HasColumnType("decimal(12, 3)");
+            entity.Property(e => e.CantidadDispBultoConstEnt).HasColumnType("decimal(12, 3)");
+            entity.Property(e => e.CantidadDispComConstEnt).HasColumnType("decimal(12, 3)");
+            entity.Property(e => e.CantidadDispFisConstEnt).HasColumnType("decimal(12, 3)");
+            entity.Property(e => e.CantidadFisica).HasColumnType("decimal(12, 3)");
+            entity.Property(e => e.Cif).HasColumnType("decimal(12, 3)");
+            entity.Property(e => e.Flete).HasColumnType("decimal(12, 3)");
+            entity.Property(e => e.Fob).HasColumnType("decimal(12, 3)");
             entity.Property(e => e.NumeroGuia)
-                .HasMaxLength(20)
+                .HasMaxLength(7)
                 .IsUnicode(false);
+            entity.Property(e => e.PesoBruto).HasColumnType("decimal(12, 3)");
+            entity.Property(e => e.PesoNeto).HasColumnType("decimal(12, 3)");
+            entity.Property(e => e.Seguro).HasColumnType("decimal(12, 3)");
             entity.Property(e => e.SerieGuia)
-                .HasMaxLength(10)
+                .HasMaxLength(4)
                 .IsUnicode(false);
 
             entity.HasOne(d => d.IdAutorizacionRetiroNavigation).WithMany(p => p.DetAutorizacionRetiros)
                 .HasForeignKey(d => d.IdAutorizacionRetiro)
                 .OnDelete(DeleteBehavior.ClientSetNull)
-                .HasConstraintName("FK_DetAutorizacion_Autorizacion");
+                .HasConstraintName("FK_DetAutorizacionRetiros_AutorizacionRetiros");
 
             entity.HasOne(d => d.IdDetOrdenIngresoNavigation).WithMany(p => p.DetAutorizacionRetiros)
                 .HasForeignKey(d => d.IdDetOrdenIngreso)
                 .OnDelete(DeleteBehavior.ClientSetNull)
-                .HasConstraintName("FK_DetAutorizacion_DetIngreso");
+                .HasConstraintName("FK_DetAutorizacionRetiros_DetOrdenIngresos");
         });
 
         modelBuilder.Entity<DetConstanciaEntrega>(entity =>
         {
-            entity.HasKey(e => e.IdDetConstanciaEntrega).HasName("PK__DetConst__E0D1E108B08DDE69");
+            entity.HasKey(e => e.IdDetConstanciaEntrega);
 
             entity.HasIndex(e => e.IdConstanciaEntrega, "IX_DetConstancia_Constancia");
 
             entity.HasIndex(e => e.IdDetAutorizacionRetiro, "IX_DetConstancia_DetAut");
 
+            entity.Property(e => e.CantidadBulto).HasColumnType("decimal(12, 3)");
+            entity.Property(e => e.CantidadComercial).HasColumnType("decimal(12, 3)");
+            entity.Property(e => e.CantidadFisica).HasColumnType("decimal(12, 3)");
+            entity.Property(e => e.Observacion)
+                .HasMaxLength(500)
+                .IsUnicode(false);
+            entity.Property(e => e.PesoNeto).HasColumnType("decimal(12, 3)");
+
             entity.HasOne(d => d.IdConstanciaEntregaNavigation).WithMany(p => p.DetConstanciaEntregas)
                 .HasForeignKey(d => d.IdConstanciaEntrega)
                 .OnDelete(DeleteBehavior.ClientSetNull)
-                .HasConstraintName("FK_DetConstancia_Constancia");
+                .HasConstraintName("FK_DetConstanciaEntregas_ConstanciaEntregas");
 
             entity.HasOne(d => d.IdDetAutorizacionRetiroNavigation).WithMany(p => p.DetConstanciaEntregas)
                 .HasForeignKey(d => d.IdDetAutorizacionRetiro)
                 .OnDelete(DeleteBehavior.ClientSetNull)
-                .HasConstraintName("FK_DetConstancia_DetAutoriz");
+                .HasConstraintName("FK_DetConstanciaEntregas_DetAutorizacionRetiros");
         });
 
         modelBuilder.Entity<DetOrdenIngreso>(entity =>
         {
-            entity.HasKey(e => e.IdDetOrdenIngreso).HasName("PK__DetOrden__0F3595FF0EC905C8");
+            entity.HasKey(e => e.IdDetOrdenIngreso);
 
             entity.HasIndex(e => e.IdOrdenIngreso, "IX_DetOrdenIngresos_Orden");
 
             entity.HasIndex(e => e.IdProducto, "IX_DetOrdenIngresos_Prod");
 
+            entity.Property(e => e.CantidadBulto).HasColumnType("decimal(12, 3)");
+            entity.Property(e => e.CantidadComercial).HasColumnType("decimal(12, 3)");
+            entity.Property(e => e.CantidadDispBultoAutRet).HasColumnType("decimal(12, 3)");
+            entity.Property(e => e.CantidadDispBultoGuia).HasColumnType("decimal(12, 3)");
+            entity.Property(e => e.CantidadDispComAutRet).HasColumnType("decimal(12, 3)");
+            entity.Property(e => e.CantidadDispComGuia).HasColumnType("decimal(12, 3)");
+            entity.Property(e => e.CantidadDispFisAutRet).HasColumnType("decimal(12, 3)");
+            entity.Property(e => e.CantidadDispFisGuia).HasColumnType("decimal(12, 3)");
+            entity.Property(e => e.CantidadFisica).HasColumnType("decimal(12, 3)");
+            entity.Property(e => e.Cif).HasColumnType("decimal(12, 3)");
+            entity.Property(e => e.CifDispAutRet).HasColumnType("decimal(12, 3)");
+            entity.Property(e => e.DescripcionProducto1)
+                .HasMaxLength(500)
+                .IsUnicode(false);
+            entity.Property(e => e.DescripcionProducto2)
+                .HasMaxLength(500)
+                .IsUnicode(false);
+            entity.Property(e => e.DescripcionProducto3)
+                .HasMaxLength(500)
+                .IsUnicode(false);
+            entity.Property(e => e.DescripcionProducto4)
+                .HasMaxLength(500)
+                .IsUnicode(false);
+            entity.Property(e => e.DescripcionProducto5)
+                .HasMaxLength(500)
+                .IsUnicode(false);
+            entity.Property(e => e.FacturaComercial)
+                .HasMaxLength(50)
+                .IsUnicode(false);
+            entity.Property(e => e.Flete).HasColumnType("decimal(12, 3)");
+            entity.Property(e => e.FleteDispAutRet).HasColumnType("decimal(12, 3)");
+            entity.Property(e => e.Fob).HasColumnType("decimal(12, 3)");
+            entity.Property(e => e.FobDispAutRet).HasColumnType("decimal(12, 3)");
             entity.Property(e => e.Lote)
                 .HasMaxLength(50)
+                .IsUnicode(false)
+                .HasDefaultValue("");
+            entity.Property(e => e.NumDocTransporte)
+                .HasMaxLength(30)
+                .IsUnicode(false);
+            entity.Property(e => e.PartidaArancelaria)
+                .HasMaxLength(50)
+                .IsUnicode(false);
+            entity.Property(e => e.PesoBruto).HasColumnType("decimal(12, 3)");
+            entity.Property(e => e.PesoBrutoDispAutRet).HasColumnType("decimal(12, 3)");
+            entity.Property(e => e.PesoNeto).HasColumnType("decimal(12, 3)");
+            entity.Property(e => e.PesoNetoDispAutRet).HasColumnType("decimal(12, 3)");
+            entity.Property(e => e.Seguro).HasColumnType("decimal(12, 3)");
+            entity.Property(e => e.SeguroDispAutRet).HasColumnType("decimal(12, 3)");
+            entity.Property(e => e.SeriePoliza)
+                .HasMaxLength(4)
                 .IsUnicode(false);
 
             entity.HasOne(d => d.IdOrdenIngresoNavigation).WithMany(p => p.DetOrdenIngresos)
                 .HasForeignKey(d => d.IdOrdenIngreso)
                 .OnDelete(DeleteBehavior.ClientSetNull)
-                .HasConstraintName("FK_DetOrdenIngresos_Orden");
+                .HasConstraintName("FK_DetOrdenIngresos_OrdenIngresos");
 
             entity.HasOne(d => d.IdProductoNavigation).WithMany(p => p.DetOrdenIngresos)
                 .HasForeignKey(d => d.IdProducto)
                 .OnDelete(DeleteBehavior.ClientSetNull)
-                .HasConstraintName("FK_DetOrdenIngresos_Producto");
+                .HasConstraintName("FK_DetOrdenIngresos_Productos");
+
+            entity.HasOne(d => d.IdUnidadBultoNavigation).WithMany(p => p.DetOrdenIngresos)
+                .HasForeignKey(d => d.IdUnidadBulto)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_DetOrdenIngresos_UnidadBultos");
         });
 
         modelBuilder.Entity<EjecucionReporte>(entity =>
         {
-            entity.HasKey(e => e.IdEjecucionReporte).HasName("PK__Ejecucio__B77F0565EA7BFF7E");
+            entity.HasKey(e => e.IdEjecucionReporte).HasName("PK__Ejecucio__B77F056512F555E4");
 
             entity.ToTable("EjecucionReporte");
 
@@ -349,9 +504,9 @@ public partial class PortalDbContext : DbContext
                 .HasConstraintName("FK_EjecucionReporte_Reporte");
         });
 
-        modelBuilder.Entity<ExcepcionFranjaHoraria>(entity =>
+        modelBuilder.Entity<ExcepcionFranjaHorarium>(entity =>
         {
-            entity.HasKey(e => e.IdExcepcion).HasName("PK__Excepcio__6A7441158D5C4248");
+            entity.HasKey(e => e.IdExcepcion).HasName("PK__Excepcio__6A74411532FC4541");
 
             entity.HasIndex(e => e.IdUsuarioRegistro, "IX_ExcepcionFranja_Usuario");
 
@@ -375,37 +530,59 @@ public partial class PortalDbContext : DbContext
 
         modelBuilder.Entity<Facturado>(entity =>
         {
-            entity.HasKey(e => e.IdFacturado).HasName("PK__Facturad__B6462FB265DE99BF");
+            entity.HasKey(e => e.IdFacturado);
 
             entity.HasIndex(e => new { e.IdCliente, e.FechaEmision }, "IX_Facturados_Cliente").IsDescending(false, true);
 
-            entity.HasIndex(e => new { e.SerieDoc, e.NumDoc }, "UQ_Facturados_Documento").IsUnique();
+            entity.HasIndex(e => new { e.Serie, e.Numdoc }, "UQ_Facturados_Documento").IsUnique();
 
+            entity.Property(e => e.Anticipo).HasColumnType("decimal(12, 2)");
             entity.Property(e => e.Cobrado).HasColumnType("decimal(12, 2)");
-            entity.Property(e => e.Gravado).HasColumnType("decimal(12, 2)");
-            entity.Property(e => e.Moneda)
-                .HasMaxLength(3)
-                .IsUnicode(false)
-                .IsFixedLength();
-            entity.Property(e => e.MontoIgv).HasColumnType("decimal(12, 2)");
-            entity.Property(e => e.NumDoc)
-                .HasMaxLength(20)
+            entity.Property(e => e.DctoItems).HasColumnType("decimal(12, 2)");
+            entity.Property(e => e.DctoPorc).HasColumnType("decimal(6, 2)");
+            entity.Property(e => e.DctoTotal).HasColumnType("decimal(12, 2)");
+            entity.Property(e => e.Direccion)
+                .HasMaxLength(254)
                 .IsUnicode(false);
-            entity.Property(e => e.Saldo).HasColumnType("decimal(12, 2)");
-            entity.Property(e => e.SerieDoc)
+            entity.Property(e => e.Exonerado).HasColumnType("decimal(12, 2)");
+            entity.Property(e => e.FechaReg).HasColumnType("datetime");
+            entity.Property(e => e.Gratuito).HasColumnType("decimal(12, 2)");
+            entity.Property(e => e.Gravado).HasColumnType("decimal(12, 2)");
+            entity.Property(e => e.ImporteDetraccion).HasColumnType("decimal(12, 2)");
+            entity.Property(e => e.Inafecto).HasColumnType("decimal(12, 2)");
+            entity.Property(e => e.Mes)
+                .HasMaxLength(6)
+                .IsUnicode(false);
+            entity.Property(e => e.MontoIgv).HasColumnType("decimal(12, 2)");
+            entity.Property(e => e.Numdoc)
                 .HasMaxLength(10)
                 .IsUnicode(false);
+            entity.Property(e => e.Observacion)
+                .HasMaxLength(255)
+                .IsUnicode(false);
+            entity.Property(e => e.OtrosCargos).HasColumnType("decimal(12, 2)");
+            entity.Property(e => e.PorcIgv).HasColumnType("decimal(6, 2)");
+            entity.Property(e => e.Saldo).HasColumnType("decimal(12, 2)");
+            entity.Property(e => e.Serie)
+                .HasMaxLength(4)
+                .IsUnicode(false);
+            entity.Property(e => e.TipoCambio).HasColumnType("decimal(10, 3)");
             entity.Property(e => e.Total).HasColumnType("decimal(12, 2)");
 
             entity.HasOne(d => d.IdClienteNavigation).WithMany(p => p.Facturados)
                 .HasForeignKey(d => d.IdCliente)
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("FK_Facturados_Clientes");
+
+            entity.HasOne(d => d.IdMonedaNavigation).WithMany(p => p.Facturados)
+                .HasForeignKey(d => d.IdMoneda)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_Facturados_Monedas");
         });
 
-        modelBuilder.Entity<FranjaHoraria>(entity =>
+        modelBuilder.Entity<FranjaHorarium>(entity =>
         {
-            entity.HasKey(e => e.IdFranjaHoraria).HasName("PK__FranjaHo__086EB4DCEECDD167");
+            entity.HasKey(e => e.IdFranjaHoraria).HasName("PK__FranjaHo__086EB4DCA7B7CF91");
 
             entity.HasIndex(e => new { e.DiaSemana, e.HoraInicio, e.HoraFin }, "UQ_FranjaHoraria_Horario").IsUnique();
 
@@ -413,52 +590,119 @@ public partial class PortalDbContext : DbContext
             entity.Property(e => e.HoraInicio).HasPrecision(0);
         });
 
+        modelBuilder.Entity<Moneda>(entity =>
+        {
+            entity.HasKey(e => e.IdMoneda);
+
+            entity.Property(e => e.CodigoMoneda)
+                .HasMaxLength(3)
+                .IsUnicode(false);
+            entity.Property(e => e.NombreMoneda)
+                .HasMaxLength(50)
+                .IsUnicode(false);
+            entity.Property(e => e.SimboloMoneda)
+                .HasMaxLength(3)
+                .IsUnicode(false);
+        });
+
         modelBuilder.Entity<OrdenIngreso>(entity =>
         {
-            entity.HasKey(e => e.IdOrdenIngreso).HasName("PK__OrdenIng__ABED356F89DC5A51");
+            entity.HasKey(e => e.IdOrdenIngreso);
 
             entity.HasIndex(e => e.FechaVencimientoRegimen, "IX_OrdenIngresos_Aduanero").HasFilter("([IsAduanero]=(1) AND [FechaVencimientoRegimen] IS NOT NULL)");
 
             entity.HasIndex(e => new { e.IdCliente, e.FechaIngreso }, "IX_OrdenIngresos_Cliente").IsDescending(false, true);
 
+            entity.Property(e => e.Ano)
+                .HasMaxLength(4)
+                .IsUnicode(false);
+            entity.Property(e => e.AreaKardex).HasColumnType("decimal(12, 2)");
+            entity.Property(e => e.AreaOcupada).HasColumnType("decimal(12, 2)");
+            entity.Property(e => e.CantidadBultos).HasColumnType("decimal(12, 3)");
             entity.Property(e => e.Correlativo)
-                .HasMaxLength(20)
+                .HasMaxLength(10)
                 .IsUnicode(false);
             entity.Property(e => e.DescripcionMercaderia)
-                .HasMaxLength(255)
+                .HasMaxLength(8000)
                 .IsUnicode(false);
+            entity.Property(e => e.Dua)
+                .HasMaxLength(50)
+                .IsUnicode(false);
+            entity.Property(e => e.DuaNacionalizacionResu)
+                .HasMaxLength(50)
+                .IsUnicode(false);
+            entity.Property(e => e.FecReg).HasColumnType("datetime");
+            entity.Property(e => e.FechaIngreso).HasColumnType("datetime");
+            entity.Property(e => e.Manifiesto)
+                .HasMaxLength(50)
+                .IsUnicode(false);
+            entity.Property(e => e.NumDocTransporte)
+                .HasMaxLength(50)
+                .IsUnicode(false);
+            entity.Property(e => e.NumeroDocumentoRef)
+                .HasMaxLength(50)
+                .IsUnicode(false);
+            entity.Property(e => e.NumeroOrdenAgenciaAduanera)
+                .HasMaxLength(50)
+                .IsUnicode(false);
+            entity.Property(e => e.Observacion)
+                .HasMaxLength(8000)
+                .IsUnicode(false);
+            entity.Property(e => e.PesoBruto).HasColumnType("decimal(12, 3)");
+            entity.Property(e => e.PesoNeto).HasColumnType("decimal(12, 3)");
+            entity.Property(e => e.TotalCif).HasColumnType("decimal(12, 3)");
+            entity.Property(e => e.TotalFlete).HasColumnType("decimal(12, 3)");
+            entity.Property(e => e.TotalFob).HasColumnType("decimal(12, 3)");
+            entity.Property(e => e.TotalSeguro).HasColumnType("decimal(12, 3)");
 
             entity.HasOne(d => d.IdClienteNavigation).WithMany(p => p.OrdenIngresos)
                 .HasForeignKey(d => d.IdCliente)
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("FK_OrdenIngresos_Clientes");
+
+            entity.HasOne(d => d.IdUnidadBultoNavigation).WithMany(p => p.OrdenIngresos)
+                .HasForeignKey(d => d.IdUnidadBulto)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_OrdenIngresos_UnidadBultos");
         });
 
         modelBuilder.Entity<Producto>(entity =>
         {
-            entity.HasKey(e => e.IdProducto).HasName("PK__Producto__09889210AFA654F8");
+            entity.HasKey(e => e.IdProducto);
 
-            entity.HasIndex(e => new { e.IdCliente, e.Codigo }, "IX_Productos_Cliente");
-
-            entity.Property(e => e.Codigo)
+            entity.Property(e => e.CodigoProducto)
                 .HasMaxLength(50)
                 .IsUnicode(false);
-            entity.Property(e => e.Descripcion)
-                .HasMaxLength(300)
+            entity.Property(e => e.Descripcion1)
+                .HasMaxLength(500)
                 .IsUnicode(false);
-            entity.Property(e => e.UnidadBulto)
-                .HasMaxLength(10)
+            entity.Property(e => e.Descripcion2)
+                .HasMaxLength(500)
+                .IsUnicode(false);
+            entity.Property(e => e.Descripcion3)
+                .HasMaxLength(500)
+                .IsUnicode(false);
+            entity.Property(e => e.Descripcion4)
+                .HasMaxLength(500)
+                .IsUnicode(false);
+            entity.Property(e => e.Descripcion5)
+                .HasMaxLength(500)
                 .IsUnicode(false);
 
             entity.HasOne(d => d.IdClienteNavigation).WithMany(p => p.Productos)
                 .HasForeignKey(d => d.IdCliente)
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("FK_Productos_Clientes");
+
+            entity.HasOne(d => d.IdUnidadNavigation).WithMany(p => p.Productos)
+                .HasForeignKey(d => d.IdUnidad)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_Productos_UnidadBultos");
         });
 
-        modelBuilder.Entity<ReglaAlertaPermanencia>(entity =>
+        modelBuilder.Entity<ReglaAlertaPermanencium>(entity =>
         {
-            entity.HasKey(e => e.IdRegla).HasName("PK__ReglaAle__E4F53D616B9B6DC3");
+            entity.HasKey(e => e.IdRegla).HasName("PK__ReglaAle__E4F53D6178087C70");
 
             entity.ToTable(tb => tb.HasTrigger("trg_ReglaAlerta_Inmutable"));
 
@@ -470,7 +714,7 @@ public partial class PortalDbContext : DbContext
 
         modelBuilder.Entity<ReporteProgramado>(entity =>
         {
-            entity.HasKey(e => e.IdReporteProgramado).HasName("PK__ReporteP__AD9B04359672B0DD");
+            entity.HasKey(e => e.IdReporteProgramado).HasName("PK__ReporteP__AD9B0435A8839C6E");
 
             entity.ToTable("ReporteProgramado");
 
@@ -498,7 +742,7 @@ public partial class PortalDbContext : DbContext
 
         modelBuilder.Entity<SolicitudConsultaTradicional>(entity =>
         {
-            entity.HasKey(e => e.IdSolicitudConsultaTradicional).HasName("PK__Solicitu__A407C0248A228746");
+            entity.HasKey(e => e.IdSolicitudConsultaTradicional).HasName("PK__Solicitu__A407C024AC7B6735");
 
             entity.ToTable("SolicitudConsultaTradicional");
 
@@ -523,15 +767,27 @@ public partial class PortalDbContext : DbContext
                 .HasConstraintName("FK_SolicitudConsulta_Usuario");
         });
 
+        modelBuilder.Entity<UnidadBulto>(entity =>
+        {
+            entity.HasKey(e => e.IdUnidadBulto).HasName("PK_Bultos");
+
+            entity.Property(e => e.NombreUnidadBulto)
+                .HasMaxLength(50)
+                .IsUnicode(false);
+            entity.Property(e => e.SiglaUnidadBulto)
+                .HasMaxLength(50)
+                .IsUnicode(false);
+        });
+
         modelBuilder.Entity<UsuarioPortal>(entity =>
         {
-            entity.HasKey(e => e.IdUsuarioPortal).HasName("PK__UsuarioP__376211670E3BAB5D");
+            entity.HasKey(e => e.IdUsuarioPortal).HasName("PK__UsuarioP__37621167FD1979EA");
 
             entity.ToTable("UsuarioPortal");
 
             entity.HasIndex(e => e.IdCliente, "IX_UsuarioPortal_Cliente").HasFilter("([IdCliente] IS NOT NULL)");
 
-            entity.HasIndex(e => e.Correo, "UQ__UsuarioP__60695A199D431DED").IsUnique();
+            entity.HasIndex(e => e.Correo, "UQ__UsuarioP__60695A1903632E35").IsUnique();
 
             entity.HasIndex(e => e.TokenRecuperacionHash, "UX_UsuarioPortal_Token")
                 .IsUnique()
@@ -563,15 +819,18 @@ public partial class PortalDbContext : DbContext
                 .HasConstraintName("FK_UsuarioPortal_Clientes");
         });
 
-        modelBuilder.Entity<VwExistenciasPorLote>(entity =>
+        modelBuilder.Entity<vw_ExistenciasPorLote>(entity =>
         {
             entity
                 .HasNoKey()
                 .ToView("vw_ExistenciasPorLote");
 
+            entity.Property(e => e.Entregado).HasColumnType("decimal(38, 3)");
+            entity.Property(e => e.Ingresado).HasColumnType("decimal(12, 3)");
             entity.Property(e => e.Lote)
                 .HasMaxLength(50)
                 .IsUnicode(false);
+            entity.Property(e => e.Saldo).HasColumnType("decimal(38, 3)");
         });
 
         OnModelCreatingPartial(modelBuilder);

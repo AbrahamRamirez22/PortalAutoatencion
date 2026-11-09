@@ -3,7 +3,7 @@ using System.Collections.Generic;
 
 namespace PortalAutoatencion.Web.Entities;
 
-public partial class Cita
+public partial class Citum
 {
     public int IdCita { get; set; }
 
@@ -43,7 +43,7 @@ public partial class Cita
 
     public virtual Cliente IdClienteNavigation { get; set; } = null!;
 
-    public virtual FranjaHoraria IdFranjaHorariaNavigation { get; set; } = null!;
+    public virtual FranjaHorarium IdFranjaHorariaNavigation { get; set; } = null!;
 
     public virtual UsuarioPortal IdUsuarioRegistroNavigation { get; set; } = null!;
 

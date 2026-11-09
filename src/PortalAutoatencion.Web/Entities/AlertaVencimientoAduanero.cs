@@ -23,5 +23,5 @@ public partial class AlertaVencimientoAduanero
 
     public virtual OrdenIngreso IdOrdenIngresoNavigation { get; set; } = null!;
 
-    public virtual ReglaAlertaPermanencia IdReglaNavigation { get; set; } = null!;
+    public virtual ReglaAlertaPermanencium IdReglaNavigation { get; set; } = null!;
 }
