@@ -3,14 +3,15 @@
 // Arranque del portal: servicios que usa y orden de ejecución.
 // ============================================================
 
-using System.Globalization;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Mvc.Authorization;
+using Microsoft.EntityFrameworkCore;
 using PortalAutoatencion.Web.Data;
 using PortalAutoatencion.Web.Services;
 using PortalAutoatencion.Web.Services.Fake;
+using PortalAutoatencion.Web.Services.Reporte;
 using PortalAutoatencion.Web.Services.Sql;
-using Microsoft.EntityFrameworkCore;
+using System.Globalization;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -59,10 +60,17 @@ builder.Services
     });
 
 // Servicios de datos (cada uno pasa a Sql cuando su versión real esté lista)
-builder.Services.AddScoped<IReporteProgramadoService, ReporteProgramadoServiceFake>();   // Sql: pendiente
 //
+
+//Servicios para envio de reportes programados
+builder.Services.Configure<SmtpSettings>(builder.Configuration.GetSection("Smtp"));
+builder.Services.Configure<ReportesSettings>(builder.Configuration.GetSection("Reportes"));
+builder.Services.AddScoped<ICorreoReporteService, CorreoReporteService>();
+builder.Services.AddScoped<IReporteExcelService, ReporteExcelService>();
+builder.Services.AddScoped<IEjecucionReporteService, EjecucionReporteServiceSql>();
+
 //envío de correos
-builder.Services.Configure<SmtpOpciones>(builder.Configuration.GetSection("Smtp"));
+//builder.Services.Configure<SmtpSettings>(builder.Configuration.GetSection("Smtp"));
 if (builder.Configuration.GetValue<bool>("Smtp:Habilitado") && usarBaseDatos)
     builder.Services.AddScoped<IEnvioCorreoService, EnvioCorreoServiceSmtp>();
 else
@@ -84,6 +92,7 @@ if (usarBaseDatos)
     builder.Services.AddScoped<IUsuarioService, UsuarioServiceSql>();
     builder.Services.AddScoped<IBitacoraService, BitacoraServiceSql>();
     builder.Services.AddScoped<IConsultaTradicionalService, ConsultaTradicionalServiceSql>();
+    builder.Services.AddScoped<IReporteProgramadoService, ReporteProgramadoServiceSql>();
 } else
 {
     builder.Services.AddScoped<IAutenticacionService, AutenticacionServiceFake>();
@@ -100,6 +109,7 @@ if (usarBaseDatos)
     builder.Services.AddScoped<IUsuarioService, UsuarioServiceFake>();
     builder.Services.AddScoped<IBitacoraService, BitacoraServiceFake>();
     builder.Services.AddScoped<IConsultaTradicionalService, ConsultaTradicionalServiceFake>();
+    builder.Services.AddScoped<IReporteProgramadoService, ReporteProgramadoServiceFake>();
 }
 
 var app = builder.Build();

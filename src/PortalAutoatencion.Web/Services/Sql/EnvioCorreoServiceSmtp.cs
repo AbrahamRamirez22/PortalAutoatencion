@@ -3,10 +3,11 @@ using MailKit.Net.Smtp;
 using MailKit.Security;
 using Microsoft.Extensions.Options;
 using MimeKit;
+using PortalAutoatencion.Web.Services.Reporte;
 
 namespace PortalAutoatencion.Web.Services;
 
-public class SmtpOpciones
+/*public class SmtpOpciones
 {
     public string Servidor { get; set; } = "";
     public int Puerto { get; set; } = 465;
@@ -16,15 +17,15 @@ public class SmtpOpciones
     public string Password { get; set; } = "";
     public string Remitente { get; set; } = "";
     public string NombreRemitente { get; set; } = "Portal de Autoatención";
-}
+}*/
 
 public class EnvioCorreoServiceSmtp : IEnvioCorreoService
 {
-    private readonly SmtpOpciones _o;
+    private readonly SmtpSettings _o;
     private readonly ILogger<EnvioCorreoServiceSmtp> _log;
     private readonly IBitacoraService _bitacoraService;
 
-    public EnvioCorreoServiceSmtp(IOptions<SmtpOpciones> opciones, ILogger<EnvioCorreoServiceSmtp> log, IBitacoraService bitacoraService)
+    public EnvioCorreoServiceSmtp(IOptions<SmtpSettings> opciones, ILogger<EnvioCorreoServiceSmtp> log, IBitacoraService bitacoraService)
     {
         _o = opciones.Value;
         _log = log;
