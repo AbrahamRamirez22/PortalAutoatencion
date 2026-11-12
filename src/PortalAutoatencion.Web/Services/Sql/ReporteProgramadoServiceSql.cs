@@ -3,6 +3,7 @@ using MimeKit.Cryptography;
 using PortalAutoatencion.Web.Data;
 using PortalAutoatencion.Web.Entities;
 using PortalAutoatencion.Web.Models.Reportes;
+using PortalAutoatencion.Web.Services.Reporte;
 using System.Net.Mail;
 
 namespace PortalAutoatencion.Web.Services.Sql
@@ -35,7 +36,17 @@ namespace PortalAutoatencion.Web.Services.Sql
                     HoraEjecucion = r.HoraEjecucion.ToTimeSpan(),
                     ToleranciaMinutos = r.ToleranciaMinutos,
                     CorreosDestinatarios = r.CorreosDestinatarios,
-                    Activo = r.IsActivo
+                    Activo = r.IsActivo,
+                    Ejecuciones = r.EjecucionReportes
+                        .OrderByDescending(e => e.FechaEnvio)
+                        .Select(e => new EjecucionItem
+                        {
+                            FechaLimite = e.FechaLimite,
+                            FechaEnvio = e.FechaEnvio,
+                            Estado = e.Estado,
+                            MensajeError = e.MensajeError
+                        })
+                        .ToList()
                 })
                 .ToListAsync();
         }
@@ -50,15 +61,16 @@ namespace PortalAutoatencion.Web.Services.Sql
         }
         public async Task<ResultadoOperacion> CambiarEstadoAsync(int idReporteProgramado, bool activo)
         {
-            var reporte = await _db.ReporteProgramados.FirstOrDefaultAsync(r => r.IdReporteProgramado == idReporteProgramado);
+            var reporte = await _db.ReporteProgramados.Include(x=> x.IdClienteNavigation).FirstOrDefaultAsync(r => r.IdReporteProgramado == idReporteProgramado);
             if (reporte == null)
                 return await Task.FromResult(ResultadoOperacion.Error("Reporte no encontrado."));
             reporte.IsActivo = activo;
             await _db.SaveChangesAsync();
-
-            return await Resultado(ResultadoOperacion.Ok(
-                activo ? $"Se activó el reporte {reporte.IdReporteProgramado} programado para {reporte.IdClienteNavigation.NombreCliente}" : $"Se desactivó el reporte {reporte.IdReporteProgramado} programado para {reporte.IdClienteNavigation.NombreCliente}."
-                ));
+            //
+            string msj = activo ? $"Se activó el reporte {reporte.IdReporteProgramado} programado para {reporte.IdClienteNavigation.NombreCliente}" : $"Se desactivó el reporte {reporte.IdReporteProgramado} programado para {reporte.IdClienteNavigation.NombreCliente}.";
+            await _bitacoraService.CrearBitacoraAsync("Cambiar Estado Programa", "Reporte Programado", "ReporteProgramado", reporte.IdReporteProgramado.ToString(), "Exitoso", msj);
+            //
+            return await Resultado(ResultadoOperacion.Ok(msj));
         }
 
         public async Task<ResultadoOperacion> CrearAsync(NuevoReporteForm datos)
@@ -103,7 +115,7 @@ namespace PortalAutoatencion.Web.Services.Sql
                 return await Resultado(ResultadoOperacion.Error($"{cliente.NombreCliente} ya tiene un reporte de {datos.TipoReporte}."));
 
             // 4. Guardar
-            var reporte = new ReporteProgramado
+            var reporte = new Entities.ReporteProgramado
             {
                 IdCliente = cliente.IdCliente,
                 TipoReporte = datos.TipoReporte!,
@@ -112,15 +124,16 @@ namespace PortalAutoatencion.Web.Services.Sql
                 HoraEjecucion = TimeOnly.FromTimeSpan(datos.HoraEjecucion.Value),
                 ToleranciaMinutos = datos.ToleranciaMinutos,
                 CorreosDestinatarios = texto,
-                IsActivo = true
+                IsActivo = true,
+                FechaRegistro=HoraLocal.Ahora()
             };
             try
             {
                 _db.ReporteProgramados.Add(reporte);
                 _db.SaveChanges();
-
-                await _bitacoraService.CrearBitacoraAsync("Crear Programa","Reporte Programado","ReporteProgramado",reporte.IdReporteProgramado.ToString(),"Exitoso",$"Programa de reporte {reporte.TipoReporte} creado para {cliente.NombreCliente}");
-                return await Resultado(ResultadoOperacion.Ok($"Se programó el reporte de {reporte.TipoReporte} para {cliente.NombreCliente}."));
+                var msj = $"Se programó el reporte de {reporte.TipoReporte} para {cliente.NombreCliente}.";
+                await _bitacoraService.CrearBitacoraAsync("Crear Programa","Reporte Programado","ReporteProgramado",reporte.IdReporteProgramado.ToString(),"Exitoso",msj);
+                return await Resultado(ResultadoOperacion.Ok(msj));
             } catch (Exception ex)
             {
                 await _bitacoraService.CrearBitacoraAsync("Crear Programa", "Reporte Programado", "ReporteProgramado", "", "Fallido", $"Error al crear el programa de reporte {reporte.TipoReporte} para {cliente.NombreCliente}: {ex.Message}");
