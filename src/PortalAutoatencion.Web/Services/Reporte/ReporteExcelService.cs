@@ -9,6 +9,7 @@ namespace PortalAutoatencion.Web.Services.Reporte
     {
         private readonly PortalDbContext _db;
         public ReporteExcelService(PortalDbContext db) => _db = db;
+        private readonly int DIAS_VENCIMIENTO = 30;   // RN03 del CU01: "El sistema debe generar un reporte de los depósitos aduaneros que se encuentren vencidos o por vencer en los próximos 30 días."
 
         private record LoteSaldo(string Orden, bool IsAduanero, DateTime? VenceRegimen, string Codigo,
                               string Descripcion, string Unidad, string Lote, DateTime? VenceProducto, decimal Saldo, string Dua);
@@ -27,6 +28,7 @@ namespace PortalAutoatencion.Web.Services.Reporte
                 case "Existencias": await HojaInventarioAsync(wb, rep.IdCliente, nombreCliente, ruc, fechaGeneracion, ct); break;
                 case "Movimientos": await HojaMovimientosAsync(wb, rep.IdCliente, nombreCliente, ruc, desde, hasta, ct); break;
                 case "Permanencia aduanera": await HojaVencimientosAsync(wb, rep.IdCliente, nombreCliente, ruc, fechaGeneracion, ct); break;
+                case "Estado de cuenta": await HojaEstadoDeCuenta(wb, rep.IdCliente, nombreCliente, ruc, desde, fechaGeneracion, ct); break;
                 default: throw new NotSupportedException($"Tipo de reporte no soportado: {rep.TipoReporte}");
             }
 
@@ -129,13 +131,30 @@ namespace PortalAutoatencion.Web.Services.Reporte
                 .Select(x =>
                 {
                     var dias = (x.VenceRegimen!.Value.Date - fecha.Date).Days;
-                    var estado = dias < 0 ? "Vencido" : dias <= 30 ? "Por vencer" : "En plazo";   // RN03 del CU01
+                    var estado = dias < 0 ? "Vencido" : dias <= DIAS_VENCIMIENTO ? "Por vencer" : "En plazo";   // RN03 del CU01
                     return new object?[] { x.Orden, x.Dua, x.Codigo, x.Descripcion, x.Lote, x.Saldo, x.VenceRegimen, dias, estado };
                 }).ToList();
 
             var ws = wb.AddWorksheet("Venc.Aduanero");
             var fila = Encabezado(ws, "Reporte de vencimientos de depósito aduanero", cliente, ruc, $"Situación al {fecha:dd/MM/yyyy}");
-            Tabla(ws, fila, new[] { "Orden de ingreso","DAM", "Código", "Producto", "Lote", "Saldo (bultos)", "Vence (régimen)", "Días restantes", "Estado" }, datos);
+            Tabla(ws, fila, new[] { "Orden de ingreso", "DAM", "Código", "Producto", "Lote", "Saldo (bultos)", "Vence (régimen)", "Días restantes", "Estado" }, datos);
+        }
+        private async Task HojaEstadoDeCuenta(XLWorkbook wb, int idCliente, string cliente, string ruc, DateTime fechaDesde, DateTime fechaHasta, CancellationToken ct)
+        {
+            var datos = await (from f in _db.Facturados
+                               join c in _db.Clientes on f.IdCliente equals c.IdCliente
+                               where f.IdCliente == idCliente && f.FechaEmision >= DateOnly.FromDateTime(fechaDesde) && f.FechaEmision < DateOnly.FromDateTime(fechaHasta.AddDays(1))
+                               select new { f.FechaEmision, f.FechaVencimiento, f.Serie, f.Numdoc, f.Total, f.Saldo, f.Cobrado })
+                               .OrderByDescending(x => x.FechaEmision)
+                               .AsNoTracking().ToListAsync(ct);
+
+            var filas = datos
+                .Select(x => new object?[] { x.FechaEmision, x.FechaVencimiento, $"{x.Serie}-{x.Numdoc}", DateOnly.FromDateTime(HoraLocal.Ahora()).DayNumber - x.FechaVencimiento.DayNumber, x.Total, x.Cobrado, x.Saldo })
+                .ToList();
+
+            var ws = wb.AddWorksheet("EstadoCuenta");
+            var fila = Encabezado(ws, "Estado de cuenta", cliente, ruc, $"Al {fechaHasta:dd/MM/yyyy}");
+            Tabla(ws, fila, new[] { "Fecha emisión", "Fecha vencimiento", "Documento", "Días venc.", "Total", "Cobrado", "Saldo" }, filas);
         }
 
         // ---------- Formato ----------
