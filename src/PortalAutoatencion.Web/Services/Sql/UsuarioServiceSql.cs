@@ -43,7 +43,7 @@ namespace PortalAutoatencion.Web.Services.Sql
             usuario.IsActivo = activo;
             _db.UsuarioPortals.Update(usuario);
             await _db.SaveChangesAsync();
-            
+
             await RegistrarBitacora("Cambiar Estado", "Usuarios", "Exitoso", $"Se {(activo ? "activó" : "desactivó")} a {usuario.Nombres} {usuario.Apellidos}", usuario.IdUsuarioPortal.ToString());
 
             return await Resultado(ResultadoOperacion.Ok(activo
@@ -73,12 +73,20 @@ namespace PortalAutoatencion.Web.Services.Sql
                 return await Resultado(ResultadoOperacion.Error("Ya existe un usuario con ese correo."));
 
             // 3. Clientes: empresa obligatoria y con portal activo. Internos: sin empresa.
+            // 3. Clientes: empresa obligatoria. Internos: sin empresa.
             int? idCliente = null;
             if (datos.Perfil == Perfiles.Cliente)
             {
-                var cliente = await _db.Clientes.FirstOrDefaultAsync(c => c.IdCliente == datos.IdCliente && c.IsPortalActivo);
+                var cliente = await _db.Clientes.FirstOrDefaultAsync(c => c.IdCliente == datos.IdCliente);
                 if (cliente is null)
                     return await Resultado(ResultadoOperacion.Error("Elige la empresa del cliente."));
+
+                // Si la empresa no tenía el portal activo, se lo activamos automáticamente al crearle su usuario
+                if (!cliente.IsPortalActivo)
+                {
+                    cliente.IsPortalActivo = true;
+                }
+
                 idCliente = cliente.IdCliente;
             }
             // 4. Guardar con la contraseña temporal hasheada
@@ -101,7 +109,8 @@ namespace PortalAutoatencion.Web.Services.Sql
                 await _db.SaveChangesAsync();      // un solo SaveChanges: no hace falta transacción
                 // Bitácora: se creó el usuario
                 await RegistrarBitacora("Crear Usuario", "Usuarios", "Exitoso", $"Se creó el usuario {correo}", usuario.IdUsuarioPortal.ToString());
-            } catch (DbUpdateException ex)
+            }
+            catch (DbUpdateException ex)
             {
                 _log.LogError(ex, "No se pudo crear el usuario {Correo}", correo);
                 // Bitácora: no se pudo crear el usuario
@@ -115,7 +124,8 @@ namespace PortalAutoatencion.Web.Services.Sql
                 var req = _http.HttpContext!.Request;
                 var urlLogin = $"{req.Scheme}://{req.Host}/Cuenta/Login";
                 await _correo.EnviarCredencialesAsync(correo, $"{nombres} {apellidos}", passwordTemporal, urlLogin, usuario.IdUsuarioPortal);
-            } catch (Exception ex)
+            }
+            catch (Exception ex)
             {
                 _log.LogError(ex, "Usuario {correo} creado, pero falló el envío del correo", correo);
                 return await Resultado(ResultadoOperacion.Error(
@@ -143,13 +153,18 @@ namespace PortalAutoatencion.Web.Services.Sql
 
         public async Task<int> ContarUsuariosAsync()
         {
-            return (await _db.Clientes.ToListAsync()).Count;
+            return await _db.UsuarioPortals.CountAsync();
+        }
+
+        public async Task<int> ContarEmpresasAsync()
+        {
+            return await _db.Clientes.CountAsync();
         }
 
         public async Task<List<EmpresaItem>> ObtenerEmpresasAsync()
         {
             return await _db.Clientes
-                .Where(c => c.IsPortalActivo)
+                .AsNoTracking()
                 .OrderBy(c => c.NombreCliente)
                 .Select(c => new EmpresaItem(c.IdCliente, c.NombreCliente))
                 .ToListAsync();
@@ -157,7 +172,10 @@ namespace PortalAutoatencion.Web.Services.Sql
 
         public async Task<List<UsuarioItem>> ObtenerUsuariosAsync(string? buscar, string? perfil)
         {
-            var usuarios = await _db.UsuarioPortals.ToListAsync();
+            var usuarios = await _db.UsuarioPortals
+                .AsNoTracking()
+                .Include(u => u.IdClienteNavigation)
+                .ToListAsync();
 
             // Filtros: texto (nombre, correo o empresa) y perfil
             if (!string.IsNullOrWhiteSpace(perfil))
@@ -171,7 +189,7 @@ namespace PortalAutoatencion.Web.Services.Sql
                     Apellidos = u.Apellidos,
                     Correo = u.Correo,
                     Perfil = u.Perfil,
-                    Empresa = _db.Clientes.FirstOrDefault(c => c.IdCliente == u.IdCliente)?.NombreCliente,
+                    Empresa = u.IdClienteNavigation?.NombreCliente,
                     Activo = u.IsActivo,
                     BloqueadoHasta = u.BloqueadoHasta
                 })

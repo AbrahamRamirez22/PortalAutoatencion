@@ -38,6 +38,7 @@ public class UsuariosController : Controller
         {
             Items = await _usuarios.ObtenerUsuariosAsync(buscar, perfil),
             Total = await _usuarios.ContarUsuariosAsync(),
+            TotalEmpresas = await _usuarios.ContarEmpresasAsync(),
             Empresas = await _usuarios.ObtenerEmpresasAsync(),
             Buscar = buscar,
             Perfil = perfil,

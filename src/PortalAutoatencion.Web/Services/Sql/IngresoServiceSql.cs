@@ -43,16 +43,17 @@ namespace PortalAutoatencion.Web.Services.Sql
 
                 if (filtro.Hasta.HasValue)
                 {
-                    var hasta = filtro.Hasta.Value.Date;
+                    var hasta = filtro.Hasta.Value.Date.AddDays(1);
 
-                    query = query.Where(o => o.FechaIngreso <= hasta);
+                    query = query.Where(o => o.FechaIngreso < hasta);
                 }
 
                 // Tipo de ingreso
                 if (filtro.Tipo == "Aduanero")
                 {
                     query = query.Where(o => o.IsAduanero);
-                } else if (filtro.Tipo == "Nacionalizado")
+                }
+                else if (filtro.Tipo == "Nacionalizado")
                 {
                     query = query.Where(o => !o.IsAduanero);
                 }
@@ -134,7 +135,7 @@ namespace PortalAutoatencion.Web.Services.Sql
                 })
                 .ToList();
             //obtención de órdenes exitosa, registro en bitácora
-            await RegistrarBitacora("Exitoso", "OrdenIngreso", "","Consulta de ingresos y permanencias aduaneras" + (filtro != null ? $" con filtro" : ""), "Consultar Ingreso");
+            await RegistrarBitacora("Exitoso", "OrdenIngreso", "", "Consulta de ingresos y permanencias aduaneras" + (filtro != null ? $" con filtro" : ""), "Consultar Ingreso");
             //
             return resultado;
         }

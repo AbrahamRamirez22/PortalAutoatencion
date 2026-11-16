@@ -63,7 +63,7 @@ public class CitasController : Controller
     [Authorize(Roles = Perfiles.Cliente)]
     public async Task<IActionResult> Nueva(DateTime? fecha)
     {
-        var modelo = new NuevaCitaViewModel { Fecha = (fecha ?? DateTime.Today.AddDays(1)).Date };
+        var modelo = new NuevaCitaViewModel { Fecha = (fecha ?? HoraPeru.Hoy.AddDays(1)).Date };
         modelo.Franjas = await _citas.ObtenerFranjasAsync(modelo.Fecha.Value);
         return View(modelo);
     }
@@ -90,7 +90,7 @@ public class CitasController : Controller
         }
 
         // Volver a mostrar el formulario con los cupos actualizados
-        modelo.Franjas = await _citas.ObtenerFranjasAsync((modelo.Fecha ?? DateTime.Today).Date);
+        modelo.Franjas = await _citas.ObtenerFranjasAsync((modelo.Fecha ?? HoraPeru.Hoy).Date);
         return View(modelo);
     }
 
@@ -117,10 +117,12 @@ public class CitasController : Controller
     [Authorize(Roles = Internos)]
     public async Task<IActionResult> Gestion([FromQuery] CitasFiltro filtro)
     {
-        // Sin filtros: desde hoy en adelante
+        var hoyPeru = HoraPeru.Hoy;
+
+        // Sin filtros: desde hoy en adelante (hora de Perú)
         if (filtro.Desde is null && filtro.Hasta is null && string.IsNullOrEmpty(filtro.Estado) && string.IsNullOrEmpty(filtro.Buscar))
         {
-            filtro.Desde = DateTime.Today;
+            filtro.Desde = hoyPeru;
         }
 
         var citas = await _citas.ObtenerCitasAsync(filtro);
@@ -132,8 +134,8 @@ public class CitasController : Controller
             Items = citas,
             EsAdministrador = User.IsInRole(Perfiles.Administrador),
             PorRevisar = todas.Count(c => c.Estado == EstadoCita.Pendiente),
-            PorAtenderHoy = todas.Count(c => c.Fecha.Date == DateTime.Today && c.Estado == EstadoCita.Aprobada),
-            AtendidasHoy = todas.Count(c => c.Fecha.Date == DateTime.Today && c.Estado == EstadoCita.Atendida),
+            PorAtenderHoy = todas.Count(c => c.Fecha.Date == hoyPeru && c.Estado == EstadoCita.Aprobada),
+            AtendidasHoy = todas.Count(c => c.Fecha.Date == hoyPeru && c.Estado == EstadoCita.Atendida),
         });
     }
 
@@ -145,7 +147,7 @@ public class CitasController : Controller
     [Authorize(Roles = Perfiles.Administrador)]
     public async Task<IActionResult> Registrar(DateTime? fecha)
     {
-        var modelo = new RegistrarCitaViewModel { Fecha = (fecha ?? DateTime.Today.AddDays(1)).Date };
+        var modelo = new RegistrarCitaViewModel { Fecha = (fecha ?? HoraPeru.Hoy.AddDays(1)).Date };
         await PrepararRegistro(modelo);
         return View(modelo);
     }
@@ -182,7 +184,7 @@ public class CitasController : Controller
     private async Task PrepararRegistro(RegistrarCitaViewModel modelo)
     {
         modelo.Clientes = await _usuarios.ObtenerEmpresasAsync();
-        modelo.Franjas = await _citas.ObtenerFranjasAsync((modelo.Fecha ?? DateTime.Today).Date);
+        modelo.Franjas = await _citas.ObtenerFranjasAsync((modelo.Fecha ?? HoraPeru.Hoy).Date);
     }
 
     // ------------------------------------------------------------

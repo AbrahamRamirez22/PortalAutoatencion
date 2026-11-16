@@ -80,12 +80,12 @@ public class CitaFila
 
     public string Horario => $"{HoraInicio:hh\\:mm} – {HoraFin:hh\\:mm}";
 
-    // --- Qué acciones se pueden hacer según el estado ---
-    public bool EsFutura => Fecha.Date > DateTime.Today
-                         || (Fecha.Date == DateTime.Today && HoraInicio > DateTime.Now.TimeOfDay);
+    // --- Qué acciones se pueden hacer según el estado (hora oficial de Perú) ---
+    public bool EsFutura => Fecha.Date > HoraPeru.Hoy
+                         || (Fecha.Date == HoraPeru.Hoy && HoraInicio > HoraPeru.Ahora.TimeOfDay);
     public bool PuedeCancelar => (Estado == EstadoCita.Pendiente || Estado == EstadoCita.Aprobada) && EsFutura;
     public bool PuedeRevisar => Estado == EstadoCita.Pendiente;                          // aprobar / rechazar
-    public bool PuedeAtender => Estado == EstadoCita.Aprobada && Fecha.Date <= DateTime.Today; // el día de la cita
+    public bool PuedeAtender => Estado == EstadoCita.Aprobada && Fecha.Date <= HoraPeru.Hoy; // el día de la cita
 }
 
 // ------------------------------------------------------------

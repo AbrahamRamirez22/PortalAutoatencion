@@ -32,11 +32,36 @@ public class ExistenciasController : Controller
         // 1. Cliente de la sesión (nunca de la URL)
         var idCliente = int.Parse(User.FindFirstValue("IdCliente")!);
 
-        // 2. Todas (para el resumen) y las filtradas (para la tabla), agrupadas por orden
-        var todas = OrdenExistencia.Agrupar(await _existencias.ObtenerExistenciasAsync(idCliente));
-        var filtradas = OrdenExistencia.Agrupar(await _existencias.ObtenerExistenciasAsync(idCliente, filtro));
+        // 2. Una única consulta base a SQL Server (evita doble consulta y doble bitácora)
+        var lotes = await _existencias.ObtenerExistenciasAsync(idCliente);
 
-        // 3. Armar la pantalla
+        // 3. Todas las órdenes (para las tarjetas de resumen superior)
+        var todas = OrdenExistencia.Agrupar(lotes);
+
+        // 4. Filtrado en memoria para la tabla principal
+        IEnumerable<ExistenciaItem> lotesFiltrados = lotes;
+
+        if (!string.IsNullOrWhiteSpace(filtro.Buscar))
+        {
+            var texto = filtro.Buscar.Trim();
+            lotesFiltrados = lotesFiltrados.Where(x =>
+                x.Producto.Contains(texto, StringComparison.OrdinalIgnoreCase) ||
+                x.CodigoProducto.Contains(texto, StringComparison.OrdinalIgnoreCase) ||
+                (!string.IsNullOrEmpty(x.Lote) && x.Lote.Contains(texto, StringComparison.OrdinalIgnoreCase)) ||
+                x.NumeroOrdenIngreso.Contains(texto, StringComparison.OrdinalIgnoreCase));
+        }
+
+        if (filtro.Tipo == "Aduanero")
+            lotesFiltrados = lotesFiltrados.Where(x => x.EsAduanero);
+        else if (filtro.Tipo == "Nacionalizado")
+            lotesFiltrados = lotesFiltrados.Where(x => !x.EsAduanero);
+
+        if (!string.IsNullOrEmpty(filtro.Estado))
+            lotesFiltrados = lotesFiltrados.Where(x => x.Estado == filtro.Estado);
+
+        var filtradas = OrdenExistencia.Agrupar(lotesFiltrados);
+
+        // 5. Armar la pantalla
         var modelo = new ExistenciasViewModel
         {
             Filtro = filtro,
