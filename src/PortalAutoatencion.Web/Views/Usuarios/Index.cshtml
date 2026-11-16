@@ -130,7 +130,9 @@
                 </tbody>
             </table>
         </div>
-        <div class="px-4 py-3 border-top text-muted small">Mostrando @Model.Items.Count de @Model.Total usuarios</div>
+        <div class="px-4 py-3 border-top text-muted small">
+            Mostrando @Model.Items.Count de @Model.Total usuarios del portal (de @Model.TotalEmpresas.ToString("N0") empresas registradas)
+        </div>
     }
 </section>
 

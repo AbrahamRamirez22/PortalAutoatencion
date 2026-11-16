@@ -11,6 +11,8 @@ public class UsuariosViewModel
 {
     public List<UsuarioItem> Items { get; set; } = [];
     public int Total { get; set; }                  // sin filtros
+
+    public int TotalEmpresas { get; set; }          // total de empresas registradas en el padrón
     public string? Buscar { get; set; }
     public string? Perfil { get; set; }
     public List<EmpresaItem> Empresas { get; set; } = [];   // para el formulario
