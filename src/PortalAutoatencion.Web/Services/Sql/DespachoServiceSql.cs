@@ -61,9 +61,11 @@ namespace PortalAutoatencion.Web.Services.Sql
 
                                 (d.IdDetOrdenIngresoNavigation.Lote != null && d.IdDetOrdenIngresoNavigation.Lote.Contains(texto)) ||
 
-                                 (d.SerieGuia != null && d.SerieGuia.Contains(texto)) ||
+                                (d.SerieGuia != null && d.SerieGuia.Contains(texto)) ||
 
-                                (d.NumeroGuia != null && d.NumeroGuia.Contains(texto))
+                                (d.NumeroGuia != null && d.NumeroGuia.Contains(texto)) ||
+
+                                (d.SerieGuia != null && d.NumeroGuia != null && (d.SerieGuia + "-" + d.NumeroGuia).Contains(texto))
                             )
                         )
                     );

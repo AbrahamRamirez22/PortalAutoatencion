@@ -22,7 +22,6 @@ public class CuentaController : Controller
     private readonly IAutenticacionService _autenticacion;
     private readonly IRecuperacionService _recuperacion;
     private readonly IEnvioCorreoService _correo;
-    private readonly IWebHostEnvironment _entorno;
     private readonly ILogger<CuentaController> _log;
 
     // Los servicios llegan solos (inyección de dependencias, ver Program.cs)
@@ -30,13 +29,11 @@ public class CuentaController : Controller
         IAutenticacionService autenticacion,
         IRecuperacionService recuperacion,
         IEnvioCorreoService correo,
-        IWebHostEnvironment entorno,
         ILogger<CuentaController> log)
     {
         _autenticacion = autenticacion;
         _recuperacion = recuperacion;
         _correo = correo;
-        _entorno = entorno;
         _log = log;
     }
 
@@ -231,12 +228,6 @@ public class CuentaController : Controller
             {
                 // Si el correo falla, no se muestra un error técnico: el mensaje sigue siendo el mismo
                 _log.LogError(ex, "No se pudo enviar el correo de recuperación");
-            }
-
-            // Solo en desarrollo: mostrar el enlace en pantalla para probar sin correo
-            if (_entorno.IsDevelopment())
-            {
-                TempData["EnlacePrueba"] = enlace;
             }
         }
 

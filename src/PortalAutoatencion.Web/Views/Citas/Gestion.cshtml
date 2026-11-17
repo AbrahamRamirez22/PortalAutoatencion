@@ -15,7 +15,7 @@
 @{
     ViewData["Title"] = "Citas";
     var f = Model.Filtro;
-    var hoy = DateTime.Today.ToString("yyyy-MM-dd");
+    var hoy = HoraPeru.Hoy.ToString("yyyy-MM-dd");
     var volverA = Context.Request.Path + Context.Request.QueryString;   // tras una acción, vuelve a esta misma lista
 }
 
@@ -36,7 +36,7 @@
 </div>
 
 @* ======================== 1. Resumen ======================== *@
-<div class="row g-3 mb-4">
+<div id="resumenCitas" class="row g-3 mb-4">
     <div class="col-12 col-md-4">
         <a class="tarjeta-dato tarjeta-dato-fila tarjeta-enlazada @(Model.EsAdministrador && Model.PorRevisar > 0 ? "tarjeta-dato-alerta" : "")"
            asp-action="Gestion" asp-route-estado="@EstadoCita.Pendiente">
@@ -71,7 +71,7 @@
 <section class="tarjeta">
 
     @* ======================== 2. Filtros ======================== *@
-    <form method="get" asp-action="Gestion" class="filtros">
+    <form method="get" asp-action="Gestion" class="filtros" id="formFiltrosCitas">
         <div class="filtro-buscar">
             <i class="bi bi-search"></i>
             <input type="search" name="buscar" value="@f.Buscar" class="form-control" placeholder="Código, placa o cliente" />
@@ -100,99 +100,101 @@
     </form>
 
     @* ======================== 3. Tabla ======================== *@
-    @if (Model.Items.Count == 0)
-    {
-        <div class="sin-resultados">
-            <i class="bi bi-calendar-x"></i>
-            <p>No hay citas con esos filtros.</p>
-        </div>
-    }
-    else
-    {
-        <div class="table-responsive">
-            <table class="table tabla-portal mb-0">
-                <thead>
-                    <tr>
-                        <th>Fecha y franja</th>
-                        <th>Código</th>
-                        <th>Cliente</th>
-                        <th>Operación</th>
-                        <th>Vehículo</th>
-                        <th>Canal</th>
-                        <th>Estado</th>
-                        <th class="text-end">Acciones</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach (var cita in Model.Items)
-                    {
+    <div id="tablaCitasContenedor">
+        @if (Model.Items.Count == 0)
+        {
+            <div class="sin-resultados">
+                <i class="bi bi-calendar-x"></i>
+                <p>No hay citas con esos filtros.</p>
+            </div>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table tabla-portal mb-0">
+                    <thead>
                         <tr>
-                            <td>
-                                <span class="fw-medium">@cita.Fecha.ToString("ddd dd/MM")</span>
-                                <small class="d-block text-secondary">@cita.Horario</small>
-                            </td>
-                            <td>@cita.Codigo</td>
-                            <td>@cita.NombreCliente</td>
-                            <td>@cita.TipoOperacion</td>
-                            <td>
-                                @cita.PlacaVehiculo
-                                <small class="d-block text-secondary">@cita.NombreConductor · @cita.LicenciaConductor</small>
-                                <small class="d-block text-secondary">@cita.NombreEmpresaTransporte</small>
-                            </td>
-                            <td class="text-nowrap"><i class="bi @CanalCita.Icono(cita.Canal) text-secondary"></i> @cita.Canal</td>
-                            <td>
-                                <span class="estado @EstadoCita.ClaseCss(cita.Estado)">@EstadoCita.Nombre(cita.Estado)</span>
-                                @if (cita.MotivoRechazo is not null)
-                                {
-                                    <small class="d-block text-secondary mt-1">@cita.MotivoRechazo</small>
-                                }
-                            </td>
-                            <td>
-                                <div class="acciones">
-                                    @* Aprobar / rechazar: solo el Administrador *@
-                                    @if (cita.PuedeRevisar && Model.EsAdministrador)
-                                    {
-                                        <form asp-action="CambiarEstado" method="post">
-                                            <input type="hidden" name="id" value="@cita.IdCita" />
-                                            <input type="hidden" name="estado" value="@EstadoCita.Aprobada" />
-                                            <input type="hidden" name="volverA" value="@volverA" />
-                                            <button type="submit" class="btn btn-sm btn-portal">Aprobar</button>
-                                        </form>
-                                        <button type="button" class="btn btn-sm btn-outline-portal"
-                                                data-bs-toggle="modal" data-bs-target="#modalRechazo"
-                                                data-id="@cita.IdCita" data-codigo="@cita.Codigo">
-                                            Rechazar
-                                        </button>
-                                    }
-
-                                    @* Atendida / no asistió: el día de la cita *@
-                                    @if (cita.PuedeAtender)
-                                    {
-                                        <form asp-action="CambiarEstado" method="post">
-                                            <input type="hidden" name="id" value="@cita.IdCita" />
-                                            <input type="hidden" name="estado" value="@EstadoCita.Atendida" />
-                                            <input type="hidden" name="volverA" value="@volverA" />
-                                            <button type="submit" class="btn btn-sm btn-portal">Atendida</button>
-                                        </form>
-                                        @* No se puede deshacer: se pide confirmación *@
-                                        <form asp-action="CambiarEstado" method="post"
-                                              onsubmit="return confirm('¿Confirmas que el vehículo @cita.PlacaVehiculo no asistió? No se puede deshacer.');">
-                                            <input type="hidden" name="id" value="@cita.IdCita" />
-                                            <input type="hidden" name="estado" value="@EstadoCita.NoAsistio" />
-                                            <input type="hidden" name="volverA" value="@volverA" />
-                                            <button type="submit" class="btn btn-sm btn-outline-portal">No asistió</button>
-                                        </form>
-                                    }
-                                </div>
-                            </td>
+                            <th>Fecha y franja</th>
+                            <th>Código</th>
+                            <th>Cliente</th>
+                            <th>Operación</th>
+                            <th>Vehículo</th>
+                            <th>Canal</th>
+                            <th>Estado</th>
+                            <th class="text-end">Acciones</th>
                         </tr>
-                    }
-                </tbody>
-            </table>
-        </div>
+                    </thead>
+                    <tbody>
+                        @foreach (var cita in Model.Items)
+                        {
+                            <tr>
+                                <td>
+                                    <span class="fw-medium">@cita.Fecha.ToString("ddd dd/MM")</span>
+                                    <small class="d-block text-secondary">@cita.Horario</small>
+                                </td>
+                                <td>@cita.Codigo</td>
+                                <td>@cita.NombreCliente</td>
+                                <td>@cita.TipoOperacion</td>
+                                <td>
+                                    @cita.PlacaVehiculo
+                                    <small class="d-block text-secondary">@cita.NombreConductor · @cita.LicenciaConductor</small>
+                                    <small class="d-block text-secondary">@cita.NombreEmpresaTransporte</small>
+                                </td>
+                                <td class="text-nowrap"><i class="bi @CanalCita.Icono(cita.Canal) text-secondary"></i> @cita.Canal</td>
+                                <td>
+                                    <span class="estado @EstadoCita.ClaseCss(cita.Estado)">@EstadoCita.Nombre(cita.Estado)</span>
+                                    @if (cita.MotivoRechazo is not null)
+                                    {
+                                        <small class="d-block text-secondary mt-1">@cita.MotivoRechazo</small>
+                                    }
+                                </td>
+                                <td>
+                                    <div class="acciones">
+                                        @* Aprobar / rechazar: solo el Administrador *@
+                                        @if (cita.PuedeRevisar && Model.EsAdministrador)
+                                        {
+                                            <form asp-action="CambiarEstado" method="post">
+                                                <input type="hidden" name="id" value="@cita.IdCita" />
+                                                <input type="hidden" name="estado" value="@EstadoCita.Aprobada" />
+                                                <input type="hidden" name="volverA" value="@volverA" />
+                                                <button type="submit" class="btn btn-sm btn-portal">Aprobar</button>
+                                            </form>
+                                            <button type="button" class="btn btn-sm btn-outline-portal"
+                                                    data-bs-toggle="modal" data-bs-target="#modalRechazo"
+                                                    data-id="@cita.IdCita" data-codigo="@cita.Codigo">
+                                                Rechazar
+                                            </button>
+                                        }
 
-        <div class="tabla-pie">@Model.Items.Count citas</div>
-    }
+                                        @* Atendida / no asistió: el día de la cita *@
+                                        @if (cita.PuedeAtender)
+                                        {
+                                            <form asp-action="CambiarEstado" method="post">
+                                                <input type="hidden" name="id" value="@cita.IdCita" />
+                                                <input type="hidden" name="estado" value="@EstadoCita.Atendida" />
+                                                <input type="hidden" name="volverA" value="@volverA" />
+                                                <button type="submit" class="btn btn-sm btn-portal">Atendida</button>
+                                            </form>
+                                            @* No se puede deshacer: se pide confirmación *@
+                                            <form asp-action="CambiarEstado" method="post"
+                                                  onsubmit="return confirm('¿Confirmas que el vehículo @cita.PlacaVehiculo no asistió? No se puede deshacer.');">
+                                                <input type="hidden" name="id" value="@cita.IdCita" />
+                                                <input type="hidden" name="estado" value="@EstadoCita.NoAsistio" />
+                                                <input type="hidden" name="volverA" value="@volverA" />
+                                                <button type="submit" class="btn btn-sm btn-outline-portal">No asistió</button>
+                                            </form>
+                                        }
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="tabla-pie">@Model.Items.Count citas</div>
+        }
+    </div>
 </section>
 
 @* ======================== 4. Motivo del rechazo ======================== *@
@@ -228,5 +230,47 @@
             document.getElementById("rechazoCodigo").textContent = boton.dataset.codigo;
             document.getElementById("motivo").value = "";
         });
+
+        // Sincronización silenciosa en segundo plano cada 30 s (sin parpadeo ni pérdida de foco)
+        (() => {
+            const modalEl = document.getElementById("modalRechazo");
+            const formFiltros = document.getElementById("formFiltrosCitas");
+            let actualizando = false;
+
+            setInterval(async () => {
+                // No interrumpir si la pestaña está oculta, el modal está abierto o el usuario escribe en filtros
+                if (actualizando || document.hidden) return;
+                if (modalEl && modalEl.classList.contains("show")) return;
+                if (formFiltros && formFiltros.contains(document.activeElement)) return;
+
+                actualizando = true;
+                try {
+                    const respuesta = await fetch(window.location.href, {
+                        headers: { "X-Requested-With": "XMLHttpRequest" },
+                        cache: "no-store"
+                    });
+                    if (!respuesta.ok) return;
+
+                    const html = await respuesta.text();
+                    const doc = new DOMParser().parseFromString(html, "text/html");
+
+                    const nuevoResumen = doc.getElementById("resumenCitas");
+                    const resumenActual = document.getElementById("resumenCitas");
+                    if (nuevoResumen && resumenActual && nuevoResumen.innerHTML !== resumenActual.innerHTML) {
+                        resumenActual.innerHTML = nuevoResumen.innerHTML;
+                    }
+
+                    const nuevaTabla = doc.getElementById("tablaCitasContenedor");
+                    const tablaActual = document.getElementById("tablaCitasContenedor");
+                    if (nuevaTabla && tablaActual && nuevaTabla.innerHTML !== tablaActual.innerHTML) {
+                        tablaActual.innerHTML = nuevaTabla.innerHTML;
+                    }
+                } catch {
+                    // Si hay microcorte de red, reintenta silenciosamente en el siguiente ciclo
+                } finally {
+                    actualizando = false;
+                }
+            }, 30000);
+        })();
     </script>
 }

@@ -13,6 +13,7 @@ public interface IUsuarioService
 {
     Task<List<UsuarioItem>> ObtenerUsuariosAsync(string? buscar, string? perfil);
     Task<int> ContarUsuariosAsync();
+    Task<int> ContarEmpresasAsync() => Task.FromResult(0);
     Task<List<EmpresaItem>> ObtenerEmpresasAsync();          // clientes con portal activo
     Task<ResultadoOperacion> CrearAsync(NuevoUsuarioForm datos);
     Task<ResultadoOperacion> CambiarEstadoAsync(int idUsuarioPortal, bool activo);
