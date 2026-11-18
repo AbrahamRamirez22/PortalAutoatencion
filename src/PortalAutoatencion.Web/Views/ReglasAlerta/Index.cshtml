@@ -75,7 +75,9 @@
                                         </span>
                                     </td>
                                     <td>
-                                        <form method="post" asp-action="CambiarEstado" class="acciones">
+                                        <form method="post" asp-action="CambiarEstado" class="acciones"
+                                              data-confirmar="@(regla.Activo ? $"La regla de {regla.DiasAnticipacion} días dejará de enviar alertas a los clientes." : null)"
+                                              data-confirmar-boton="Desactivar">
                                             <input type="hidden" name="id" value="@regla.IdRegla" />
                                             <input type="hidden" name="activo" value="@((!regla.Activo).ToString().ToLower())" />
                                             <button type="submit" class="btn btn-sm btn-outline-portal">

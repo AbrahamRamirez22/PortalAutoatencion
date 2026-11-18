@@ -74,7 +74,9 @@
                 <div class="franja-config @(franja.Capacidad == 0 ? "franja-cerrada" : "")">
                     <div class="d-flex justify-content-between align-items-center">
                         <span class="fw-medium">@franja.Horario</span>
-                        <form method="post" asp-action="EliminarFranja" onsubmit="return confirm('¿Eliminar la franja @franja.Descripcion?');">
+                        <form method="post" asp-action="EliminarFranja"
+                              data-confirmar="Se eliminará la franja @franja.Descripcion. No se puede deshacer."
+                              data-confirmar-boton="Eliminar">
                             <input type="hidden" name="id" value="@franja.IdFranjaHoraria" />
                             <button type="submit" class="btn btn-sm btn-link text-danger p-0" title="Eliminar franja" aria-label="Eliminar franja @franja.Descripcion">
                                 <i class="bi bi-trash"></i>
@@ -203,7 +205,9 @@
                                     </td>
                                     <td>@e.Motivo</td>
                                     <td>
-                                        <form method="post" asp-action="EliminarExcepcion" class="acciones" onsubmit="return confirm('¿Eliminar esta excepción?');">
+                                        <form method="post" asp-action="EliminarExcepcion" class="acciones"
+                                              data-confirmar="Se eliminará la excepción del @e.Fecha.ToString("dd/MM/yyyy") (@e.Franja)."
+                                              data-confirmar-boton="Eliminar">
                                             <input type="hidden" name="id" value="@e.IdExcepcion" />
                                             <button type="submit" class="btn btn-sm btn-outline-portal" title="Eliminar excepción">
                                                 <i class="bi bi-trash"></i>

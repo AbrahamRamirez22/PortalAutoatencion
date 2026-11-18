@@ -247,3 +247,58 @@ a.btn-ingresar {
     align-items: center;
     justify-content: center;
 }
+
+/* ---------- Pantalla de ingreso (login → portal) ---------- */
+.ingreso-pantalla {
+    position: fixed;
+    inset: 0;
+    z-index: 2000;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 20px;
+    padding: 24px;
+    text-align: center;
+    background: var(--azul-oscuro);
+    color: #ffffff;
+}
+
+.ingreso-pantalla[hidden] {
+    display: none;
+}
+
+.ingreso-texto {
+    margin: 0;
+    font-size: 1.25rem;
+    font-weight: 600;
+}
+
+.ingreso-pantalla {
+    animation: ingreso-aparecer 0.25s ease-out;
+}
+
+/* Círculo que gira mientras el servidor responde */
+.ingreso-cargando {
+    width: 96px;
+    height: 96px;
+    border: 4px solid rgba(255, 255, 255, 0.2);
+    border-top-color: #ffffff;
+    border-radius: 50%;
+    animation: ingreso-girar 0.9s linear infinite;
+}
+
+.ingreso-aviso {
+    max-width: 320px;
+    margin: 0;
+    font-size: 0.9rem;
+    color: rgba(255, 255, 255, 0.75);
+}
+
+@keyframes ingreso-girar {
+    to { transform: rotate(360deg); }
+}
+
+@keyframes ingreso-aparecer {
+    from { opacity: 0; }
+}
