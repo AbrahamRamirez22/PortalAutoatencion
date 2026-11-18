@@ -42,6 +42,7 @@ public class CitaServiceSql : ICitaService
     {
         var fechaDateOnly = DateOnly.FromDateTime(fecha.Date);
         var diaSemanaIso = (byte)(fecha.DayOfWeek == DayOfWeek.Sunday ? 7 : (int)fecha.DayOfWeek);
+        var ahoraPeru = HoraPeru.Ahora;
 
         // 1. Plantilla de franjas para ese día de la semana
         var franjas = await _db.FranjaHoraria
@@ -80,7 +81,7 @@ public class CitaServiceSql : ICitaService
                 Capacidad = capacidadEfectiva,
                 Ocupados = ocupados,
                 Motivo = excepcion?.Motivo,
-                YaPaso = fecha.Date == DateTime.Today && horaInicioTimeSpan <= DateTime.Now.TimeOfDay
+                YaPaso = fecha.Date == ahoraPeru.Date && horaInicioTimeSpan <= ahoraPeru.TimeOfDay
             };
         }).ToList();
     }
@@ -89,9 +90,11 @@ public class CitaServiceSql : ICitaService
     {
         var fecha = datos.Fecha!.Value.Date;
         var fechaDateOnly = DateOnly.FromDateTime(fecha);
+        var ahoraPeru = HoraPeru.Ahora;
+        var hoyPeru = ahoraPeru.Date;
 
-        // 1. Validaciones previas de negocio
-        if (fecha < DateTime.Today || fecha > DateTime.Today.AddDays(NuevaCitaViewModel.DiasMaximos))
+        // 1. Validaciones previas de negocio (en zona horaria de Perú)
+        if (fecha < hoyPeru || fecha > hoyPeru.AddDays(NuevaCitaViewModel.DiasMaximos))
         {
             return ResultadoCita.Error($"Solo puedes reservar desde hoy hasta {NuevaCitaViewModel.DiasMaximos} días adelante.");
         }
@@ -123,7 +126,7 @@ public class CitaServiceSql : ICitaService
                 return ResultadoCita.Error("Esa franja no atiende el día elegido.");
             }
 
-            if (fecha.Date == DateTime.Today && franja.HoraInicio.ToTimeSpan() <= DateTime.Now.TimeOfDay)
+            if (fecha == hoyPeru && franja.HoraInicio.ToTimeSpan() <= ahoraPeru.TimeOfDay)
             {
                 return ResultadoCita.Error("Esa franja ya empezó. Elige otra.");
             }
@@ -171,7 +174,7 @@ public class CitaServiceSql : ICitaService
                 // Por correo o WhatsApp la registra Operaciones: queda aprobada y revisada por quien la registra
                 Estado = datos.EsExterna ? EstadoCita.Aprobada : EstadoCita.Pendiente,
                 IdUsuarioRevisa = datos.EsExterna ? idUsuario : null,
-                FechaRevision = datos.EsExterna ? DateTime.UtcNow : null
+                FechaRevision = datos.EsExterna ? ahoraPeru : null
             };
 
             _db.Cita.Add(nuevaCita);
@@ -181,29 +184,27 @@ public class CitaServiceSql : ICitaService
 
             var codigoGenerado = nuevaCita.Codigo ?? $"CIT-{nuevaCita.IdCita:D8}";
 
-            //
-            //
             await RegistrarBitacora("Solicitar Cita", "Exitoso", $"Registro de cita {codigoGenerado}", nuevaCita.IdCita.ToString());
-            //
-            //
 
             return ResultadoCita.Ok(
                 datos.EsExterna
                     ? $"La cita {codigoGenerado} quedó registrada y aprobada (pedida por {datos.Canal})."
                     : $"Tu cita {codigoGenerado} quedó registrada. Operaciones la revisará y verás aquí si fue aprobada.",
                 codigoGenerado);
-        } catch (Exception)
+        }
+        catch (Exception)
         {
             await tx.RollbackAsync();
             await RegistrarBitacora("Solicitar Cita", "Fallido", $"Registro de cita para {placa} en {fecha:yyyy-MM-dd} franja {idFranja}", "");
             throw;
         }
     }
+
     private async Task RegistrarBitacora(string accion, string resultado, string detalle, string idAfectado)
     {
-        //obtención de permanencias exitosa, registro en bitácora
         await _bitacoraService.CrearBitacoraAsync(accion, "Citas", "Cita", idAfectado, resultado, detalle);
     }
+
     public async Task<ResultadoCita> CancelarAsync(int idCliente, int idCita)
     {
         var cita = await _db.Cita
@@ -223,11 +224,9 @@ public class CitaServiceSql : ICitaService
 
         cita.Estado = EstadoCita.Cancelada;
         await _db.SaveChangesAsync();
-        //
-        //
+
         await _bitacoraService.CrearBitacoraAsync("Cancelar Cita", "Citas", "Cita", cita.IdCita.ToString(), "Exitoso", $"Cita {cita.Codigo} cancelada");
-        //
-        //
+
         return ResultadoCita.Ok($"La cita {cita.Codigo} fue cancelada.");
     }
 
@@ -286,14 +285,12 @@ public class CitaServiceSql : ICitaService
         cita.Estado = nuevoEstado;
         cita.MotivoRechazo = nuevoEstado == EstadoCita.Rechazada ? motivo!.Trim() : null;
         cita.IdUsuarioRevisa = idUsuarioRevisa;
-        cita.FechaRevision = DateTime.UtcNow;
+        cita.FechaRevision = HoraPeru.Ahora;
 
         await _db.SaveChangesAsync();
-        //
-        //
+
         await _bitacoraService.CrearBitacoraAsync("Cambiar estado Cita", "Citas", "Cita", cita.IdCita.ToString(), "Exitoso", $"Cita {cita.Codigo} actualizada a {EstadoCita.Nombre(nuevoEstado).ToLower()}");
-        //
-        //
+
         return ResultadoCita.Ok($"Cita {cita.Codigo}: {EstadoCita.Nombre(nuevoEstado).ToLower()}.");
     }
 
@@ -308,7 +305,7 @@ public class CitaServiceSql : ICitaService
             var texto = filtro.Buscar.Trim();
             query = query.Where(c => c.Codigo.Contains(texto)
                                   || c.PlacaVehiculo.Contains(texto)
-                                  || c.IdClienteNavigation.NombreCliente.Contains(texto));
+                                  || (c.IdClienteNavigation != null && c.IdClienteNavigation.NombreCliente.Contains(texto)));
         }
 
         if (filtro.Desde.HasValue)
@@ -334,18 +331,18 @@ public class CitaServiceSql : ICitaService
     private static CitaFila MapearFila(Citum c) => new()
     {
         IdCita = c.IdCita,
-        Codigo = c.Codigo,
+        Codigo = c.Codigo ?? "",
         NombreCliente = c.IdClienteNavigation?.NombreCliente ?? "",
         Fecha = c.Fecha.ToDateTime(TimeOnly.MinValue),
-        HoraInicio = c.IdFranjaHorariaNavigation.HoraInicio.ToTimeSpan(),
-        HoraFin = c.IdFranjaHorariaNavigation.HoraFin.ToTimeSpan(),
-        TipoOperacion = c.TipoOperacion,
-        Canal = c.Canal,
-        PlacaVehiculo = c.PlacaVehiculo,
-        NombreConductor = c.NombreConductor,
-        LicenciaConductor = c.LicenciaConductor,
-        NombreEmpresaTransporte = c.NombreEmpresaTransporte,
-        Estado = c.Estado,
+        HoraInicio = c.IdFranjaHorariaNavigation?.HoraInicio.ToTimeSpan() ?? TimeSpan.Zero,
+        HoraFin = c.IdFranjaHorariaNavigation?.HoraFin.ToTimeSpan() ?? TimeSpan.Zero,
+        TipoOperacion = c.TipoOperacion ?? "",
+        Canal = c.Canal ?? "",
+        PlacaVehiculo = c.PlacaVehiculo ?? "",
+        NombreConductor = c.NombreConductor ?? "",
+        LicenciaConductor = c.LicenciaConductor ?? "",
+        NombreEmpresaTransporte = c.NombreEmpresaTransporte ?? "",
+        Estado = c.Estado ?? "",
         MotivoRechazo = c.MotivoRechazo
     };
 }

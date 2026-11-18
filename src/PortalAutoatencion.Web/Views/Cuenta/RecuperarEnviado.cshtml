@@ -12,15 +12,6 @@
 <h1 class="login-titulo">Revisa tu correo</h1>
 <p class="login-subtitulo">Si el correo está registrado en el portal, recibirás un enlace para crear una nueva contraseña. El enlace vence en 15 minutos.</p>
 
-@* --- Solo en desarrollo: el correo no se envía, así que se muestra el enlace aquí --- *@
-@if (TempData["EnlacePrueba"] is string enlace)
-{
-    <div class="login-info">
-        <strong>Modo prueba:</strong> el correo no se envía de verdad. Usa este enlace:
-        <a href="@enlace" class="d-block mt-1 text-break">Crear nueva contraseña</a>
-    </div>
-}
-
 <a asp-action="Login" class="btn btn-ingresar w-100">Volver a iniciar sesión</a>
 
 <p class="login-ayuda">¿No te llegó? Revisa la carpeta de spam o <a asp-action="Recuperar" class="login-enlace">solicita otro enlace</a>.</p>
