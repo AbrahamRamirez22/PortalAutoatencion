@@ -44,6 +44,7 @@ namespace PortalAutoatencion.Web.Services.Sql
             _db.UsuarioPortals.Update(usuario);
             await _db.SaveChangesAsync();
 
+            // Bitácora: se activó o desactivó el usuario
             await RegistrarBitacora("Cambiar Estado", "Usuarios", "Exitoso", $"Se {(activo ? "activó" : "desactivó")} a {usuario.Nombres} {usuario.Apellidos}", usuario.IdUsuarioPortal.ToString());
 
             return await Resultado(ResultadoOperacion.Ok(activo
@@ -99,6 +100,7 @@ namespace PortalAutoatencion.Web.Services.Sql
                 Apellidos = apellidos,
                 Correo = correo,
                 IsActivo = true,
+                FechaRegistro = HoraLocal.Ahora(),
                 RequiereCambioPassword = true      // sin Token ni TokenExpiracion
             };
             usuario.PasswordHash = _passwordHasher.HashPassword(usuario, passwordTemporal);

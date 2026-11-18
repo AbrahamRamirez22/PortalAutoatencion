@@ -44,6 +44,7 @@ namespace PortalAutoatencion.Web.Services.Sql
                         }).ToList()
                 })
                 .Where(i => i.SaldoBultos > 0)
+                .OrderByDescending(x=> x.FechaVencimientoRegimen)
                 .ToListAsync();
 
             foreach (var item in items)

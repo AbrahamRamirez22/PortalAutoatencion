@@ -2,7 +2,9 @@
 using Microsoft.EntityFrameworkCore;
 using PortalAutoatencion.Web.Data;
 using PortalAutoatencion.Web.Entities;
+using PortalAutoatencion.Web.Models;
 using PortalAutoatencion.Web.Models.Auditoria;
+using PortalAutoatencion.Web.Services.Reporte;
 using System.Diagnostics;
 using System.Security.Claims;
 
@@ -47,7 +49,7 @@ namespace PortalAutoatencion.Web.Services.Sql
                 DireccionIP = Cortar(ObtenerIp(), 45),
                 UserAgent = Cortar(_httpContextAccessor.HttpContext?.Request.Headers.UserAgent.ToString() ?? "Portal Web", 300),
                 Detalle = Cortar(detalle, 1000),
-                FechaHora = DateTime.Now
+                FechaHora = HoraLocal.Ahora()
             };
 
             try
