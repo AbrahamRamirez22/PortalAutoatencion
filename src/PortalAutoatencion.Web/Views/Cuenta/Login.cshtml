@@ -52,8 +52,16 @@
     </div>
 
     @* Botón *@
-    <button type="submit" class="btn btn-ingresar w-100">Ingresar</button>
+    <button type="submit" class="btn btn-ingresar w-100" id="btnIngresar">Ingresar</button>
 </form>
+
+@* --- Pantalla "Ingresando..." (toda la pantalla en azul, ver login.js).
+       Al entrar al portal, _Layout la continúa con el check de bienvenida. --- *@
+<div class="ingreso-pantalla" id="pantallaIngreso" role="status" aria-live="polite" hidden>
+    <span class="ingreso-cargando" aria-hidden="true"></span>
+    <p class="ingreso-texto">Ingresando...</p>
+    <p class="ingreso-aviso" id="avisoDemora" hidden>El servidor está iniciando, puede tardar unos segundos. No cierres la página.</p>
+</div>
 
 @* --- Ayuda --- *@
 <p class="login-ayuda">¿No tienes acceso? Solicítalo al área de Operaciones.</p>

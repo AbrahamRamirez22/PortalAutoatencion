@@ -153,7 +153,9 @@
                                         @* Aprobar / rechazar: solo el Administrador *@
                                         @if (cita.PuedeRevisar && Model.EsAdministrador)
                                         {
-                                            <form asp-action="CambiarEstado" method="post">
+                                            <form asp-action="CambiarEstado" method="post"
+                                                  data-confirmar="Se aprobará la cita @cita.Codigo de @cita.NombreCliente (@cita.Fecha.ToString("dd/MM") · @cita.Horario)."
+                                                  data-confirmar-boton="Aprobar">
                                                 <input type="hidden" name="id" value="@cita.IdCita" />
                                                 <input type="hidden" name="estado" value="@EstadoCita.Aprobada" />
                                                 <input type="hidden" name="volverA" value="@volverA" />
@@ -177,7 +179,8 @@
                                             </form>
                                             @* No se puede deshacer: se pide confirmación *@
                                             <form asp-action="CambiarEstado" method="post"
-                                                  onsubmit="return confirm('¿Confirmas que el vehículo @cita.PlacaVehiculo no asistió? No se puede deshacer.');">
+                                                  data-confirmar="Se marcará que el vehículo @cita.PlacaVehiculo no asistió. No se puede deshacer."
+                                                  data-confirmar-boton="No asistió">
                                                 <input type="hidden" name="id" value="@cita.IdCita" />
                                                 <input type="hidden" name="estado" value="@EstadoCita.NoAsistio" />
                                                 <input type="hidden" name="volverA" value="@volverA" />
@@ -240,7 +243,7 @@
             setInterval(async () => {
                 // No interrumpir si la pestaña está oculta, el modal está abierto o el usuario escribe en filtros
                 if (actualizando || document.hidden) return;
-                if (modalEl && modalEl.classList.contains("show")) return;
+                if (document.querySelector(".modal.show")) return;   // hay una ventana abierta (rechazo o confirmación)
                 if (formFiltros && formFiltros.contains(document.activeElement)) return;
 
                 actualizando = true;

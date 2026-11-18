@@ -22,6 +22,7 @@
         : e.PlazoCumplido == true ? ("En plazo", "estado-en-plazo")
         : e.PlazoCumplido == false ? ("Fuera de plazo", "estado-por-vencer")
         : ("Pendiente", "estado-cerrado");
+
 }
 
 @* ======================== 1. Encabezado ======================== *@
@@ -140,7 +141,9 @@
                             </td>
                             <td>
                                 <div class="acciones">
-                                    <form method="post" asp-action="CambiarEstado">
+                                    <form method="post" asp-action="CambiarEstado"
+                                          data-confirmar="@(r.Activo ? $"El reporte «{r.TipoReporte}» de {r.Cliente} dejará de enviarse hasta que lo reactives." : null)"
+                                          data-confirmar-boton="Pausar">
                                         <input type="hidden" name="id" value="@r.IdReporteProgramado" />
                                         <input type="hidden" name="activo" value="@((!r.Activo).ToString().ToLower())" />
                                         <button type="submit" class="btn btn-sm btn-outline-portal">@(r.Activo ? "Pausar" : "Reactivar")</button>

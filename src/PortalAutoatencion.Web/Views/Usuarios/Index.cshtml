@@ -117,7 +117,9 @@
                                     }
                                     @if (u.IdUsuarioPortal != Model.IdUsuarioSesion)
                                     {
-                                        <form method="post" asp-action="CambiarEstado">
+                                        <form method="post" asp-action="CambiarEstado"
+                                              data-confirmar="@(u.Activo ? $"{u.NombreCompleto} ya no podrá ingresar al portal hasta que lo vuelvas a activar." : null)"
+                                              data-confirmar-boton="Desactivar">
                                             <input type="hidden" name="id" value="@u.IdUsuarioPortal" />
                                             <input type="hidden" name="activo" value="@((!u.Activo).ToString().ToLower())" />
                                             <button type="submit" class="btn btn-sm btn-outline-portal">@(u.Activo ? "Desactivar" : "Activar")</button>

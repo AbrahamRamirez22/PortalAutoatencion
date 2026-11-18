@@ -1002,3 +1002,151 @@ body {
     border-color: var(--azul-acento);
     box-shadow: 0 0 0 2px var(--azul-suave);
 }
+
+/* Ventana de confirmación (pausar, desactivar, eliminar, aprobar) */
+.confirmar-dialogo {
+    max-width: 380px;
+}
+
+.confirmar-icono {
+    font-size: 2.25rem;
+    color: #d97706;
+}
+
+/* ---------- Pantalla de ingreso (login → portal) ---------- */
+.ingreso-pantalla {
+    position: fixed;
+    inset: 0;
+    z-index: 2000;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 20px;
+    padding: 24px;
+    text-align: center;
+    background: var(--azul-oscuro);
+    color: #ffffff;
+}
+
+.ingreso-pantalla[hidden] {
+    display: none;
+}
+
+.ingreso-texto {
+    margin: 0;
+    font-size: 1.25rem;
+    font-weight: 600;
+}
+
+/* Check de bienvenida: solo se ve justo después de iniciar sesión.
+   Dura ~1,3 s y se desvanece solo. */
+#pantallaBienvenida {
+    display: none;
+}
+
+.con-bienvenida #pantallaBienvenida {
+    display: flex;
+    animation: ingreso-desvanecer 0.4s ease 1s forwards;
+}
+
+.ingreso-check {
+    width: 96px;
+    height: 96px;
+    fill: none;
+    stroke: #ffffff;
+    stroke-width: 3;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.ingreso-check circle {
+    stroke-dasharray: 151;
+    stroke-dashoffset: 151;
+    animation: ingreso-trazar 0.45s ease-out forwards;
+}
+
+.ingreso-check path {
+    stroke-dasharray: 40;
+    stroke-dashoffset: 40;
+    animation: ingreso-trazar 0.3s ease-out 0.4s forwards;
+}
+
+@keyframes ingreso-trazar {
+    to { stroke-dashoffset: 0; }
+}
+
+@keyframes ingreso-desvanecer {
+    to { opacity: 0; visibility: hidden; }
+}
+
+/* Si el usuario pidió menos animaciones en su equipo, el check aparece directo */
+@media (prefers-reduced-motion: reduce) {
+    .ingreso-check circle,
+    .ingreso-check path {
+        animation: none;
+        stroke-dashoffset: 0;
+    }
+}
+
+/* ---------- Carga entre pantallas ---------- */
+.carga-pagina {
+    position: fixed;
+    inset: 0;
+    z-index: 1990;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(241, 243, 246, 0.6);
+    cursor: progress;
+    animation: carga-aparecer 0.2s ease-out;
+}
+
+.carga-pagina[hidden] {
+    display: none;
+}
+
+/* Barra que avanza arriba de la pantalla */
+.carga-barra {
+    position: absolute;
+    top: 0;
+    left: 0;
+    height: 3px;
+    width: 30%;
+    background: var(--azul-acento);
+    animation: carga-avanzar 1.2s ease-in-out infinite;
+}
+
+.carga-caja {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 22px;
+    border-radius: 12px;
+    background: #ffffff;
+    box-shadow: 0 8px 24px rgba(11, 37, 69, 0.12);
+    font-weight: 500;
+    color: var(--azul-oscuro);
+}
+
+.carga-circulo {
+    width: 22px;
+    height: 22px;
+    border: 3px solid var(--azul-suave);
+    border-top-color: var(--azul-acento);
+    border-radius: 50%;
+    animation: carga-girar 0.8s linear infinite;
+}
+
+@keyframes carga-avanzar {
+    from { left: -30%; }
+    to { left: 100%; }
+}
+
+@keyframes carga-girar {
+    to { transform: rotate(360deg); }
+}
+
+@keyframes carga-aparecer {
+    from { opacity: 0; }
+}
