@@ -2,6 +2,7 @@
 using Microsoft.EntityFrameworkCore;
 using PortalAutoatencion.Web.Data;
 using PortalAutoatencion.Web.Entities;
+using PortalAutoatencion.Web.Models;
 
 namespace PortalAutoatencion.Web.Services.Reporte
 {

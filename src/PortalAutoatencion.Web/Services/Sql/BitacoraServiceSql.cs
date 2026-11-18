@@ -40,7 +40,7 @@ namespace PortalAutoatencion.Web.Services.Sql
             var bitacora = new Bitacora
             {
                 IdUsuarioPortal = idUsuario,
-                UsuarioIntentado = Cortar(correo??"", 150),
+                UsuarioIntentado = Cortar(correo ?? "", 150),
                 Accion = accion,
                 Modulo = modulo,
                 EntidadAfectada = entidadAfectada,
@@ -68,40 +68,15 @@ namespace PortalAutoatencion.Web.Services.Sql
         public async Task<List<BitacoraItem>> ObtenerAsync(FiltroBitacora filtro, int maximo)
         {
             var consulta = _db.Bitacoras
+                .Where(x => 
+                    (filtro.Desde == null ? true : x.FechaHora >= filtro.Desde.Value.Date)&&
+                    (filtro.Hasta == null ? true : x.FechaHora < filtro.Hasta.Value.Date.AddDays(1)) &&
+                    (string.IsNullOrWhiteSpace(filtro.Modulo) ? true : x.Modulo == filtro.Modulo) &&
+                    (string.IsNullOrWhiteSpace(filtro.Resultado) ? true : x.Resultado == filtro.Resultado) &&
+                    (string.IsNullOrWhiteSpace(filtro.Buscar) ? true : (x.UsuarioIntentado ?? "").Contains(filtro.Buscar) || x.Accion.Contains(filtro.Buscar) || (x.Detalle ?? "").Contains(filtro.Buscar))
+                    )
                 .AsNoTracking()
                 .AsQueryable();
-
-            if (filtro.Desde is not null)
-            {
-                var desde = filtro.Desde.Value.Date;
-                consulta = consulta.Where(x => x.FechaHora >= desde);
-            }
-
-            if (filtro.Hasta is not null)
-            {
-                var hasta = filtro.Hasta.Value.Date.AddDays(1);
-                consulta = consulta.Where(x => x.FechaHora < hasta);
-            }
-
-            if (!string.IsNullOrWhiteSpace(filtro.Modulo))
-            {
-                consulta = consulta.Where(x => x.Modulo == filtro.Modulo);
-            }
-
-            if (!string.IsNullOrWhiteSpace(filtro.Resultado))
-            {
-                consulta = consulta.Where(x => x.Resultado == filtro.Resultado);
-            }
-
-            if (!string.IsNullOrWhiteSpace(filtro.Buscar))
-            {
-                var texto = filtro.Buscar.Trim();
-
-                consulta = consulta.Where(x =>
-                    (x.UsuarioIntentado ?? "").Contains(texto) ||
-                    x.Accion.Contains(texto) ||
-                    (x.Detalle ?? "").Contains(texto));
-            }
 
             return await consulta
                 .OrderByDescending(x => x.FechaHora)
