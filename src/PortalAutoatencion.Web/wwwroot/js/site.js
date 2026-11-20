@@ -26,7 +26,9 @@ document.querySelectorAll("[data-autoenvio]").forEach((control) => {
     // Se escucha en todo el documento: también funciona en tablas que se recargan solas (Citas)
     document.addEventListener("submit", (evento) => {
         const form = evento.target;
-        if (!form.matches("form[data-confirmar]")) return;
+        // Razor siempre escribe los atributos data-*, aunque el valor sea null (queda ""):
+        // por eso se revisa que el mensaje no esté vacío (ej. "Activar" no pide confirmación)
+        if (!form.matches("form[data-confirmar]") || !form.dataset.confirmar.trim()) return;
         if (form.dataset.confirmado === "si") return;   // ya lo confirmó: se envía normal
 
         evento.preventDefault();
