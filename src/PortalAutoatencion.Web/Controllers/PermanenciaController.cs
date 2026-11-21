@@ -30,13 +30,14 @@ public class PermanenciaController : Controller
     public async Task<IActionResult> Index([FromQuery] FiltroPermanencia filtro)
     {
         // Todas (para el resumen) y las filtradas (para la tabla)
-        var todas = await _permanencia.ObtenerAsync();
+        var todas = await _permanencia.ObtenerAsync(filtro);
         var hace30 = DateTime.Today.AddDays(-30);
 
         var modelo = new PermanenciaViewModel
         {
             Filtro = filtro,
-            Items = await _permanencia.ObtenerAsync(filtro),
+            //Items = await _permanencia.ObtenerAsync(filtro),
+            Items = todas,
             Clientes = await _permanencia.ObtenerClientesAsync(),
             TotalOrdenes = todas.Count,
             PorVencer = todas.Count(i => i.Estado == EstadoAduanero.PorVencer),

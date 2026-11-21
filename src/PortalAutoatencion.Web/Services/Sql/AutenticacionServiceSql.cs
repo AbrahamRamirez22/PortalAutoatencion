@@ -5,6 +5,7 @@ using Microsoft.Extensions.Logging;
 using PortalAutoatencion.Web.Data;
 using PortalAutoatencion.Web.Entities;
 using PortalAutoatencion.Web.Models;
+using PortalAutoatencion.Web.Services.Reporte;
 
 namespace PortalAutoatencion.Web.Services.Sql;
 
@@ -55,7 +56,7 @@ public class AutenticacionServiceSql : IAutenticacionService
         }
 
         var correoNormalizado = correo.Trim();
-        var ahora = DateTime.UtcNow;
+        var ahora = HoraLocal.Ahora();
 
         // 1. Buscar al usuario junto con su empresa cliente
         var usuario = await _context.Set<UsuarioPortal>()
@@ -197,42 +198,7 @@ public class AutenticacionServiceSql : IAutenticacionService
         string accion = "Iniciar sesión")
     {
         await _bitacoraService.CrearBitacoraAsync(accion,"Autenticación", "UsuarioPortal", idUsuario?.ToString() ?? "", resultado, detalle,idUsuario, usuarioIntentado);
-
-        /*var bitacora = new Bitacora
-        {
-            IdUsuarioPortal = idUsuario,
-            UsuarioIntentado = Cortar(usuarioIntentado, 150),
-            Accion = accion,
-            Modulo = "Autenticación",
-            EntidadAfectada = "UsuarioPortal",
-            RegistroAfectadoId = idUsuario?.ToString(),
-            Resultado = resultado, // CHECK: 'Exitoso' o 'Fallido'
-            DireccionIp = Cortar(ObtenerIp(), 45),
-            UserAgent = Cortar(_httpContextAccessor.HttpContext?.Request.Headers.UserAgent.ToString() ?? "Portal Web", 300),
-            Detalle = Cortar(detalle, 1000),
-            FechaHora = DateTime.UtcNow
-        };
-
-        try
-        {
-            _context.Set<Bitacora>().Add(bitacora);
-            await _context.SaveChangesAsync();
-        }
-        catch (Exception ex)
-        {
-            _context.Entry(bitacora).State = EntityState.Detached; // no dejar la fila fallida pendiente
-            _logger.LogError(ex, "No se pudo registrar la bitácora de autenticación");
-        }*/
     }
-    /*
-    private string ObtenerIp()
-    {
-        var ip = _httpContextAccessor.HttpContext?.Connection.RemoteIpAddress?.ToString() ?? "0.0.0.0";
-        return ip == "::1" ? "127.0.0.1" : ip;
-    }
-
-    private static string Cortar(string texto, int max) => texto.Length > max ? texto[..max] : texto;
-    */
     private static DateTime ALima(DateTime utc) =>
         TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(utc, DateTimeKind.Utc), ZonaLima);
 

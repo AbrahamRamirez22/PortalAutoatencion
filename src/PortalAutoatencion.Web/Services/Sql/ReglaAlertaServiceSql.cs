@@ -8,6 +8,7 @@
 using Microsoft.EntityFrameworkCore;
 using PortalAutoatencion.Web.Data;
 using PortalAutoatencion.Web.Entities;
+using PortalAutoatencion.Web.Models;
 using PortalAutoatencion.Web.Models.Alertas;
 
 namespace PortalAutoatencion.Web.Services.Sql;
@@ -63,7 +64,7 @@ public class ReglaAlertaServiceSql : IReglaAlertaService
         {
             DiasAnticipacion = diasAnticipacion,
             IsActivo = true,
-            FechaRegistro = DateTime.UtcNow
+            FechaRegistro = HoraLocal.Ahora()
         };
 
         _context.Set<ReglaAlertaPermanencium>().Add(regla);
@@ -84,10 +85,17 @@ public class ReglaAlertaServiceSql : IReglaAlertaService
     {
         var regla = await _context.Set<ReglaAlertaPermanencium>().FindAsync(idRegla);
         if (regla is null)
+        {
+            //registrar bitacora
+            await RegistrarBitacora("Cambiar Estado Regla", "Reglas de Alerta", "Fallido", $"No se encontró la regla con Id {idRegla}", idRegla.ToString());
             return ResultadoOperacion.Error("La regla ya no existe.");
+        }
 
         regla.IsActivo = activo;
         await _context.SaveChangesAsync();
+
+        //registrar bitacora
+        await RegistrarBitacora("Cambiar Estado Regla", "Reglas de Alerta", "Exitoso", $"Se {(activo ? "activó" : "desactivó")} la regla de {regla.DiasAnticipacion} días.", regla.IdRegla.ToString());
 
         return ResultadoOperacion.Ok(activo
             ? $"Se activó la regla de {regla.DiasAnticipacion} días."

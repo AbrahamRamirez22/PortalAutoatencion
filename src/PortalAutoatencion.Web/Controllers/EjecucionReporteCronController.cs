@@ -17,10 +17,11 @@ namespace PortalAutoatencion.Web.Controllers
     {
         private readonly IEjecucionReporteService _svc;
         private readonly ReportesSettings _cfg;
+        private readonly IAlertaAduaneraService _alertas;
 
-        public EjecucionReporteCronController( IEjecucionReporteService  svc, IOptions<ReportesSettings> cfg)
+        public EjecucionReporteCronController( IEjecucionReporteService  svc, IOptions<ReportesSettings> cfg, IAlertaAduaneraService alertas)
         {
-            _svc = svc; _cfg = cfg.Value;
+            _svc = svc; _cfg = cfg.Value; _alertas = alertas;
         }
 
         [HttpPost("ejecutar")]
@@ -30,7 +31,14 @@ namespace PortalAutoatencion.Web.Controllers
 
             // CancellationToken.None: si el cron corta la conexión, el envío en curso no se aborta a la mitad.
             var resultado = await _svc.EjecutarCicloAsync(CancellationToken.None);
-            return Ok(resultado);
+
+
+            //alertas aduaneras
+            object alertas;
+
+            try { alertas = await _alertas.EjecutarAsync(CancellationToken.None); } 
+            catch (Exception ex) { alertas = new { error = ex.Message }; }
+            return Ok(new { resultado, alertas });
         }
 
         private bool ClaveValida(string recibida)

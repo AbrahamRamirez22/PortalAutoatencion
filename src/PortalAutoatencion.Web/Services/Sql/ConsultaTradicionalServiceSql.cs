@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Win32;
 using PortalAutoatencion.Web.Data;
 using PortalAutoatencion.Web.Entities;
+using PortalAutoatencion.Web.Models;
 using PortalAutoatencion.Web.Models.Consultas;
 using System.Reflection.Metadata.Ecma335;
 using static PortalAutoatencion.Web.Services.Fake.DatosPrueba;
@@ -90,8 +91,8 @@ namespace PortalAutoatencion.Web.Services.Sql
                 return ResultadoOperacion.Error("El usuario no es válido.");
 
             // 2. Fecha: hoy por defecto; no puede ser futura
-            var fecha = datos.FechaSolicitud ?? DateTime.Now;
-            if (fecha.Date > DateTime.Today)
+            var fecha = datos.FechaSolicitud ?? HoraLocal.Ahora();
+            if (fecha.Date > HoraLocal.Ahora().Date)
                 return await Resultado(ResultadoOperacion.Error("La fecha de la consulta no puede ser futura."));
 
             // 3. Guardar

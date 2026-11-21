@@ -8,6 +8,7 @@ namespace PortalAutoatencion.Web.Services.Sql
     {
         private readonly PortalDbContext _db;
         private readonly IBitacoraService _bitacoraService;
+        private List<PermanenciaItem> ListaClientesEnPermanencia= new();
         public PermanenciaServiceSql(PortalDbContext db, IBitacoraService bitacoraService)
         {
             _db = db;
@@ -20,7 +21,12 @@ namespace PortalAutoatencion.Web.Services.Sql
                 .Where(r => r.IsActivo).Select(r => r.DiasAnticipacion).ToListAsync();
 
             var items = await _db.OrdenIngresos
-                .Where(o => o.IsAduanero && o.FechaVencimientoRegimen != null)
+                .Where(o =>
+                    (o.IsAduanero && o.FechaVencimientoRegimen != null) &&
+                    (o.IdClienteNavigation.IsPortalActivo) &&
+                    (filtro == null ||
+                    (filtro.IdCliente == null || o.IdCliente == filtro.IdCliente)
+                    ))
                 .Select(o => new PermanenciaItem
                 {
                     IdOrdenIngreso = o.IdOrdenIngreso,
@@ -44,6 +50,7 @@ namespace PortalAutoatencion.Web.Services.Sql
                         }).ToList()
                 })
                 .Where(i => i.SaldoBultos > 0)
+                .OrderByDescending(x => x.FechaVencimientoRegimen)
                 .ToListAsync();
 
             foreach (var item in items)
@@ -79,18 +86,24 @@ namespace PortalAutoatencion.Web.Services.Sql
                 }
             }
             //obtención de permanencias exitosa, registro en bitácora
-                await RegistrarBitacora("Exitoso", "Consulta de permanencias" + (filtro != null ? $" con filtro" : ""), filtro);
+            await RegistrarBitacora("Exitoso", "Consulta de permanencias" + (filtro != null ? $" con filtro" : ""), filtro);
             //
             //
+            ListaClientesEnPermanencia = items.GroupBy(i => i.IdCliente)
+                .Select(g => new PermanenciaItem
+                {
+                    IdCliente = g.Key,
+                    Cliente = g.First().Cliente
+                }).ToList();
             return items.OrderBy(i => i.DiasRestantes).ToList();
         }
 
         public async Task<List<ClienteOpcion>> ObtenerClientesAsync()
         {
-            var ordenes = await ObtenerAsync();
-            return await _db.Clientes
-                .Where(x => ordenes.Select(o => o.IdCliente).Contains(x.IdCliente))
-                .Select(x => new ClienteOpcion(IdCliente: x.IdCliente, Nombre: x.NombreCliente) { }).ToListAsync();
+            return await Task.FromResult(ListaClientesEnPermanencia
+                .Select(c => new ClienteOpcion(IdCliente: c.IdCliente, Nombre: c.Cliente))
+                .OrderBy(c=> c.Nombre)
+                .ToList());
         }
         private async Task RegistrarBitacora(string resultado, string detalle, FiltroPermanencia? filtro)
         {

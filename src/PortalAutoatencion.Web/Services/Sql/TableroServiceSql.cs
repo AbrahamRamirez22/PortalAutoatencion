@@ -87,28 +87,6 @@ namespace PortalAutoatencion.Web.Services.Sql
                 && c.Fecha >= hoy
                 && (c.Estado == "Aprobada" || c.Estado == "Pendiente"),
                 max: 4);
-            /*var citas = await (from c in _db.Cita.AsNoTracking()
-                               where c.IdCliente == idCliente
-                                  && c.Fecha >= hoy
-                                  && (c.Estado == "Aprobada" || c.Estado == "Pendiente")
-                               join f in _db.FranjaHoraria on c.IdFranjaHoraria equals f.IdFranjaHoraria
-                               join cl in _db.Clientes on c.IdCliente equals cl.IdCliente
-                               orderby c.Fecha, f.HoraInicio
-                               select new
-                               {
-                                   c.IdCita,
-                                   c.Codigo,
-                                   cl.NombreCliente,
-                                   c.Fecha,
-                                   f.HoraInicio,
-                                   c.TipoOperacion,
-                                   c.PlacaVehiculo,
-                                   c.NombreConductor,
-                                   c.LicenciaConductor,
-                                   c.Estado
-                               })
-                              .Take(4)
-                              .ToListAsync();*/
 
             var nombreCliente = await _db.Clientes
                 .AsNoTracking()
@@ -175,46 +153,7 @@ namespace PortalAutoatencion.Web.Services.Sql
                 Estado = x.Estado,
             }).ToList();
         }
-        /* private List<(int IdCliente, CitaItem Item)> CitasConHora()
-         {
-             var datos = (from c in _db.Cita
-                          join f in _db.FranjaHoraria on c.IdFranjaHoraria equals f.IdFranjaHoraria
-                          join cl in _db.Clientes on c.IdCliente equals cl.IdCliente
-                          orderby c.Fecha, f.HoraInicio
-                          select new
-                          {
-                              c.IdCliente,
-                              c.IdCita,
-                              c.Codigo,
-                              cl.NombreCliente,
-                              c.Fecha,
-                              f.HoraInicio,
-                              c.TipoOperacion,
-                              c.PlacaVehiculo,
-                              c.NombreConductor,
-                              c.LicenciaConductor,
-                              c.Estado,
-                          })
-                         .ToList();
-
-             return datos
-                 .Select(x => (x.IdCliente, new CitaItem
-                 {
-                     IdCita = x.IdCita,
-                     Codigo = x.Codigo,
-                     NombreCliente = x.NombreCliente,
-                     Fecha = x.Fecha.ToDateTime(TimeOnly.MinValue),
-                     HoraInicio = x.HoraInicio.ToTimeSpan(),
-                     TipoOperacion = x.TipoOperacion,
-                     PlacaVehiculo = x.PlacaVehiculo,
-                     NombreConductor = x.NombreConductor,
-                     LicenciaConductor = x.LicenciaConductor,
-                     Estado = x.Estado,
-                 }))
-                 .ToList();
-         }*/
-
-
+    
         // ------------------------------------------------------------
         // Tablero del Operador de Almacén (citas de hoy)
         // ------------------------------------------------------------
@@ -242,36 +181,9 @@ namespace PortalAutoatencion.Web.Services.Sql
         // ------------------------------------------------------------
         public async Task<TableroOperacionesViewModel> ObtenerTableroOperacionesAsync()
         {
-            // Órdenes por vencer de todos los clientes (por orden, igual que Existencias)
-           // var lotesPorVencer = 0;
-            /*foreach (var cliente in _db.Clientes)
-            {
-                lotesPorVencer += OrdenExistencia.Agrupar(await _existencias.ObtenerExistenciasAsync(cliente.IdCliente))
-                    .Count(o => o.Estado == EstadoAduanero.PorVencer);
-            }*/
-            /*var clientes = await _db.Clientes
-                .AsNoTracking()
-                .Select(c => c.IdCliente)
-                .ToListAsync();
-
-            foreach (var idCliente in clientes)
-            {
-                var existencias = await _existencias
-                    .ObtenerExistenciasAsync(idCliente, null,true);
-
-                var ordenes = OrdenExistencia.Agrupar(existencias);
-
-                lotesPorVencer += ordenes.Count(
-                    o => o.Estado == EstadoAduanero.PorVencer);
-            }*/
             var lotesPorVencer = await _existencias.CantidadLotesPorvencerAsync();
 
             var pendientes = await ObtenerCitasAsync(c => c.Estado == "Pendiente");
-            /*var pendientes = CitasConHora()
-                .Where(c => c.Item.Estado == "Pendiente")
-                .Select(c => c.Item)
-                .ToList();*/
-
 
             return new TableroOperacionesViewModel
             {

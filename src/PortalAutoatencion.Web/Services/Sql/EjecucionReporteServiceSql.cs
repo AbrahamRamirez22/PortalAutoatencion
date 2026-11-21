@@ -3,6 +3,7 @@ using Microsoft.Extensions.Options;
 using MimeKit;
 using PortalAutoatencion.Web.Data;
 using PortalAutoatencion.Web.Entities;
+using PortalAutoatencion.Web.Models;
 using PortalAutoatencion.Web.Services.Reporte;
 using System.Net;
 
@@ -104,7 +105,7 @@ namespace PortalAutoatencion.Web.Services.Sql
 
         public async Task<(bool Ok, string Mensaje)> EnviarAhoraAsync(int id, int? idUsuarioPortal, CancellationToken ct = default)
         {
-            await _lock.WaitAsync(ct);
+            await _lock.WaitAsync(ct); // _lock se usa para evitar que el cron y un usuario manual envíen simultáneamente la misma ejecución (doble envío)
             try
             {
                 var (estado, error) = await ProcesarAsync(id, idUsuarioPortal, ct);

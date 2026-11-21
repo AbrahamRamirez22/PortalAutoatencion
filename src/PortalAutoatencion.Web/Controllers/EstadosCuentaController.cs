@@ -42,7 +42,7 @@ public class EstadosCuentaController : Controller
         var facturas = todas.Where(f => f.Moneda == monedaElegida);
         if (desde is not null) facturas = facturas.Where(f => f.FechaEmision.Date >= desde.Value.Date);
         if (hasta is not null) facturas = facturas.Where(f => f.FechaEmision.Date <= hasta.Value.Date);
-        var lista = facturas.OrderBy(f => f.FechaEmision).ToList();
+        var lista = facturas.OrderByDescending(f => f.IdFacturado).ToList();
 
         // 4. Saldo pendiente según su antigüedad
         var conSaldo = lista.Where(f => f.Saldo > 0).ToList();

@@ -17,7 +17,7 @@ public class ReportesViewModel
     // Resumen (envíos de los últimos 30 días)
     public int Activos => Reportes.Count(r => r.Activo);
     public List<EjecucionItem> EnviosRecientes =>
-        Reportes.SelectMany(r => r.Ejecuciones).Where(e => e.FechaLimite >= DateTime.Today.AddDays(-30)).ToList();
+        Reportes.SelectMany(r => r.Ejecuciones).Where(e => e.FechaLimite >= HoraLocal.Ahora().Date.AddDays(-30)).ToList();
     public int EnviadosEnPlazo => EnviosRecientes.Count(e => e.PlazoCumplido == true);
     public int ConProblema => EnviosRecientes.Count(e => e.Estado == EstadoEjecucion.Fallido || e.PlazoCumplido == false);
 
