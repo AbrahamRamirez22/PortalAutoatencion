@@ -20,61 +20,36 @@ namespace PortalAutoatencion.Web.Services.Sql
 
         public async Task<List<AutorizacionRetiroItem>> ObtenerDespachosAsync(int idCliente, DespachosFiltro? filtro = null)
         {
-            var query = _db.AutorizacionRetiros
-                .AsNoTracking()
-                .Where(a => a.IdCliente == idCliente);
-
-            // ------------------------------------------------------------
-            // Filtros que pueden ejecutarse directamente en SQL
-            // ------------------------------------------------------------
-            if (filtro is not null)
-            {
-                // Rango de fechas
-                if (filtro.Desde.HasValue)
-                {
-                    var desde = filtro.Desde.Value.Date;
-                    query = query.Where(a =>
-                        a.FechaAutorizacion >= desde);
-                }
-                if (filtro.Hasta.HasValue)
-                {
-                    // Incluye todo el día seleccionado
-                    var hasta = filtro.Hasta.Value.Date.AddDays(1);
-                    query = query.Where(a =>
-                        a.FechaAutorizacion < hasta);
-                }
-
-                // Búsqueda por autorización, producto, lote o guía
-                if (!string.IsNullOrWhiteSpace(filtro.Buscar))
-                {
-                    var texto = filtro.Buscar.Trim();
-
-                    query = query.Where(a =>
-                        a.Correlativo.Contains(texto) ||
-
-                        _db.DetAutorizacionRetiros.Any(d =>
-                            d.IdAutorizacionRetiro == a.IdAutorizacionRetiro &&
-                            (
-                                d.IdDetOrdenIngresoNavigation.IdProductoNavigation.CodigoProducto.Contains(texto) ||
-
-                                d.IdDetOrdenIngresoNavigation.DescripcionProducto1.Contains(texto) ||
-
-                                (d.IdDetOrdenIngresoNavigation.Lote != null && d.IdDetOrdenIngresoNavigation.Lote.Contains(texto)) ||
-
-                                (d.SerieGuia != null && d.SerieGuia.Contains(texto)) ||
-
-                                (d.NumeroGuia != null && d.NumeroGuia.Contains(texto)) ||
-
-                                (d.SerieGuia != null && d.NumeroGuia != null && (d.SerieGuia + "-" + d.NumeroGuia).Contains(texto))
-                            )
-                        )
-                    );
-                }
-            }
-            // Obtener autorizaciones
-            var autorizaciones = await query
-                .OrderByDescending(a => a.FechaAutorizacion)
-                .ToListAsync();
+            var autorizaciones = await _db.AutorizacionRetiros
+               .AsNoTracking()
+               .Where(a => a.IdCliente == idCliente && !a.IsAnulada &&
+               (filtro == null ? true :
+               ((filtro.Desde.HasValue ? a.FechaAutorizacion >= filtro.Desde.Value.Date : true) &&
+               (filtro.Hasta.HasValue ? a.FechaAutorizacion <= filtro.Hasta.Value.Date : true) &&
+               (!string.IsNullOrWhiteSpace(filtro.Buscar) ?
+                   (a.Correlativo.Contains(filtro.Buscar) ||
+                   _db.AutorizacionRetiros
+                   .Any(ar => ar.IdAutorizacionRetiro == a.IdAutorizacionRetiro &&
+                       _db.DetAutorizacionRetiros
+                       .Any(d =>
+                           d.IdAutorizacionRetiro == ar.IdAutorizacionRetiro &&
+                               (
+                                   d.IdDetOrdenIngresoNavigation.IdProductoNavigation.CodigoProducto.Contains(filtro.Buscar) ||
+                                   d.IdDetOrdenIngresoNavigation.DescripcionProducto1.Contains(filtro.Buscar) ||
+                                   (d.IdDetOrdenIngresoNavigation.Lote != null && d.IdDetOrdenIngresoNavigation.Lote.Contains(filtro.Buscar)) ||
+                                   (d.SerieGuia != null && d.SerieGuia.Contains(filtro.Buscar)) ||
+                                   (d.NumeroGuia != null && d.NumeroGuia.Contains(filtro.Buscar)) ||
+                                   (d.SerieGuia != null && d.NumeroGuia != null && (d.SerieGuia + "-" + d.NumeroGuia).Contains(filtro.Buscar))
+                               )
+                           )
+                       )
+                   ) : true)
+               )
+               )
+               )
+               .OrderByDescending(a => a.FechaAutorizacion)
+               .ToListAsync();
+            ;
 
             if (autorizaciones.Count == 0)
                 return new List<AutorizacionRetiroItem>();
@@ -171,7 +146,7 @@ namespace PortalAutoatencion.Web.Services.Sql
                 .AsNoTracking()
                 .FirstOrDefaultAsync(a =>
                     a.IdCliente == idCliente &&
-                    a.IdAutorizacionRetiro == idAutorizacionRetiro);
+                    a.IdAutorizacionRetiro == idAutorizacionRetiro && !a.IsAnulada);
 
             if (autorizacion is null)
             {

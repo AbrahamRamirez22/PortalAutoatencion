@@ -20,7 +20,7 @@ namespace PortalAutoatencion.Web.Services.Sql
 
         public async Task<List<FacturaItem>> ObtenerFacturasAsync(int idCliente, FacturasFiltro? filtro = null)
         {
-            var facturas = _db.Facturados.Where(x => x.IdCliente == idCliente)
+            var facturas = _db.Facturados.Where(x => x.IdCliente == idCliente && !x.IsAnulado)
                 .OrderByDescending(f => f.FechaEmision)
                 .Select(f => new FacturaItem
                 {

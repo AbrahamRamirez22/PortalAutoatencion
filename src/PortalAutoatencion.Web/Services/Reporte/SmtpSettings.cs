@@ -16,6 +16,9 @@
     {
         public string CronKey { get; set; } = "";               // valor esperado en la cabecera X-Cron-Key
         public string RutaArchivos { get; set; } = "App_Data/reportes";
+
+        public int HoraInicioAlertas { get; set; } = 0;   // las alertas salen desde esta hora de Lima 8pm
+        public string? CorreoPruebas { get; set; }        // si tiene valor, TODAS las alertas van solo a este correo
     }
 
     /// <summary>Hora de Lima (UTC-5). Todas las fechas del módulo se guardan con esta hora, no la del servidor.</summary>

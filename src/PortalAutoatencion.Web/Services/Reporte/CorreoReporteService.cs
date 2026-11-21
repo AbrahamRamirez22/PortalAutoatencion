@@ -29,5 +29,21 @@ namespace PortalAutoatencion.Web.Services.Reporte
             await client.SendAsync(msg, ct);
             await client.DisconnectAsync(true, ct);
         }
+
+        public async Task EnviarSinAdjuntoAsync(IEnumerable<string> para, string asunto, string cuerpoHtml, CancellationToken ct = default)
+        {
+            var msg = new MimeMessage();
+            msg.From.Add(new MailboxAddress(_smtp.NombreRemitente, _smtp.Remitente));
+            foreach (var d in para) msg.To.Add(MailboxAddress.Parse(d));
+            msg.Subject = asunto;
+            msg.Body = new BodyBuilder { HtmlBody = cuerpoHtml }.ToMessageBody();
+
+            using var client = new SmtpClient { Timeout = 30_000 };
+            var seguridad = _smtp.Puerto == 465 ? SecureSocketOptions.SslOnConnect : SecureSocketOptions.StartTls;
+            await client.ConnectAsync(_smtp.Servidor, _smtp.Puerto, seguridad, ct);
+            await client.AuthenticateAsync(_smtp.Usuario, _smtp.Password, ct);
+            await client.SendAsync(msg, ct);
+            await client.DisconnectAsync(true, ct);
+        }
     }
 }

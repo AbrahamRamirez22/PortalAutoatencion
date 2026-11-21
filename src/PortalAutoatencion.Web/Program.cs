@@ -72,8 +72,10 @@ builder.Services.AddScoped<IEjecucionReporteService, EjecucionReporteServiceSql>
 //envío de correos
 //builder.Services.Configure<SmtpSettings>(builder.Configuration.GetSection("Smtp"));
 if (builder.Configuration.GetValue<bool>("Smtp:Habilitado") && usarBaseDatos)
+{
     builder.Services.AddScoped<IEnvioCorreoService, EnvioCorreoServiceSmtp>();
-else
+    builder.Services.AddScoped<IAlertaAduaneraService, AlertaAduaneraServiceSql>();
+} else
     builder.Services.AddScoped<IEnvioCorreoService, EnvioCorreoServiceFake>();
 //
 if (usarBaseDatos)

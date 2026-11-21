@@ -100,10 +100,6 @@ namespace PortalAutoatencion.Web.Services.Sql
 
         public async Task<List<ClienteOpcion>> ObtenerClientesAsync()
         {
-            /*var ordenes = await ObtenerAsync();
-            return await _db.Clientes
-                .Where(x => ordenes.Select(o => o.IdCliente).Contains(x.IdCliente))
-                .Select(x => new ClienteOpcion(IdCliente: x.IdCliente, Nombre: x.NombreCliente) { }).ToListAsync();*/
             return await Task.FromResult(ListaClientesEnPermanencia
                 .Select(c => new ClienteOpcion(IdCliente: c.IdCliente, Nombre: c.Cliente))
                 .OrderBy(c=> c.Nombre)
