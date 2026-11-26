@@ -296,10 +296,10 @@ namespace PortalAutoatencion.Web.Services.Sql
         {
             var tramos = new (string Texto, decimal Monto, string Color)[]
             {
-        ("Por vencer",             m.PorVencer,     "#15803D"),
-        ("Vencido 1 a 30 días",    m.Vencido1a30,   "#EAB308"),
-        ("Vencido 31 a 60 días",   m.Vencido31a60,  "#DC2626"),
-        ("Vencido más de 60 días", m.VencidoMas60,  "#111827"),
+                ("Por vencer",             m.PorVencer,     "#15803D"),
+                ("Vencido 1 a 30 días",    m.Vencido1a30,   "#EAB308"),
+                ("Vencido 31 a 60 días",   m.Vencido31a60,  "#DC2626"),
+                ("Vencido más de 60 días", m.VencidoMas60,  "#111827"),
             };
 
             c.Border(1).BorderColor(ColorBorde).Padding(10).Column(col =>
