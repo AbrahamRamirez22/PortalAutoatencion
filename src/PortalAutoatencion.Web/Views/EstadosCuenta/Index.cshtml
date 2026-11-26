@@ -27,41 +27,49 @@
             @Model.NombreCliente · Al @Model.FechaCorte.ToString("dd/MM/yyyy") · @periodo
         </p>
     </div>
-    <button type="button" class="btn btn-portal no-imprimir" onclick="window.print()">
+    @*  <button type="button" class="btn btn-portal no-imprimir" onclick="window.print()">
         <i class="bi bi-download"></i> Descargar PDF
-    </button>
+    </button> *@
+    <a asp-action="DescargarPdf"
+       asp-route-moneda="@Model.Moneda"
+       asp-route-desde="@Model.Desde?.ToString("yyyy-MM-dd")"
+       asp-route-hasta="@Model.Hasta?.ToString("yyyy-MM-dd")"
+       target="_blank"
+       class="btn btn-portal no-imprimir">
+        <i class="bi bi-download"></i> Descargar PDF
+    </a>
 </div>
 
 @* ======================== 2. Moneda y periodo ======================== *@
 <section class="tarjeta mb-4 no-imprimir">
-<form method="get" asp-action="Index" class="filtros border-0">
-    <div class="btn-group" role="group" aria-label="Moneda">
-        @foreach (var moneda in new[] { "PEN", "USD" })
+    <form method="get" asp-action="Index" class="filtros border-0">
+        <div class="btn-group" role="group" aria-label="Moneda">
+            @foreach (var moneda in new[] { "PEN", "USD" })
+            {
+                <a asp-action="Index" asp-route-moneda="@moneda"
+                   asp-route-desde="@Model.Desde?.ToString("yyyy-MM-dd")" asp-route-hasta="@Model.Hasta?.ToString("yyyy-MM-dd")"
+                   class="btn @(Model.Moneda == moneda ? "btn-portal" : "btn-outline-portal")">
+                    @(moneda == "PEN" ? "Soles" : "Dólares")
+                </a>
+            }
+        </div>
+        <input type="hidden" name="moneda" value="@Model.Moneda" />
+
+        <div class="filtro-fecha">
+            <label for="desde">Desde</label>
+            <input type="date" id="desde" name="desde" value="@Model.Desde?.ToString("yyyy-MM-dd")" class="form-control" />
+        </div>
+        <div class="filtro-fecha">
+            <label for="hasta">Hasta</label>
+            <input type="date" id="hasta" name="hasta" value="@Model.Hasta?.ToString("yyyy-MM-dd")" class="form-control" />
+        </div>
+
+        <button type="submit" class="btn btn-portal">Ver periodo</button>
+        @if (Model.Desde is not null || Model.Hasta is not null)
         {
-            <a asp-action="Index" asp-route-moneda="@moneda"
-               asp-route-desde="@Model.Desde?.ToString("yyyy-MM-dd")" asp-route-hasta="@Model.Hasta?.ToString("yyyy-MM-dd")"
-               class="btn @(Model.Moneda == moneda ? "btn-portal" : "btn-outline-portal")">
-                @(moneda == "PEN" ? "Soles" : "Dólares")
-            </a>
+            <a asp-action="Index" asp-route-moneda="@Model.Moneda" class="btn btn-outline-portal">Todo</a>
         }
-    </div>
-    <input type="hidden" name="moneda" value="@Model.Moneda" />
-
-    <div class="filtro-fecha">
-        <label for="desde">Desde</label>
-        <input type="date" id="desde" name="desde" value="@Model.Desde?.ToString("yyyy-MM-dd")" class="form-control" />
-    </div>
-    <div class="filtro-fecha">
-        <label for="hasta">Hasta</label>
-        <input type="date" id="hasta" name="hasta" value="@Model.Hasta?.ToString("yyyy-MM-dd")" class="form-control" />
-    </div>
-
-    <button type="submit" class="btn btn-portal">Ver periodo</button>
-    @if (Model.Desde is not null || Model.Hasta is not null)
-    {
-        <a asp-action="Index" asp-route-moneda="@Model.Moneda" class="btn btn-outline-portal">Todo</a>
-    }
-</form>
+    </form>
 </section>
 
 @if (Model.Comprobantes.Count == 0)
@@ -72,8 +80,7 @@
             <p>No tienes comprobantes en @(Model.Moneda == "USD" ? "dólares" : "soles") en ese periodo.</p>
         </div>
     </section>
-}
-else
+} else
 {
     @* ======================== 3. Resumen ======================== *@
     <div class="row g-3 mb-4">

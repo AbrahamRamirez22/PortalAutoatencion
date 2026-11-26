@@ -13,6 +13,11 @@ namespace PortalAutoatencion.Web.Services.Fake;
 
 public class FacturaServiceFake : IFacturaService
 {
+    public byte[] GenerarEstadoCuentaPdf(EstadoCuentaViewModel modelo)
+    {
+        throw new NotImplementedException();
+    }
+
     // ------------------------------------------------------------
     // Facturas del cliente (más recientes primero)
     // ------------------------------------------------------------
