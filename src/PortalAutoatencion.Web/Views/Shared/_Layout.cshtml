@@ -11,8 +11,8 @@
     var nombreCliente = User.FindFirstValue("NombreCliente");
     var perfil = User.FindFirstValue(ClaimTypes.Role);
 
-    // Fecha de hoy con solo la primera letra en mayúscula
-    var fecha = DateTime.Today.ToString("dddd, d 'de' MMMM 'de' yyyy");
+    // Fecha de hoy en Lima (el servidor está en Europa) con solo la primera letra en mayúscula
+    var fecha = HoraPeru.Hoy.ToString("dddd, d 'de' MMMM 'de' yyyy", new System.Globalization.CultureInfo("es-PE"));
     fecha = char.ToUpper(fecha[0]) + fecha[1..];
 }
 <!DOCTYPE html>
