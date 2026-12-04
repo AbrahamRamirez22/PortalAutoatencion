@@ -2,4 +2,7 @@
   <Folder Name="/src/">
     <Project Path="src/PortalAutoatencion.Web/PortalAutoatencion.Web.csproj" />
   </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/PortalAutoatencion.Tests/PortalAutoatencion.Tests.csproj" />
+  </Folder>
 </Solution>
