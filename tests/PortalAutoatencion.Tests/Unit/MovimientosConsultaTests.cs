@@ -1,0 +1,41 @@
+// ============================================================
+// MovimientosConsultaTests
+// PU-07 · Estado de un despacho (autorización de retiro)
+// Trazabilidad: CU04 Consultar despachos · RN01–RN02
+// Prueba AutorizacionRetiroItem.Estado:
+//  - Sin constancia de salida        → Pendiente de retiro
+//  - Entregó menos de lo autorizado  → Entrega parcial
+//  - Entregó todo lo autorizado      → Entregado
+// ============================================================
+
+using PortalAutoatencion.Web.Models.Despachos;
+
+namespace PortalAutoatencion.Tests.Unit;
+
+public class MovimientosConsultaTests
+{
+    [Theory]
+    [InlineData(false, 100, 0, EstadoDespacho.Pendiente)]    // aún sin constancia
+    [InlineData(false, 100, 100, EstadoDespacho.Pendiente)]  // sin constancia manda, aunque haya cifra
+    [InlineData(true, 100, 60, EstadoDespacho.Parcial)]      // faltan 40 bultos
+    [InlineData(true, 100, 99, EstadoDespacho.Parcial)]      // borde: falta 1 bulto
+    [InlineData(true, 100, 100, EstadoDespacho.Entregado)]   // borde: entregó exacto
+    [InlineData(true, 100, 105, EstadoDespacho.Entregado)]   // entregó de más
+    public void Estado_ConstanciaYBultos_DevuelveEstadoCorrecto(
+        bool tieneConstancia, int autorizados, int entregados, string esperado)
+    {
+        // Arrange
+        var despacho = new AutorizacionRetiroItem
+        {
+            TieneConstancia = tieneConstancia,
+            TotalBultos = autorizados,
+            TotalEntregados = entregados
+        };
+
+        // Act
+        var estado = despacho.Estado;
+
+        // Assert
+        Assert.Equal(esperado, estado);
+    }
+}
