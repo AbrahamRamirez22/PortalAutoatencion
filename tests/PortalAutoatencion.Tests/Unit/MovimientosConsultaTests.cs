@@ -9,6 +9,8 @@
 // ============================================================
 
 using PortalAutoatencion.Web.Models.Despachos;
+using PortalAutoatencion.Web.Models;
+using PortalAutoatencion.Web.Models.Ingresos;
 
 namespace PortalAutoatencion.Tests.Unit;
 
@@ -37,5 +39,31 @@ public class MovimientosConsultaTests
 
         // Assert
         Assert.Equal(esperado, estado);
+    }
+
+    // ============================================================
+    // PU-10 · Plazo aduanero de una orden de ingreso
+    // Trazabilidad: CU03 Consultar ingresos · RN01–RN02
+    // Prueba OrdenIngresoItem: una orden nacionalizada no tiene plazo
+    // (el vencimiento no aplica) y una aduanera toma su estado.
+    // ============================================================
+    [Theory]
+    [InlineData(null, null, EstadoAduanero.Nacionalizado)]   // nacionalizada: no aplica
+    [InlineData(45, 45, EstadoAduanero.EnPlazo)]
+    [InlineData(30, 30, EstadoAduanero.PorVencer)]           // borde de la alerta
+    [InlineData(0, 0, EstadoAduanero.PorVencer)]             // vence hoy
+    [InlineData(-5, -5, EstadoAduanero.Vencido)]
+    public void OrdenIngreso_FechaVencimiento_CalculaDiasYEstado(int? diasVencimiento, int? diasEsperados, string estadoEsperado)
+    {
+        // Arrange
+        var orden = new OrdenIngresoItem
+        {
+            EsAduanero = diasVencimiento is not null,
+            FechaVencimientoRegimen = diasVencimiento is null ? null : DateTime.Today.AddDays(diasVencimiento.Value)
+        };
+
+        // Act + Assert
+        Assert.Equal(diasEsperados, orden.DiasRestantes);
+        Assert.Equal(estadoEsperado, orden.Estado);
     }
 }

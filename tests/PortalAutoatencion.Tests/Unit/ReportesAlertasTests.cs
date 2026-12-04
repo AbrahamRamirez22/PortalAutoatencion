@@ -41,4 +41,64 @@ public class ReportesAlertasTests
         // Assert
         Assert.Equal(esperado, cumplido);
     }
+
+    // ============================================================
+    // PU-12 · Resumen del PCR en la pantalla de reportes
+    // Trazabilidad: OE1 / indicador PCR (meta 100 %)
+    // Prueba ReportesViewModel: solo cuenta envíos de los últimos
+    // 30 días, calcula el % en plazo y los envíos con problema.
+    // También ReporteItem.Correos (destinatarios separados por ;).
+    // ============================================================
+    private static EjecucionItem Envio(int diasAtras, int minutosTarde, string estado = EstadoEjecucion.Enviado)
+    {
+        var limite = DateTime.Now.AddDays(-diasAtras);
+        return new EjecucionItem { FechaLimite = limite, FechaEnvio = limite.AddMinutes(minutosTarde), Estado = estado };
+    }
+
+    [Fact]
+    public void Resumen_EnviosDelMes_CalculaPorcentajeEnPlazo()
+    {
+        // Arrange: 4 envíos recientes (3 en plazo, 1 tarde) + 1 de hace 60 días (no cuenta)
+        var modelo = new ReportesViewModel
+        {
+            Reportes =
+            [
+                new ReporteItem { Activo = true,  Ejecuciones = [Envio(2, -10), Envio(9, 0)] },
+                new ReporteItem { Activo = true,  Ejecuciones = [Envio(5, -30), Envio(12, 45)] },
+                new ReporteItem { Activo = false, Ejecuciones = [Envio(60, 90)] },
+            ]
+        };
+
+        // Act + Assert
+        Assert.Equal(2, modelo.Activos);
+        Assert.Equal(4, modelo.EnviosRecientes.Count);     // el de hace 60 días queda fuera
+        Assert.Equal(3, modelo.EnviadosEnPlazo);
+        Assert.Equal(1, modelo.ConProblema);
+        Assert.Equal(75, modelo.PorcentajeEnPlazo);        // 3 de 4
+    }
+
+    [Fact]
+    public void Resumen_SinEnvios_PorcentajeCeroSinError()
+    {
+        // Arrange: sin envíos (denominador cero)
+        var modelo = new ReportesViewModel();
+
+        // Act + Assert
+        Assert.Equal(0, modelo.PorcentajeEnPlazo);
+    }
+
+    [Theory]
+    [InlineData("a@cliente.pe", 1)]
+    [InlineData("a@cliente.pe;b@cliente.pe", 2)]
+    [InlineData(" a@cliente.pe ; b@cliente.pe ; ", 2)]   // espacios y ; sobrante
+    [InlineData("", 0)]
+    public void Correos_ListaSeparadaPorPuntoYComa_SeparaDestinatarios(string correos, int esperado)
+    {
+        // Arrange
+        var reporte = new ReporteItem { CorreosDestinatarios = correos };
+
+        // Act + Assert
+        Assert.Equal(esperado, reporte.Correos.Length);
+        Assert.All(reporte.Correos, c => Assert.Equal(c.Trim(), c));
+    }
 }
