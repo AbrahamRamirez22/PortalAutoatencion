@@ -56,4 +56,49 @@ public class CitasClienteTests
         // Assert
         Assert.Equal(esperadoValido, esValido);
     }
+
+    // ============================================================
+    // PU-05 · Cálculo de cupos de una franja
+    // Trazabilidad: CU06 Solicitar cita · RN03 (cupos)
+    // ============================================================
+
+    // --- 1) Qué estados ocupan cupo ---
+    [Theory]
+    [InlineData(EstadoCita.Pendiente, true)]
+    [InlineData(EstadoCita.Aprobada, true)]
+    [InlineData(EstadoCita.Atendida, true)]
+    [InlineData(EstadoCita.Rechazada, false)]   // libera el cupo
+    [InlineData(EstadoCita.Cancelada, false)]   // libera el cupo
+    [InlineData(EstadoCita.NoAsistio, false)]
+    public void OcupanCupo_SegunEstado_SoloPendienteAprobadaYAtendida(string estado, bool esperadoOcupa)
+    {
+        // Act
+        var ocupa = EstadoCita.OcupanCupo.Contains(estado);
+
+        // Assert
+        Assert.Equal(esperadoOcupa, ocupa);
+    }
+
+    // --- 2) Cupos disponibles y si la franja se puede elegir ---
+    [Theory]
+    [InlineData(5, 2, false, 3, true)]    // quedan 3 cupos
+    [InlineData(5, 4, false, 1, true)]    // borde: queda el último cupo
+    [InlineData(5, 5, false, 0, false)]   // borde: franja llena
+    [InlineData(5, 7, false, 0, false)]   // sobreocupada: nunca negativo
+    [InlineData(0, 0, false, 0, false)]   // excepción con cierre (capacidad 0)
+    [InlineData(5, 0, true, 5, false)]    // hay cupos, pero la franja ya empezó
+    public void FranjaDisponible_CapacidadYOcupados_CalculaCupos(
+        int capacidad, int ocupados, bool yaPaso, int esperadoDisponibles, bool esperadoSePuedeElegir)
+    {
+        // Arrange
+        var franja = new FranjaDisponible { Capacidad = capacidad, Ocupados = ocupados, YaPaso = yaPaso };
+
+        // Act
+        var disponibles = franja.Disponibles;
+        var sePuedeElegir = franja.SePuedeElegir;
+
+        // Assert
+        Assert.Equal(esperadoDisponibles, disponibles);
+        Assert.Equal(esperadoSePuedeElegir, sePuedeElegir);
+    }
 }
