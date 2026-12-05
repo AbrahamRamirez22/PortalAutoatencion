@@ -101,4 +101,70 @@ public class CitasClienteTests
         Assert.Equal(esperadoDisponibles, disponibles);
         Assert.Equal(esperadoSePuedeElegir, sePuedeElegir);
     }
+
+    // ============================================================
+    // PU-16 · Datos obligatorios de la solicitud de cita y canal
+    // Trazabilidad: CU06 Solicitar cita · RN06 (Canal = Portal)
+    //               · OE4 / indicador PCL (citas por el portal)
+    // Prueba NuevaCitaViewModel: sin cualquier dato obligatorio la
+    // solicitud no pasa; el canal por defecto es Portal y solo las
+    // que registra Operaciones (Correo / WhatsApp) son externas.
+    // ============================================================
+    private static NuevaCitaViewModel SolicitudCompleta() => new()
+    {
+        Fecha = DateTime.Today.AddDays(3),
+        IdFranjaHoraria = 1,
+        TipoOperacion = "Ingreso",
+        PlacaVehiculo = "ABC-123",
+        NombreConductor = "Juan Pérez",
+        LicenciaConductor = "Q12345678",
+        NombreEmpresaTransporte = "Transportes del Sur SAC"
+    };
+
+    [Theory]
+    [InlineData("")]                           // completa (ningún campo vacío)
+    [InlineData("Fecha")]
+    [InlineData("IdFranjaHoraria")]
+    [InlineData("TipoOperacion")]
+    [InlineData("PlacaVehiculo")]
+    [InlineData("NombreConductor")]
+    [InlineData("LicenciaConductor")]
+    [InlineData("NombreEmpresaTransporte")]
+    public void SolicitudCita_FaltaUnDato_NoEsValida(string campoVacio)
+    {
+        // Arrange: solicitud completa y se borra un campo
+        var modelo = SolicitudCompleta();
+        if (campoVacio != "")
+            typeof(NuevaCitaViewModel).GetProperty(campoVacio)!.SetValue(modelo, null);
+        var errores = new List<ValidationResult>();
+
+        // Act
+        var esValido = Validator.TryValidateObject(
+            modelo, new ValidationContext(modelo), errores, validateAllProperties: true);
+
+        // Assert: solo la completa es válida, y el error señala el campo vacío
+        Assert.Equal(campoVacio == "", esValido);
+        if (campoVacio != "")
+            Assert.Contains(errores, e => e.MemberNames.Contains(campoVacio));
+    }
+
+    [Theory]
+    [InlineData(CanalCita.Portal, false)]
+    [InlineData(CanalCita.Correo, true)]
+    [InlineData(CanalCita.WhatsApp, true)]
+    public void Canal_SegunQuienRegistra_MarcaSiEsExterna(string canal, bool esperadoExterna)
+    {
+        // Arrange
+        var modelo = new NuevaCitaViewModel { Canal = canal };
+
+        // Act + Assert
+        Assert.Equal(esperadoExterna, modelo.EsExterna);
+    }
+
+    [Fact]
+    public void Canal_PorDefecto_EsPortal()
+    {
+        // Act + Assert: la solicitud del cliente nace con Canal = Portal
+        Assert.Equal(CanalCita.Portal, new NuevaCitaViewModel().Canal);
+    }
 }

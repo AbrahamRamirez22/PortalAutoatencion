@@ -11,6 +11,7 @@
 // ============================================================
 
 using PortalAutoatencion.Web.Models.Reportes;
+using PortalAutoatencion.Web.Models.Alertas;
 
 namespace PortalAutoatencion.Tests.Unit;
 
@@ -100,5 +101,47 @@ public class ReportesAlertasTests
         // Act + Assert
         Assert.Equal(esperado, reporte.Correos.Length);
         Assert.All(reporte.Correos, c => Assert.Equal(c.Trim(), c));
+    }
+
+    // ============================================================
+    // PU-14 · Reglas de alerta aduanera activas
+    // Trazabilidad: OE3 / indicador PCA · motor de alertas
+    //               (ignora reglas desactivadas)
+    // Prueba ReglaAlertaViewModel.DiasActivos: solo toma las reglas
+    // activas y las ordena de mayor a menor anticipación (30, 15, 7).
+    // ============================================================
+    [Fact]
+    public void DiasActivos_ReglasMixtas_SoloActivasDeMayorAMenor()
+    {
+        // Arrange: reglas de 7, 30, 15 y 60 días; la de 60 está desactivada
+        var modelo = new ReglaAlertaViewModel
+        {
+            Reglas =
+            [
+                new ReglaAlertaItem { DiasAnticipacion = 7,  Activo = true },
+                new ReglaAlertaItem { DiasAnticipacion = 30, Activo = true },
+                new ReglaAlertaItem { DiasAnticipacion = 60, Activo = false },
+                new ReglaAlertaItem { DiasAnticipacion = 15, Activo = true },
+            ]
+        };
+
+        // Act
+        var dias = modelo.DiasActivos;
+
+        // Assert
+        Assert.Equal(new[] { 30, 15, 7 }, dias);
+    }
+
+    [Fact]
+    public void DiasActivos_TodasDesactivadas_ListaVacia()
+    {
+        // Arrange
+        var modelo = new ReglaAlertaViewModel
+        {
+            Reglas = [new ReglaAlertaItem { DiasAnticipacion = 30, Activo = false }]
+        };
+
+        // Act + Assert
+        Assert.Empty(modelo.DiasActivos);
     }
 }

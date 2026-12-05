@@ -101,4 +101,52 @@ public class FacturasEstadoCuentaTests
         // Assert
         Assert.Equal(0, porcentaje);
     }
+
+    // ============================================================
+    // PU-17 · Moneda de facturas y estado de cuenta
+    // Trazabilidad: CU05 RN04 · CU08 RN04 (no mezclar soles con
+    //               dólares; el estado de cuenta carga en soles)
+    // Prueba ConMoneda (símbolo S/ o US$), el número de comprobante
+    // y que el estado de cuenta empiece en PEN.
+    // ============================================================
+    [Theory]
+    [InlineData("PEN", 4956, "S/ 4,956.00")]
+    [InlineData("USD", 1624.5, "US$ 1,624.50")]
+    [InlineData("PEN", 0, "S/ 0.00")]
+    public void ConMoneda_SegunMoneda_PoneSimboloCorrecto(string moneda, double monto, string esperado)
+    {
+        // Arrange: formato en-US para que el separador sea fijo en cualquier PC
+        var cultura = System.Globalization.CultureInfo.CurrentCulture;
+        System.Globalization.CultureInfo.CurrentCulture = new System.Globalization.CultureInfo("en-US");
+        try
+        {
+            var factura = new FacturaItem { Moneda = moneda };
+            var cuenta = new EstadoCuentaViewModel { Moneda = moneda };
+
+            // Act + Assert: la factura y el estado de cuenta muestran lo mismo
+            Assert.Equal(esperado, factura.ConMoneda((decimal)monto));
+            Assert.Equal(esperado, cuenta.ConMoneda((decimal)monto));
+        }
+        finally
+        {
+            System.Globalization.CultureInfo.CurrentCulture = cultura;
+        }
+    }
+
+    [Fact]
+    public void EstadoCuenta_PorDefecto_CargaEnSoles()
+    {
+        // Act + Assert
+        Assert.Equal("PEN", new EstadoCuentaViewModel().Moneda);
+    }
+
+    [Fact]
+    public void NumeroComprobante_SerieYNumero_SeUnenConGuion()
+    {
+        // Arrange
+        var factura = new FacturaItem { SerieDoc = "F001", NumDoc = "00015890" };
+
+        // Act + Assert
+        Assert.Equal("F001-00015890", factura.NumeroComprobante);
+    }
 }

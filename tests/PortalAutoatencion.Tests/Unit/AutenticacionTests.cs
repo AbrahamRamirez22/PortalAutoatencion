@@ -58,4 +58,32 @@ public class AutenticacionTests
         // Act + Assert
         Assert.Equal(esperado, usuario.Bloqueado);
     }
+
+    // ============================================================
+    // PU-15 · Cambio obligatorio de contraseña en el primer ingreso
+    // Trazabilidad: CU02 Iniciar sesión · RequiereCambioPassword
+    // Prueba CambiarPasswordViewModel: la contraseña propia que crea
+    // el usuario debe cumplir las mismas reglas que al restablecer
+    // (8+ caracteres, letras y números, confirmación igual).
+    // ============================================================
+    [Theory]
+    [InlineData("Portal2026", "Portal2026", true)]
+    [InlineData("abcd1234", "abcd1234", true)]     // borde: 8 caracteres
+    [InlineData("abc1234", "abc1234", false)]      // borde: 7 caracteres
+    [InlineData("portalweb", "portalweb", false)]  // solo letras
+    [InlineData("20262026", "20262026", false)]    // solo números
+    [InlineData("Portal2026", "Portal2025", false)] // confirmación distinta
+    public void CambiarPassword_PrimerIngreso_ExigeMismaPolitica(string password, string confirmar, bool esperadoValido)
+    {
+        // Arrange
+        var modelo = new CambiarPasswordViewModel { Password = password, ConfirmarPassword = confirmar };
+        var errores = new List<ValidationResult>();
+
+        // Act
+        var esValido = Validator.TryValidateObject(
+            modelo, new ValidationContext(modelo), errores, validateAllProperties: true);
+
+        // Assert
+        Assert.Equal(esperadoValido, esValido);
+    }
 }

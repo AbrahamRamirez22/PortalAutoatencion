@@ -76,4 +76,55 @@ public class GestionCitasAdminTests
         // Act + Assert
         Assert.Equal(esperado, cita.PuedeCancelar);
     }
+
+    // ============================================================
+    // PU-18 · Días de la semana de las franjas de atención
+    // Trazabilidad: CU06 A3 (días sin franjas configuradas)
+    //               · Módulo 3.12 Capacidad de atención
+    // Prueba DiasSemana (lunes = 1 ... domingo = 7, formato ISO) y
+    // CapacidadViewModel.DelDia: solo las franjas de ese día, por hora.
+    // ============================================================
+    [Theory]
+    [InlineData(2026, 12, 7, 1)]    // lunes
+    [InlineData(2026, 12, 12, 6)]   // sábado
+    [InlineData(2026, 12, 13, 7)]   // borde: domingo es 7, no 0
+    public void DeFecha_Fecha_DevuelveDiaISO(int anio, int mes, int dia, int esperado)
+    {
+        // Act + Assert
+        Assert.Equal(esperado, PortalAutoatencion.Web.Models.Capacidad.DiasSemana.DeFecha(new DateTime(anio, mes, dia)));
+    }
+
+    [Theory]
+    [InlineData(1, "Lunes")]
+    [InlineData(7, "Domingo")]
+    [InlineData(0, "")]   // fuera de rango
+    [InlineData(8, "")]   // fuera de rango
+    public void Nombre_NumeroDeDia_DevuelveNombre(int dia, string esperado)
+    {
+        // Act + Assert
+        Assert.Equal(esperado, PortalAutoatencion.Web.Models.Capacidad.DiasSemana.Nombre(dia));
+    }
+
+    [Fact]
+    public void DelDia_FranjasDeVariosDias_SoloLasDelDiaOrdenadasPorHora()
+    {
+        // Arrange: lunes 14:00 y 08:00, martes 10:00
+        var modelo = new PortalAutoatencion.Web.Models.Capacidad.CapacidadViewModel
+        {
+            Franjas =
+            [
+                new() { IdFranjaHoraria = 1, DiaSemana = 1, HoraInicio = new TimeSpan(14, 0, 0) },
+                new() { IdFranjaHoraria = 2, DiaSemana = 2, HoraInicio = new TimeSpan(10, 0, 0) },
+                new() { IdFranjaHoraria = 3, DiaSemana = 1, HoraInicio = new TimeSpan(8, 0, 0) },
+            ]
+        };
+
+        // Act
+        var lunes = modelo.DelDia(1).Select(f => f.IdFranjaHoraria);
+        var domingo = modelo.DelDia(7);
+
+        // Assert
+        Assert.Equal(new[] { 3, 1 }, lunes);   // 08:00 antes que 14:00
+        Assert.Empty(domingo);                  // día sin franjas
+    }
 }
