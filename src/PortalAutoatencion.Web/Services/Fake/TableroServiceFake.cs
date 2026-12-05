@@ -172,4 +172,9 @@ public class TableroServiceFake : ITableroService
              Estado = c.Estado,
          }))
         .ToList();
+
+    public Task<TableroOperacionesViewModel> ObtenerTableroOperacionesAsync(DateTime? desde = null, DateTime? hasta = null)
+    {
+        throw new NotImplementedException();
+    }
 }
