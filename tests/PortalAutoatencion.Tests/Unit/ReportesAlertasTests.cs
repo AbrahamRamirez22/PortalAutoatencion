@@ -144,4 +144,42 @@ public class ReportesAlertasTests
         // Act + Assert
         Assert.Empty(modelo.DiasActivos);
     }
+
+    // ============================================================
+    // PU-21 · Programación de un reporte y su último envío
+    // Trazabilidad: OE1 / PCR · Módulo 3.8 Reportes programados
+    // Prueba ReporteItem.Programacion (texto "Mensual · día 5 · 08:00"
+    // o "Semanal · lunes · 08:00") y UltimaEjecucion.
+    // ============================================================
+    [Theory]
+    [InlineData(FrecuenciaReporte.Mensual, 5, 8, "Mensual · día 5 · 08:00")]
+    [InlineData(FrecuenciaReporte.Mensual, 28, 17, "Mensual · día 28 · 17:00")]
+    [InlineData(FrecuenciaReporte.Semanal, 1, 8, "Semanal · lunes · 08:00")]
+    [InlineData(FrecuenciaReporte.Semanal, 5, 9, "Semanal · viernes · 09:00")]
+    public void Programacion_FrecuenciaDiaYHora_ArmaTexto(string frecuencia, int dia, int hora, string esperado)
+    {
+        // Arrange
+        var reporte = new ReporteItem
+        {
+            Frecuencia = frecuencia,
+            DiaEjecucion = dia,
+            HoraEjecucion = new TimeSpan(hora, 0, 0)
+        };
+
+        // Act + Assert
+        Assert.Equal(esperado, reporte.Programacion);
+    }
+
+    [Fact]
+    public void UltimaEjecucion_ConYSinEnvios_DevuelveLaMasReciente()
+    {
+        // Arrange: las ejecuciones vienen de la más reciente a la más antigua
+        var reciente = new EjecucionItem { Estado = EstadoEjecucion.Enviado };
+        var conEnvios = new ReporteItem { Ejecuciones = [reciente, new EjecucionItem { Estado = EstadoEjecucion.Fallido }] };
+        var sinEnvios = new ReporteItem();
+
+        // Act + Assert
+        Assert.Same(reciente, conEnvios.UltimaEjecucion);
+        Assert.Null(sinEnvios.UltimaEjecucion);   // reporte nuevo: sin error
+    }
 }

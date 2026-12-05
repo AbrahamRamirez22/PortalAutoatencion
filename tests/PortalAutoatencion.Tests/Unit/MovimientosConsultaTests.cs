@@ -66,4 +66,55 @@ public class MovimientosConsultaTests
         Assert.Equal(diasEsperados, orden.DiasRestantes);
         Assert.Equal(estadoEsperado, orden.Estado);
     }
+
+    // ============================================================
+    // PU-22 · Totales de ingresos y despachos, y guía de remisión
+    // Trazabilidad: CU03 Consultar ingresos · CU04 Consultar despachos
+    // Prueba los totales del resumen (órdenes y bultos) y cómo se
+    // muestra la guía de remisión (serie-número o "—" si no hay).
+    // ============================================================
+    [Fact]
+    public void Totales_IngresosYDespachos_SumanOrdenesYBultos()
+    {
+        // Arrange
+        var ingresos = new IngresosViewModel
+        {
+            Items = [new OrdenIngresoItem { TotalBultos = 120 }, new OrdenIngresoItem { TotalBultos = 80.5m }]
+        };
+        var despachos = new DespachosViewModel
+        {
+            Items =
+            [
+                new AutorizacionRetiroItem { TotalBultos = 50 },
+                new AutorizacionRetiroItem { TotalBultos = 30 },
+                new AutorizacionRetiroItem { TotalBultos = 20 },
+            ]
+        };
+
+        // Act + Assert
+        Assert.Equal(2, ingresos.TotalOrdenes);
+        Assert.Equal(200.5m, ingresos.TotalBultos);
+        Assert.Equal(3, despachos.TotalDespachos);
+        Assert.Equal(100m, despachos.TotalBultos);
+    }
+
+    [Fact]
+    public void Totales_SinMovimientos_TodoEnCero()
+    {
+        // Act + Assert
+        Assert.Equal(0, new IngresosViewModel().TotalOrdenes);
+        Assert.Equal(0m, new DespachosViewModel().TotalBultos);
+    }
+
+    [Theory]
+    [InlineData("T001", "00045", "T001-00045")]
+    [InlineData(null, null, "—")]   // aún sin guía
+    public void GuiaRemision_SerieYNumero_SeMuestraCorrecta(string? serie, string? numero, string esperado)
+    {
+        // Arrange
+        var linea = new DetalleRetiroItem { SerieGuia = serie, NumeroGuia = numero };
+
+        // Act + Assert
+        Assert.Equal(esperado, linea.GuiaRemision);
+    }
 }

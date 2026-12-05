@@ -86,4 +86,45 @@ public class AutenticacionTests
         // Assert
         Assert.Equal(esperadoValido, esValido);
     }
+
+    // ============================================================
+    // PU-19 · Perfiles de usuario y nombre en pantalla
+    // Trazabilidad: CU02 Iniciar sesión · perfiles del sistema
+    //               (Administrador, Operador, Cliente — CHECK de la BD)
+    // Prueba Perfiles.Nombre (texto que ve el usuario) y cómo se arma
+    // el nombre completo y las iniciales del avatar.
+    // ============================================================
+    [Theory]
+    [InlineData(Perfiles.Administrador, "Administrador de Operaciones")]
+    [InlineData(Perfiles.OperadorAlmacen, "Operador de Almacén")]
+    [InlineData(Perfiles.Cliente, "Cliente Depositante")]
+    [InlineData("Otro", "Otro")]   // perfil desconocido: se muestra tal cual
+    [InlineData(null, "")]         // sin perfil: vacío, sin error
+    public void Nombre_SegunPerfil_DevuelveTextoDePantalla(string? perfil, string esperado)
+    {
+        // Act + Assert
+        Assert.Equal(esperado, Perfiles.Nombre(perfil));
+    }
+
+    [Fact]
+    public void Perfiles_ValoresGuardados_CoincidenConLaBD()
+    {
+        // Assert: mismo texto que el CHECK de UsuarioPortal.Perfil
+        Assert.Equal("Administrador", Perfiles.Administrador);
+        Assert.Equal("Operador", Perfiles.OperadorAlmacen);
+        Assert.Equal("Cliente", Perfiles.Cliente);
+    }
+
+    [Fact]
+    public void Usuario_NombresYApellidos_ArmaNombreEIniciales()
+    {
+        // Arrange
+        var sesion = new UsuarioSesion { Nombres = "Ana", Apellidos = "Torres" };
+        var usuario = new UsuarioItem { Nombres = "carlos", Apellidos = "perez" };
+
+        // Act + Assert
+        Assert.Equal("Ana Torres", sesion.NombreCompleto);
+        Assert.Equal("carlos perez", usuario.NombreCompleto);
+        Assert.Equal("CP", usuario.Iniciales);   // en mayúsculas aunque venga en minúsculas
+    }
 }
