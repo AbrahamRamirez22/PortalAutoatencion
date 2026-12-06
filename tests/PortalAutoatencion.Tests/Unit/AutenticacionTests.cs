@@ -10,9 +10,18 @@
 //     mientras BloqueadoHasta sea una hora futura.
 // ============================================================
 
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.Extensions.Logging.Abstractions;
+using Moq;
+using PortalAutoatencion.Tests.Infraestructura;
+using PortalAutoatencion.Web.Entities;
+using PortalAutoatencion.Web.Services;
+using PortalAutoatencion.Web.Services.Sql;
 using System.ComponentModel.DataAnnotations;
 using PortalAutoatencion.Web.Models;
 using PortalAutoatencion.Web.Models.Usuarios;
+
 
 namespace PortalAutoatencion.Tests.Unit;
 
@@ -126,5 +135,179 @@ public class AutenticacionTests
         Assert.Equal("Ana Torres", sesion.NombreCompleto);
         Assert.Equal("carlos perez", usuario.NombreCompleto);
         Assert.Equal("CP", usuario.Iniciales);   // en mayúsculas aunque venga en minúsculas
+    }
+
+    // ============================================================
+    // PU-24 · Autenticación y bloqueo por intentos fallidos en BD
+    // Trazabilidad: CU02 Iniciar sesión · bloqueo tras 5 intentos,
+    //               usuario/empresa deshabilitada y cambio de clave
+    // Prueba AutenticacionServiceSql contra SQLite en memoria.
+    // ============================================================
+    private static AutenticacionServiceSql CrearServicioAutenticacion(FabricaDbContextPruebas fabrica)
+    {
+        var bitacoraFalsa = new Mock<IBitacoraService>();
+        return new AutenticacionServiceSql(
+            fabrica.Contexto,
+            new HttpContextAccessor(),
+            new PasswordHasher<UsuarioPortal>(),
+            NullLogger<AutenticacionServiceSql>.Instance,
+            bitacoraFalsa.Object);
+    }
+
+    [Fact]
+    public async Task ValidarAsync_CredencialesValidas_DevuelveExitosoYReiniciaIntentos()
+    {
+        // Arrange
+        using var fabrica = new FabricaDbContextPruebas();
+        var cliente = SembradorDatosPruebas.CrearCliente(fabrica.Contexto);
+        var usuario = SembradorDatosPruebas.CrearUsuario(
+            fabrica.Contexto, "cliente.ok@demo.test", Perfiles.Cliente, cliente.IdCliente);
+        usuario.IntentosFallidos = 3;
+        await fabrica.Contexto.SaveChangesAsync();
+
+        var servicio = CrearServicioAutenticacion(fabrica);
+
+        // Act
+        var resultado = await servicio.ValidarAsync("cliente.ok@demo.test", SembradorDatosPruebas.ClavePorDefecto);
+
+        // Assert
+        Assert.Equal(EstadoLogin.Exitoso, resultado.Estado);
+        Assert.NotNull(resultado.Usuario);
+        Assert.Equal(cliente.IdCliente, resultado.Usuario!.IdCliente);
+
+        var usuarioEnBd = await fabrica.Contexto.UsuarioPortals.FindAsync(usuario.IdUsuarioPortal);
+        Assert.Equal(0, usuarioEnBd!.IntentosFallidos);
+        Assert.NotNull(usuarioEnBd.UltimoAcceso);
+    }
+
+    [Fact]
+    public async Task ValidarAsync_CincoIntentosFallidos_BloqueaCuentaYRechazaClaveCorrecta()
+    {
+        // Arrange
+        using var fabrica = new FabricaDbContextPruebas();
+        var cliente = SembradorDatosPruebas.CrearCliente(fabrica.Contexto);
+        var usuario = SembradorDatosPruebas.CrearUsuario(
+            fabrica.Contexto, "bloqueo@demo.test", Perfiles.Cliente, cliente.IdCliente);
+        var servicio = CrearServicioAutenticacion(fabrica);
+
+        // Act: 4 intentos fallidos siguen devolviendo Incorrecto
+        for (int intento = 1; intento < AutenticacionServiceSql.MaxIntentos; intento++)
+        {
+            var parcial = await servicio.ValidarAsync("bloqueo@demo.test", "ClaveMala99");
+            Assert.Equal(EstadoLogin.Incorrecto, parcial.Estado);
+        }
+
+        // El 5to intento dispara el bloqueo temporal
+        var quinto = await servicio.ValidarAsync("bloqueo@demo.test", "ClaveMala99");
+        // Incluso con la clave correcta, sigue bloqueada
+        var intentoConClaveValida = await servicio.ValidarAsync("bloqueo@demo.test", SembradorDatosPruebas.ClavePorDefecto);
+
+        // Assert
+        Assert.Equal(EstadoLogin.Bloqueado, quinto.Estado);
+        Assert.Equal(EstadoLogin.Bloqueado, intentoConClaveValida.Estado);
+
+        var usuarioEnBd = await fabrica.Contexto.UsuarioPortals.FindAsync(usuario.IdUsuarioPortal);
+        Assert.NotNull(usuarioEnBd!.BloqueadoHasta);
+        Assert.Equal(0, usuarioEnBd.IntentosFallidos);
+    }
+
+    [Fact]
+    public async Task ValidarAsync_UsuarioOEmpresaInactiva_DevuelveDeshabilitado()
+    {
+        // Arrange
+        using var fabrica = new FabricaDbContextPruebas();
+        var clienteInactivo = SembradorDatosPruebas.CrearCliente(
+            fabrica.Contexto, "Empresa Inactiva S.A.C.", "20100000009", portalActivo: false);
+        SembradorDatosPruebas.CrearUsuario(
+            fabrica.Contexto, "empresa.inactiva@demo.test", Perfiles.Cliente, clienteInactivo.IdCliente, activo: true);
+
+        var clienteActivo = SembradorDatosPruebas.CrearCliente(
+            fabrica.Contexto, "Empresa Activa S.A.C.", "20100000008", portalActivo: true);
+        SembradorDatosPruebas.CrearUsuario(
+            fabrica.Contexto, "usuario.inactivo@demo.test", Perfiles.Cliente, clienteActivo.IdCliente, activo: false);
+
+        var servicio = CrearServicioAutenticacion(fabrica);
+
+        // Act
+        var resEmpresa = await servicio.ValidarAsync("empresa.inactiva@demo.test", SembradorDatosPruebas.ClavePorDefecto);
+        var resUsuario = await servicio.ValidarAsync("usuario.inactivo@demo.test", SembradorDatosPruebas.ClavePorDefecto);
+
+        // Assert
+        Assert.Equal(EstadoLogin.Deshabilitado, resEmpresa.Estado);
+        Assert.Equal(EstadoLogin.Deshabilitado, resUsuario.Estado);
+    }
+
+    [Fact]
+    public async Task CambiarPasswordAsync_PrimerIngreso_ActualizaHashYApagaBandera()
+    {
+        // Arrange
+        using var fabrica = new FabricaDbContextPruebas();
+        var cliente = SembradorDatosPruebas.CrearCliente(fabrica.Contexto);
+        var usuario = SembradorDatosPruebas.CrearUsuario(
+            fabrica.Contexto, "primer.ingreso@demo.test", Perfiles.Cliente, cliente.IdCliente,
+            requiereCambioPassword: true);
+        var hashAnterior = usuario.PasswordHash;
+        var servicio = CrearServicioAutenticacion(fabrica);
+
+        // Act
+        var cambioExitoso = await servicio.CambiarPasswordAsync(usuario.IdUsuarioPortal, "NuevaClave2026");
+        var loginNuevo = await servicio.ValidarAsync("primer.ingreso@demo.test", "NuevaClave2026");
+
+        // Assert
+        Assert.True(cambioExitoso);
+        Assert.Equal(EstadoLogin.Exitoso, loginNuevo.Estado);
+        Assert.False(loginNuevo.Usuario!.RequiereCambioPassword);
+
+        var usuarioEnBd = await fabrica.Contexto.UsuarioPortals.FindAsync(usuario.IdUsuarioPortal);
+        Assert.NotEqual(hashAnterior, usuarioEnBd!.PasswordHash);
+        Assert.False(usuarioEnBd.RequiereCambioPassword);
+    }
+
+    // ============================================================
+    // PU-25 · Regresión Bug #3 (hora de bloqueo devuelta en Lima)
+    // ============================================================
+    [Fact(Skip = "Bug #3 pendiente: AutenticacionServiceSql aplica ALima sobre una fecha ya en hora de Lima, restando 5 horas de más.")]
+    public async Task ValidarAsync_AlBloquearCuenta_DevuelveBloqueadoHastaAQuinceMinutosEnHoraLima()
+    {
+        // Arrange
+        using var fabrica = new FabricaDbContextPruebas();
+        var cliente = SembradorDatosPruebas.CrearCliente(fabrica.Contexto);
+        SembradorDatosPruebas.CrearUsuario(
+            fabrica.Contexto, "bug3@demo.test", Perfiles.Cliente, cliente.IdCliente);
+        var servicio = CrearServicioAutenticacion(fabrica);
+        var ahoraLima = DateTime.UtcNow.AddHours(-5);
+
+        // Act
+        ResultadoLogin? ultimo = null;
+        for (int intento = 0; intento < AutenticacionServiceSql.MaxIntentos; intento++)
+        {
+            ultimo = await servicio.ValidarAsync("bug3@demo.test", "ClaveMala99");
+        }
+
+        // Assert: debe quedar ~15 minutos en el futuro en hora de Lima (no 5 horas atrás)
+        Assert.NotNull(ultimo?.BloqueadoHasta);
+        var minutosRestantes = (ultimo!.BloqueadoHasta!.Value - ahoraLima).TotalMinutes;
+        Assert.InRange(minutosRestantes, 13, 16);
+    }
+
+    // ============================================================
+    // PU-26 · Regresión Bug #7 (rechazo de puerta trasera HashSimulado)
+    // ============================================================
+    [Fact(Skip = "Bug #7 pendiente: AutenticacionServiceSql aún acepta la clave fija '123456' cuando PasswordHash contiene 'HashSimulado'.")]
+    public async Task ValidarAsync_HashSimuladoCon123456_DebeRechazarAcceso()
+    {
+        // Arrange
+        using var fabrica = new FabricaDbContextPruebas();
+        var cliente = SembradorDatosPruebas.CrearCliente(fabrica.Contexto);
+        SembradorDatosPruebas.CrearUsuario(
+            fabrica.Contexto, "bug7@demo.test", Perfiles.Cliente, cliente.IdCliente,
+            hashManual: "AQAAAA_HashSimulado_Prueba");
+        var servicio = CrearServicioAutenticacion(fabrica);
+
+        // Act
+        var resultado = await servicio.ValidarAsync("bug7@demo.test", "123456");
+
+        // Assert
+        Assert.Equal(EstadoLogin.Incorrecto, resultado.Estado);
     }
 }
