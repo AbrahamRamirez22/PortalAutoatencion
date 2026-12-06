@@ -111,10 +111,13 @@ public class CitaServiceSql : ICitaService
         await using var tx = await _db.Database.BeginTransactionAsync();
         try
         {
-            var recursoBloqueo = $"cita:{fecha:yyyy-MM-dd}:{idFranja}";
-            await _db.Database.ExecuteSqlRawAsync(
-                "EXEC sp_getapplock @Resource = {0}, @LockMode = 'Exclusive', @LockOwner = 'Transaction', @LockTimeout = 5000;",
-                recursoBloqueo);
+            if (_db.Database.IsSqlServer())
+            {
+                var recursoBloqueo = $"cita:{fecha:yyyy-MM-dd}:{idFranja}";
+                await _db.Database.ExecuteSqlRawAsync(
+                    "EXEC sp_getapplock @Resource = {0}, @LockMode = 'Exclusive', @LockOwner = 'Transaction', @LockTimeout = 5000;",
+                    recursoBloqueo);
+            }
 
             var diaSemanaIso = (byte)(fecha.DayOfWeek == DayOfWeek.Sunday ? 7 : (int)fecha.DayOfWeek);
 

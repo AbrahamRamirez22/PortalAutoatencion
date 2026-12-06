@@ -58,12 +58,12 @@ public class PortalDbContextPruebas : PortalDbContext
                     propiedad.ValueGenerated = ValueGenerated.Never;
                 }
 
-                // 3. Adaptar RowVer para que SQLite inserte un valor binario por defecto
+                // 3. Adaptar RowVer para que SQLite inserte un valor binario por defecto cuando llegue nulo
                 if (propiedad.IsConcurrencyToken &&
                     propiedad.ValueGenerated == ValueGenerated.OnAddOrUpdate &&
                     propiedad.ClrType == typeof(byte[]))
                 {
-                    propiedad.ValueGenerated = ValueGenerated.Never;
+                    propiedad.ValueGenerated = ValueGenerated.OnAdd;
                     propiedad.IsConcurrencyToken = false;
                     propiedad.SetDefaultValueSql("X'01'");
                 }

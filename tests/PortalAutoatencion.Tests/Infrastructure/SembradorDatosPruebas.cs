@@ -4,6 +4,7 @@
 // probar servicios reales sin tocar la base de datos productiva.
 // ============================================================
 
+using PortalAutoatencion.Web.Models.Citas;
 using Microsoft.AspNetCore.Identity;
 using PortalAutoatencion.Web.Data;
 using PortalAutoatencion.Web.Entities;
@@ -271,5 +272,86 @@ public static class SembradorDatosPruebas
         contexto.DetAutorizacionRetiros.Add(detalle);
         contexto.SaveChanges();
         return detalle;
+    }
+
+    public static byte ObtenerDiaSemanaIso(DateTime fecha) =>
+        (byte)(fecha.DayOfWeek == DayOfWeek.Sunday ? 7 : (int)fecha.DayOfWeek);
+
+    public static FranjaHorarium CrearFranjaHoraria(
+        PortalDbContext contexto,
+        byte diaSemanaIso,
+        TimeOnly? horaInicio = null,
+        TimeOnly? horaFin = null,
+        int capacidad = 3)
+    {
+        var franja = new FranjaHorarium
+        {
+            DiaSemana = diaSemanaIso,
+            HoraInicio = horaInicio ?? new TimeOnly(9, 0),
+            HoraFin = horaFin ?? new TimeOnly(10, 0),
+            Capacidad = capacidad
+        };
+
+        contexto.FranjaHoraria.Add(franja);
+        contexto.SaveChanges();
+        return franja;
+    }
+
+    public static ExcepcionFranjaHorarium CrearExcepcionFranja(
+        PortalDbContext contexto,
+        int idFranjaHoraria,
+        DateOnly fecha,
+        int capacidad,
+        int idUsuarioRegistro,
+        string motivo = "Mantenimiento programado")
+    {
+        var excepcion = new ExcepcionFranjaHorarium
+        {
+            IdFranjaHoraria = idFranjaHoraria,
+            Fecha = fecha,
+            Capacidad = capacidad,
+            Motivo = motivo,
+            IdUsuarioRegistro = idUsuarioRegistro,
+            FechaRegistro = DateTime.UtcNow.AddHours(-5)
+        };
+
+        contexto.ExcepcionFranjaHoraria.Add(excepcion);
+        contexto.SaveChanges();
+        return excepcion;
+    }
+
+    public static Citum CrearCita(
+        PortalDbContext contexto,
+        int idCliente,
+        int idUsuarioRegistro,
+        int idFranjaHoraria,
+        DateOnly fecha,
+        string estado = EstadoCita.Pendiente,
+        string placa = "ABC-123",
+        string tipoOperacion = "Ingreso",
+        string canal = "Portal",
+        string? codigo = null)
+    {
+        var cita = new Citum
+        {
+            Codigo = codigo ?? $"CIT-{contexto.Cita.Count() + 1:D8}",
+            IdCliente = idCliente,
+            IdUsuarioRegistro = idUsuarioRegistro,
+            IdFranjaHoraria = idFranjaHoraria,
+            Fecha = fecha,
+            TipoOperacion = tipoOperacion,
+            Canal = canal,
+            PlacaVehiculo = placa,
+            NombreConductor = "Conductor Pruebas",
+            LicenciaConductor = "Q12345678",
+            NombreEmpresaTransporte = "Transportes Demo S.A.C.",
+            Estado = estado,
+            FechaRegistro = DateTime.UtcNow.AddHours(-5),
+            RowVer = new byte[] { 1 }
+        };
+
+        contexto.Cita.Add(cita);
+        contexto.SaveChanges();
+        return cita;
     }
 }

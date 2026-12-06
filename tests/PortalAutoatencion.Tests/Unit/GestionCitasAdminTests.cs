@@ -11,7 +11,12 @@
 // Las fechas se arman con HoraPeru.Hoy ± días, igual que el portal.
 // ============================================================
 
+using Moq;
+using PortalAutoatencion.Tests.Infraestructura;
+using PortalAutoatencion.Web.Models;
 using PortalAutoatencion.Web.Models.Citas;
+using PortalAutoatencion.Web.Services;
+using PortalAutoatencion.Web.Services.Sql;
 
 namespace PortalAutoatencion.Tests.Unit;
 
@@ -127,4 +132,101 @@ public class GestionCitasAdminTests
         Assert.Equal(new[] { 3, 1 }, lunes);   // 08:00 antes que 14:00
         Assert.Empty(domingo);                  // día sin franjas
     }
+    // ============================================================
+    // PU-35 · Revisión y atención de citas por Operaciones en BD
+    // Trazabilidad: CU07 Gestionar citas · transiciones válidas
+    //               (Pendiente → Aprobada → Atendida / Rechazada)
+    // Prueba CitaServiceSql.CambiarEstadoAsync contra SQLite.
+    // ============================================================
+    [Fact]
+    public async Task CambiarEstadoAsync_TransicionesValidasEInvalidas_ActualizaSoloCuandoCorresponde()
+    {
+        // Arrange
+        using var fabrica = new FabricaDbContextPruebas();
+        var cliente = SembradorDatosPruebas.CrearCliente(fabrica.Contexto);
+        var usuarioCliente = SembradorDatosPruebas.CrearUsuario(
+            fabrica.Contexto, "cli.flujo@demo.test", Perfiles.Cliente, cliente.IdCliente);
+        var operador = SembradorDatosPruebas.CrearUsuario(
+            fabrica.Contexto, "ope.flujo@demo.test", Perfiles.OperadorAlmacen, idCliente: null);
+
+        var hoyPeru = HoraPeru.Ahora.Date;
+        var fechaFutura = hoyPeru.AddDays(2);
+        var fechaHoyDateOnly = DateOnly.FromDateTime(hoyPeru);
+        var fechaFuturaDateOnly = DateOnly.FromDateTime(fechaFutura);
+
+        var franjaFutura = SembradorDatosPruebas.CrearFranjaHoraria(
+            fabrica.Contexto, SembradorDatosPruebas.ObtenerDiaSemanaIso(fechaFutura));
+        var franjaHoy = SembradorDatosPruebas.CrearFranjaHoraria(
+            fabrica.Contexto, SembradorDatosPruebas.ObtenerDiaSemanaIso(hoyPeru),
+            new TimeOnly(0, 0), new TimeOnly(1, 0));
+
+        var citaParaAprobar = SembradorDatosPruebas.CrearCita(
+            fabrica.Contexto, cliente.IdCliente, usuarioCliente.IdUsuarioPortal, franjaFutura.IdFranjaHoraria,
+            fechaFuturaDateOnly, EstadoCita.Pendiente, "APR-100", codigo: "CIT-00000100");
+        var citaParaAtender = SembradorDatosPruebas.CrearCita(
+            fabrica.Contexto, cliente.IdCliente, usuarioCliente.IdUsuarioPortal, franjaHoy.IdFranjaHoraria,
+            fechaHoyDateOnly, EstadoCita.Aprobada, "ATE-150", codigo: "CIT-00000150");
+        var citaParaRechazar = SembradorDatosPruebas.CrearCita(
+            fabrica.Contexto, cliente.IdCliente, usuarioCliente.IdUsuarioPortal, franjaFutura.IdFranjaHoraria,
+            fechaFuturaDateOnly, EstadoCita.Pendiente, "REC-200", codigo: "CIT-00000200");
+
+        var servicio = new CitaServiceSql(fabrica.Contexto, new Mock<IBitacoraService>().Object);
+
+        // Act
+        var aprobada = await servicio.CambiarEstadoAsync(citaParaAprobar.IdCita, EstadoCita.Aprobada, operador.IdUsuarioPortal, null);
+        var atendida = await servicio.CambiarEstadoAsync(citaParaAtender.IdCita, EstadoCita.Atendida, operador.IdUsuarioPortal, null);
+        var rechazoSinMotivo = await servicio.CambiarEstadoAsync(citaParaRechazar.IdCita, EstadoCita.Rechazada, operador.IdUsuarioPortal, "   ");
+        var rechazoValido = await servicio.CambiarEstadoAsync(citaParaRechazar.IdCita, EstadoCita.Rechazada, operador.IdUsuarioPortal, "Documentación incompleta");
+        var aprobarYaRechazada = await servicio.CambiarEstadoAsync(citaParaRechazar.IdCita, EstadoCita.Aprobada, operador.IdUsuarioPortal, null);
+
+        // Assert
+        Assert.True(aprobada.Exito, aprobada.Mensaje);
+        Assert.True(atendida.Exito, atendida.Mensaje);
+        Assert.False(rechazoSinMotivo.Exito);
+        Assert.True(rechazoValido.Exito, rechazoValido.Mensaje);
+        Assert.False(aprobarYaRechazada.Exito);
+
+        var bdAprobada = await fabrica.Contexto.Cita.FindAsync(citaParaAprobar.IdCita);
+        var bdAtendida = await fabrica.Contexto.Cita.FindAsync(citaParaAtender.IdCita);
+        var bdRechazada = await fabrica.Contexto.Cita.FindAsync(citaParaRechazar.IdCita);
+        Assert.Equal(EstadoCita.Aprobada, bdAprobada!.Estado);
+        Assert.Equal(EstadoCita.Atendida, bdAtendida!.Estado);
+        Assert.Equal(EstadoCita.Rechazada, bdRechazada!.Estado);
+        Assert.Equal("Documentación incompleta", bdRechazada.MotivoRechazo);
+        Assert.Equal(operador.IdUsuarioPortal, bdRechazada.IdUsuarioRevisa);
+    }
+
+    // ============================================================
+    // PU-36 · Regresión Bug #4 (límite de 250 caracteres en motivo)
+    // ============================================================
+    [Fact(Skip = "Bug #4 pendiente: CitaServiceSql.CambiarEstadoAsync no valida el límite máximo de 250 caracteres en MotivoRechazo antes de guardar.")]
+    public async Task CambiarEstadoAsync_MotivoRechazoMayorA250Caracteres_DebeDevolverError()
+    {
+        // Arrange
+        using var fabrica = new FabricaDbContextPruebas();
+        var cliente = SembradorDatosPruebas.CrearCliente(fabrica.Contexto);
+        var usuarioCliente = SembradorDatosPruebas.CrearUsuario(
+            fabrica.Contexto, "cli.bug4@demo.test", Perfiles.Cliente, cliente.IdCliente);
+        var operador = SembradorDatosPruebas.CrearUsuario(
+            fabrica.Contexto, "ope.bug4@demo.test", Perfiles.OperadorAlmacen, idCliente: null);
+
+        var fechaFutura = HoraPeru.Ahora.Date.AddDays(2);
+        var franja = SembradorDatosPruebas.CrearFranjaHoraria(
+            fabrica.Contexto, SembradorDatosPruebas.ObtenerDiaSemanaIso(fechaFutura));
+        var cita = SembradorDatosPruebas.CrearCita(
+            fabrica.Contexto, cliente.IdCliente, usuarioCliente.IdUsuarioPortal, franja.IdFranjaHoraria,
+            DateOnly.FromDateTime(fechaFutura), EstadoCita.Pendiente, "BUG-400");
+
+        var servicio = new CitaServiceSql(fabrica.Contexto, new Mock<IBitacoraService>().Object);
+        var motivoLargo = new string('X', 251);
+
+        // Act
+        var resultado = await servicio.CambiarEstadoAsync(cita.IdCita, EstadoCita.Rechazada, operador.IdUsuarioPortal, motivoLargo);
+
+        // Assert
+        Assert.False(resultado.Exito);
+        var citaEnBd = await fabrica.Contexto.Cita.FindAsync(cita.IdCita);
+        Assert.Equal(EstadoCita.Pendiente, citaEnBd!.Estado);
+    }
+
 }
