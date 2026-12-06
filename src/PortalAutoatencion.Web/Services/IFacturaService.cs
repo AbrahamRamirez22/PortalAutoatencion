@@ -20,6 +20,10 @@ public interface IFacturaService
     // o si NO pertenece a ese cliente.
    /* Task<ArchivoPdf?> ObtenerPdfAsync(int idCliente, int idFacturado);*/
     Task<string?> ObtenerPdfAsync(int idCliente, int idFacturado);
+
+    //imprimir estado de cuenta en pdf
+    byte[] GenerarEstadoCuentaPdf(EstadoCuentaViewModel modelo);
+
 }
 
 // Archivo listo para descargar

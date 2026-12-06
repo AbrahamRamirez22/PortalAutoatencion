@@ -2,6 +2,7 @@
 using MimeKit.Cryptography;
 using PortalAutoatencion.Web.Data;
 using PortalAutoatencion.Web.Entities;
+using PortalAutoatencion.Web.Models;
 using PortalAutoatencion.Web.Models.Reportes;
 using PortalAutoatencion.Web.Services.Reporte;
 using System.Net.Mail;
@@ -68,6 +69,7 @@ namespace PortalAutoatencion.Web.Services.Sql
             await _db.SaveChangesAsync();
             //
             string msj = activo ? $"Se activó el reporte {reporte.IdReporteProgramado} programado para {reporte.IdClienteNavigation.NombreCliente}" : $"Se desactivó el reporte {reporte.IdReporteProgramado} programado para {reporte.IdClienteNavigation.NombreCliente}.";
+            //registrar bitacora
             await _bitacoraService.CrearBitacoraAsync("Cambiar Estado Programa", "Reporte Programado", "ReporteProgramado", reporte.IdReporteProgramado.ToString(), "Exitoso", msj);
             //
             return await Resultado(ResultadoOperacion.Ok(msj));
@@ -132,10 +134,12 @@ namespace PortalAutoatencion.Web.Services.Sql
                 _db.ReporteProgramados.Add(reporte);
                 _db.SaveChanges();
                 var msj = $"Se programó el reporte de {reporte.TipoReporte} para {cliente.NombreCliente}.";
+                //registrar bitacora
                 await _bitacoraService.CrearBitacoraAsync("Crear Programa","Reporte Programado","ReporteProgramado",reporte.IdReporteProgramado.ToString(),"Exitoso",msj);
                 return await Resultado(ResultadoOperacion.Ok(msj));
             } catch (Exception ex)
             {
+                //registrar bitacora
                 await _bitacoraService.CrearBitacoraAsync("Crear Programa", "Reporte Programado", "ReporteProgramado", "", "Fallido", $"Error al crear el programa de reporte {reporte.TipoReporte} para {cliente.NombreCliente}: {ex.Message}");
                 return await Resultado(ResultadoOperacion.Error($"Error al guardar el reporte: {ex.Message}"));
             }

@@ -130,7 +130,7 @@ public class RecuperacionServiceSql : IRecuperacionService
         }
 
         var hash = CalcularHash(token);
-        var ahora = DateTime.UtcNow;
+        var ahora = HoraLocal.Ahora();
 
         var usuario = await _context.Set<UsuarioPortal>()
             .Include(u => u.IdClienteNavigation)
@@ -194,7 +194,7 @@ public class RecuperacionServiceSql : IRecuperacionService
             DireccionIP = Cortar(ObtenerIp(), 45),
             UserAgent = Cortar(_httpContextAccessor.HttpContext?.Request.Headers.UserAgent.ToString() ?? "Portal Web", 300),
             Detalle = Cortar(detalle, 1000),
-            FechaHora = DateTime.UtcNow
+            FechaHora = HoraLocal.Ahora()
         };
 
         try

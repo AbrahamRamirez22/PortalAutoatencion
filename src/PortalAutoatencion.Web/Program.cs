@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Mvc.Authorization;
 using Microsoft.EntityFrameworkCore;
 using PortalAutoatencion.Web.Data;
+using PortalAutoatencion.Web.Models.Facturas;
 using PortalAutoatencion.Web.Services;
 using PortalAutoatencion.Web.Services.Fake;
 using PortalAutoatencion.Web.Services.Reporte;
@@ -47,6 +48,9 @@ builder.Services.AddDbContext<PortalDbContext>(opciones =>
 //   "UsarBaseDatos": false → servicios Fake (datos de prueba, no necesita SQL Server)
 var usarBaseDatos = builder.Configuration.GetValue<bool>("UsarBaseDatos");
 
+//Para conectar a nubefact
+builder.Services.Configure<NubefactOptions>(
+    builder.Configuration.GetSection("Nubefact"));
 // Sesión por cookie: si no inició sesión, lo manda al login
 builder.Services
     .AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
@@ -72,8 +76,10 @@ builder.Services.AddScoped<IEjecucionReporteService, EjecucionReporteServiceSql>
 //envío de correos
 //builder.Services.Configure<SmtpSettings>(builder.Configuration.GetSection("Smtp"));
 if (builder.Configuration.GetValue<bool>("Smtp:Habilitado") && usarBaseDatos)
+{
     builder.Services.AddScoped<IEnvioCorreoService, EnvioCorreoServiceSmtp>();
-else
+    builder.Services.AddScoped<IAlertaAduaneraService, AlertaAduaneraServiceSql>();
+} else
     builder.Services.AddScoped<IEnvioCorreoService, EnvioCorreoServiceFake>();
 //
 if (usarBaseDatos)
@@ -111,6 +117,9 @@ if (usarBaseDatos)
     builder.Services.AddScoped<IConsultaTradicionalService, ConsultaTradicionalServiceFake>();
     builder.Services.AddScoped<IReporteProgramadoService, ReporteProgramadoServiceFake>();
 }
+
+//Licencia de QuestPDF para generar PDFs ("Guardar como PDF"), con estilos propios para imprimir.
+QuestPDF.Settings.License = QuestPDF.Infrastructure.LicenseType.Community;
 
 var app = builder.Build();
 

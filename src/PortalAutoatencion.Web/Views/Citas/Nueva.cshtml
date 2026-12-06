@@ -11,9 +11,9 @@
 @model NuevaCitaViewModel
 @{
     ViewData["Title"] = "Citas";
-    var fecha = Model.Fecha ?? DateTime.Today;
-    var minimo = DateTime.Today.ToString("yyyy-MM-dd");
-    var maximo = DateTime.Today.AddDays(NuevaCitaViewModel.DiasMaximos).ToString("yyyy-MM-dd");
+    var fecha = Model.Fecha ?? HoraPeru.Hoy;
+    var minimo = HoraPeru.Hoy.ToString("yyyy-MM-dd");
+    var maximo = HoraPeru.Hoy.AddDays(NuevaCitaViewModel.DiasMaximos).ToString("yyyy-MM-dd");
 }
 
 <a asp-action="Index" class="enlace-volver"><i class="bi bi-arrow-left"></i> Volver a mis citas</a>

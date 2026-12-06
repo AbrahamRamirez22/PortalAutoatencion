@@ -13,7 +13,7 @@
 @{
     ViewData["Title"] = "Consultas tradicionales";
     var f = Model.Filtro;
-    var ahora = DateTime.Now.ToString("yyyy-MM-ddTHH:mm");
+    var ahora = HoraPeru.Ahora.ToString("yyyy-MM-ddTHH:mm");
     var maxTema = Model.PorTipo.Count == 0 ? 1 : Model.PorTipo.Max(t => t.Cantidad);
 }
 

@@ -11,8 +11,8 @@
     var nombreCliente = User.FindFirstValue("NombreCliente");
     var perfil = User.FindFirstValue(ClaimTypes.Role);
 
-    // Fecha de hoy con solo la primera letra en mayúscula
-    var fecha = DateTime.Today.ToString("dddd, d 'de' MMMM 'de' yyyy");
+    // Fecha de hoy en Lima (el servidor está en Europa) con solo la primera letra en mayúscula
+    var fecha = HoraPeru.Hoy.ToString("dddd, d 'de' MMMM 'de' yyyy", new System.Globalization.CultureInfo("es-PE"));
     fecha = char.ToUpper(fecha[0]) + fecha[1..];
 }
 <!DOCTYPE html>
@@ -33,6 +33,25 @@
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
 </head>
 <body>
+    @* ======================== Bienvenida ========================
+       Check grande en azul, solo justo después de iniciar sesión
+       (login.js deja la marca "portal-ingreso"). Se va solo en ~1,3 s. *@
+    <div class="ingreso-pantalla" id="pantallaBienvenida" aria-hidden="true">
+        <svg class="ingreso-check" viewBox="0 0 52 52">
+            <circle cx="26" cy="26" r="24" />
+            <path d="M15 27 l7 7 l15 -15" />
+        </svg>
+        <p class="ingreso-texto">¡Bienvenido!</p>
+    </div>
+    <script>
+        try {
+            if (sessionStorage.getItem("portal-ingreso")) {
+                sessionStorage.removeItem("portal-ingreso");
+                document.body.classList.add("con-bienvenida");
+            }
+        } catch { }
+    </script>
+
     <div class="portal">
 
         @* ======================== Menú lateral ======================== *@
@@ -92,6 +111,36 @@
                 @RenderBody()
             </main>
 
+        </div>
+    </div>
+
+    @* ======================== Carga entre pantallas ========================
+       Barra azul arriba + "Cargando..." al pasar de una pantalla a otra
+       o al enviar un formulario. Solo aparece si demora (ver site.js). *@
+    <div class="carga-pagina" id="cargaPagina" role="status" aria-live="polite" hidden>
+        <div class="carga-barra"></div>
+        <div class="carga-caja">
+            <span class="carga-circulo" aria-hidden="true"></span>
+            <span>Cargando...</span>
+        </div>
+    </div>
+
+    @* ======================== Confirmación ========================
+       Ventana única que pide confirmar antes de una acción delicada.
+       Se activa en cualquier <form data-confirmar="mensaje"> (ver site.js). *@
+    <div class="modal fade" id="modalConfirmar" tabindex="-1" aria-labelledby="confirmarTitulo" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered confirmar-dialogo">
+            <div class="modal-content">
+                <div class="modal-body text-center p-4">
+                    <i class="bi bi-exclamation-circle confirmar-icono"></i>
+                    <h5 class="modal-title mt-2" id="confirmarTitulo">¿Estás seguro?</h5>
+                    <p class="text-secondary mb-0" id="confirmarMensaje"></p>
+                </div>
+                <div class="modal-footer justify-content-center">
+                    <button type="button" class="btn btn-outline-portal" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="button" class="btn btn-portal" id="confirmarAceptar">Sí, continuar</button>
+                </div>
+            </div>
         </div>
     </div>
 
