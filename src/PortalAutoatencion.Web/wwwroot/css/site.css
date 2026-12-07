@@ -1150,3 +1150,60 @@ body {
 @keyframes carga-aparecer {
     from { opacity: 0; }
 }
+
+/* ---------- Periodo de los indicadores (Tablero de Operaciones) ---------- */
+.periodo-indicadores .filtros {
+    align-items: center;
+}
+
+.periodo-indicadores .filtro-fecha .form-control {
+    width: auto;
+}
+
+.periodo-atajos {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-left: auto;
+}
+
+.periodo-atajos .btn {
+    height: 40px;
+    display: inline-flex;
+    align-items: center;
+    font-size: 0.85rem;
+}
+
+.btn-outline-portal.activo {
+    background: var(--azul-suave);
+    border-color: var(--azul-acento);
+    color: var(--azul-acento);
+}
+
+.periodo-texto {
+    margin: 0;
+    padding: 10px 20px 14px;
+    color: var(--texto-suave);
+    font-size: 0.85rem;
+}
+
+.periodo-texto i {
+    margin-right: 4px;
+}
+
+.periodo-texto strong {
+    color: var(--texto);
+    font-weight: 600;
+}
+
+@media (max-width: 767px) {
+    .periodo-atajos {
+        margin-left: 0;
+        width: 100%;
+    }
+
+    .periodo-atajos .btn {
+        flex: 1;
+        justify-content: center;
+    }
+}
