@@ -27,7 +27,7 @@ public class HomeController : Controller
     // ------------------------------------------------------------
     // GET /  (Tablero)
     // ------------------------------------------------------------
-    public async Task<IActionResult> Index()
+    public async Task<IActionResult> Index(DateTime? desde, DateTime? hasta)
     {
         if (User.IsInRole(Perfiles.Cliente))
         {
@@ -41,7 +41,11 @@ public class HomeController : Controller
             return View("TableroAlmacen", await _tablero.ObtenerTableroAlmacenAsync());
         }
 
-        return View("TableroOperaciones", await _tablero.ObtenerTableroOperacionesAsync());
+        // Si el usuario puso las fechas al revés, se intercambian
+        if (desde.HasValue && hasta.HasValue && desde > hasta)
+            (desde, hasta) = (hasta, desde);
+
+        return View("TableroOperaciones", await _tablero.ObtenerTableroOperacionesAsync(desde, hasta));
     }
 
     // ------------------------------------------------------------

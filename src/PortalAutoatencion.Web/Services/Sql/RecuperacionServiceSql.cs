@@ -15,7 +15,7 @@ namespace PortalAutoatencion.Web.Services.Sql;
 /// Recuperación y restablecimiento de contraseña contra SQL Server (UsuarioPortal).
 /// Reglas:
 /// - Token de 256 bits (32 bytes) seguro para URL; en BD solo se guarda su hash SHA-256 (32 bytes).
-/// - Vigencia de 15 minutos en UTC y de un solo uso.
+/// - Vigencia de 15 minutos eny de un solo uso.
 /// - Solicitar un nuevo token sobrescribe automáticamente el anterior en UsuarioPortal.
 /// - Al restablecer la clave se desbloquea la cuenta (IntentosFallidos = 0, BloqueadoHasta = null).
 /// </summary>
@@ -41,7 +41,7 @@ public class RecuperacionServiceSql : IRecuperacionService
     }
 
     // ------------------------------------------------------------
-    // 1. Generar token de recuperación (15 min en UTC)
+    // 1. Generar token de recuperación 15 min
     // ------------------------------------------------------------
     public async Task<string?> GenerarTokenAsync(string correo)
     {
@@ -74,7 +74,7 @@ public class RecuperacionServiceSql : IRecuperacionService
 
         // Al sobrescribir TokenRecuperacionHash, cualquier enlace anterior queda anulado automáticamente
         usuario.TokenRecuperacionHash = CalcularHash(token);
-        usuario.TokenExpiracion = DateTime.UtcNow.AddMinutes(MinutosVigencia);
+        usuario.TokenExpiracion =HoraLocal.Ahora().AddMinutes(MinutosVigencia);
 
         await _context.SaveChangesAsync();
 
@@ -111,7 +111,7 @@ public class RecuperacionServiceSql : IRecuperacionService
             return EstadoToken.Invalido;
         }
 
-        if (!usuario.TokenExpiracion.HasValue || DateTime.UtcNow > usuario.TokenExpiracion.Value)
+        if (!usuario.TokenExpiracion.HasValue || HoraLocal.Ahora()> usuario.TokenExpiracion.Value)
         {
             return EstadoToken.Vencido;
         }

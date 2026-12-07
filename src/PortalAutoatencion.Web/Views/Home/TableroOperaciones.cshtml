@@ -19,6 +19,23 @@
     <p class="pagina-subtitulo">Indicadores del portal y pendientes del día.</p>
 </div>
 
+@* ======================== 1.1 Filtro de fechas ======================== *@
+<form method="get" asp-controller="Home" asp-action="Index" class="row g-2 align-items-end mb-3">
+    <div class="col-auto" style="color: #6b7280">
+        <label for="desde" class="form-label mb-0">Desde</label>
+        <input type="date" id="desde" name="desde" class="form-control"
+               value="@Model.Desde.ToString("yyyy-MM-dd")" />
+    </div>
+    <div class="col-auto" style="color: #6b7280">
+        <label for="hasta" class="form-label mb-0">Hasta</label>
+        <input type="date" id="hasta" name="hasta" class="form-control"
+               value="@Model.Hasta.ToString("yyyy-MM-dd")" />
+    </div>
+    <div class="col-auto d-flex gap-2">
+        <button type="submit" class="btn btn-primary">Aplicar</button>
+        <a asp-controller="Home" asp-action="Index" class="btn btn-outline-secondary">Mes actual</a>
+    </div>
+</form>
 @* ======================== 2. Indicadores ======================== *@
 <h3 class="seccion-titulo">Indicadores de los objetivos</h3>
 <div class="row g-3 mb-4">
@@ -29,14 +46,14 @@
         <div class="col-12 col-sm-6 col-xl-3">
             <div class="tarjeta-dato">
                 <span class="tarjeta-dato-etiqueta">@ind.Codigo · @ind.Nombre</span>
-                <span class="tarjeta-dato-valor">@ind.Valor.ToString("0")%</span>
+                <span class="tarjeta-dato-valor">@(ind.SinDatos ? "—" : ind.Valor.ToString("0.#") + "%")</span>
 
                 <div class="barra-avance">
                     <div class="barra-avance-relleno @(ind.CumpleMeta ? "cumple" : "")" style="width: @avance.ToString("0", System.Globalization.CultureInfo.InvariantCulture)%"></div>
                 </div>
 
                 <span class="tarjeta-dato-nota">
-                    Meta @ind.Meta.ToString("0")%
+                    Meta @ind.Meta.ToString("0")% · @ind.Detalle
                     @if (ind.CumpleMeta)
                     {
                         <span class="text-success">· Cumplida</span>

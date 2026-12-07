@@ -18,6 +18,9 @@ public class TableroOperacionesViewModel
 
     // --- Citas pendientes de aprobación ---
     public List<CitaItem> CitasPendientes { get; set; } = [];
+    // --- Periodo de medición de los indicadores ---
+    public DateTime Desde { get; set; }
+    public DateTime Hasta { get; set; }
 }
 
 // ------------------------------------------------------------
@@ -30,5 +33,20 @@ public class IndicadorItem
     public decimal Valor { get; set; }             // porcentaje actual
     public decimal Meta { get; set; }              // porcentaje meta
 
-    public bool CumpleMeta => Valor >= Meta;
+    // true cuando no hay datos que dividir (denominador 0): la vista muestra "—" en lugar de 0 %
+    public bool SinDatos { get; set; }
+    public string Detalle { get; set; } = "";      // Ej.: "12 de 17"
+
+    public bool CumpleMeta => !SinDatos && Valor >= Meta;
+
+    // Porcentaje = numerador / denominador × 100 (redondeado a 1 decimal). Sin denominador: SinDatos.
+    public static IndicadorItem Desde(string codigo, string nombre, decimal meta, int numerador, int denominador) => new()
+    {
+        Codigo = codigo,
+        Nombre = nombre,
+        Meta = meta,
+        SinDatos = denominador <= 0,
+        Valor = denominador <= 0 ? 0 : Math.Round((decimal)numerador / denominador * 100m, 1),
+        Detalle = denominador <= 0 ? "Sin datos en el periodo" : $"{numerador} de {denominador}"
+    };
 }

@@ -12,8 +12,7 @@ namespace PortalAutoatencion.Web.Services.Sql;
 /// <summary>
 /// Autenticación contra SQL Server (tabla UsuarioPortal).
 /// Reglas: bloqueo temporal tras MaxIntentos fallidos, usuario o cliente deshabilitado, y auditoría en Bitacora.
-/// Todas las marcas de tiempo se guardan en UTC (igual que los valores por defecto de la base);
-/// solo se convierten a hora de Lima para mostrarlas al usuario.
+/// Las marcas de tiempo de bloqueo y último acceso se guardan en hora de Lima (HoraLocal.Ahora()).
 /// </summary>
 public class AutenticacionServiceSql : IAutenticacionService
 {
@@ -25,7 +24,7 @@ public class AutenticacionServiceSql : IAutenticacionService
     private static readonly string HashRelleno =
         new PasswordHasher<UsuarioPortal>().HashPassword(new UsuarioPortal(), Guid.NewGuid().ToString("N"));
 
-    private static readonly TimeZoneInfo ZonaLima = ObtenerZonaLima();
+    //private static readonly TimeZoneInfo ZonaLima = ObtenerZonaLima();
 
     private readonly PortalDbContext _context;
     private readonly IHttpContextAccessor _httpContextAccessor;
@@ -78,7 +77,7 @@ public class AutenticacionServiceSql : IAutenticacionService
             return new ResultadoLogin
             {
                 Estado = EstadoLogin.Bloqueado,
-                BloqueadoHasta = ALima(usuario.BloqueadoHasta.Value)
+                BloqueadoHasta = usuario.BloqueadoHasta.Value
             };
         }
 
@@ -101,7 +100,7 @@ public class AutenticacionServiceSql : IAutenticacionService
                     : "Contraseña incorrecta");
 
             return bloquear
-                ? new ResultadoLogin { Estado = EstadoLogin.Bloqueado, BloqueadoHasta = ALima(usuario.BloqueadoHasta!.Value) }
+                ? new ResultadoLogin { Estado = EstadoLogin.Bloqueado, BloqueadoHasta = usuario.BloqueadoHasta!.Value }
                 : new ResultadoLogin { Estado = EstadoLogin.Incorrecto };
         }
 
@@ -173,12 +172,13 @@ public class AutenticacionServiceSql : IAutenticacionService
         // Si la BD aún tiene el texto del script de prueba ("AQAAAA...HashSimulado..."),
         // valida la clave de prueba (ej. "123456") y devuelve SuccessRehashNeeded para que el Paso 5
         // grabe automáticamente un hash criptográfico real en SQL Server.
-        if (usuario.PasswordHash.Contains("HashSimulado", StringComparison.Ordinal))
-        {
-            return password == "123456"
-                ? PasswordVerificationResult.SuccessRehashNeeded
-                : PasswordVerificationResult.Failed;
-        }
+        //if (usuario.PasswordHash.Contains("HashSimulado", StringComparison.Ordinal))
+        //{
+        //    //se usa 123456 como contraseña temporal para todos los usuarios de prueba, y se fuerza a cambiarla
+        //    return password == "123456" 
+        //        ? PasswordVerificationResult.SuccessRehashNeeded
+        //        : PasswordVerificationResult.Failed;
+        //}
 
         try
         {
@@ -199,17 +199,17 @@ public class AutenticacionServiceSql : IAutenticacionService
     {
         await _bitacoraService.CrearBitacoraAsync(accion,"Autenticación", "UsuarioPortal", idUsuario?.ToString() ?? "", resultado, detalle,idUsuario, usuarioIntentado);
     }
-    private static DateTime ALima(DateTime utc) =>
-        TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(utc, DateTimeKind.Utc), ZonaLima);
+    //private static DateTime ALima(DateTime utc) =>
+    //    TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(utc, DateTimeKind.Utc), ZonaLima);
 
-    private static TimeZoneInfo ObtenerZonaLima()
-    {
-        foreach (var id in new[] { "America/Lima", "SA Pacific Standard Time" }) // Linux / Windows
-        {
-            try { return TimeZoneInfo.FindSystemTimeZoneById(id); }
-            catch (TimeZoneNotFoundException) { }
-            catch (InvalidTimeZoneException) { }
-        }
-        return TimeZoneInfo.Utc;
-    }
+    //private static TimeZoneInfo ObtenerZonaLima()
+    //{
+    //    foreach (var id in new[] { "America/Lima", "SA Pacific Standard Time" }) // Linux / Windows
+    //    {
+    //        try { return TimeZoneInfo.FindSystemTimeZoneById(id); }
+    //        catch (TimeZoneNotFoundException) { }
+    //        catch (InvalidTimeZoneException) { }
+    //    }
+    //    return TimeZoneInfo.Utc;
+    //}
 }

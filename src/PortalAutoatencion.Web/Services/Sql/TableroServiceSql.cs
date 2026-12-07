@@ -153,7 +153,7 @@ namespace PortalAutoatencion.Web.Services.Sql
                 Estado = x.Estado,
             }).ToList();
         }
-    
+
         // ------------------------------------------------------------
         // Tablero del Operador de Almacén (citas de hoy)
         // ------------------------------------------------------------
@@ -179,23 +179,20 @@ namespace PortalAutoatencion.Web.Services.Sql
         // ------------------------------------------------------------
         // Tablero de operaciones (Administrador)
         // ------------------------------------------------------------
-        public async Task<TableroOperacionesViewModel> ObtenerTableroOperacionesAsync()
+        public async Task<TableroOperacionesViewModel> ObtenerTableroOperacionesAsync(DateTime? desde = null, DateTime? hasta = null)
         {
+            var ahora = HoraLocal.Ahora();
+            var (d, h) = ResolverPeriodo(ahora, desde, hasta);
+
             var lotesPorVencer = await _existencias.CantidadLotesPorvencerAsync();
 
             var pendientes = await ObtenerCitasAsync(c => c.Estado == "Pendiente");
 
             return new TableroOperacionesViewModel
             {
-                // Valores de ejemplo; el backend los calcula con las consultas
-                // del Bloque D de Script_TestBD (nombres según los OE rev02)
-                Indicadores =
-                [
-                    new() { Codigo = "PCR", Nombre = "Reportes periódicos enviados en plazo",  Valor = 75,  Meta = 100 },
-                    new() { Codigo = "PA",  Nombre = "Consultas resueltas en el portal",       Valor = 98,  Meta = 60 },
-                    new() { Codigo = "PCA", Nombre = "Ingresos aduaneros con alerta emitida",  Valor = 100, Meta = 100 },
-                    new() { Codigo = "PCL", Nombre = "Citas solicitadas por el portal",        Valor = 71,  Meta = 70 },
-                ],
+                Indicadores = await CalcularIndicadoresAsync(ahora, d, h),
+                Desde = d,
+                Hasta = h,
 
                 ClientesActivos = _db.Clientes.Count(c => c.IsPortalActivo),
                 CitasPorAprobar = pendientes.Count,
@@ -203,6 +200,161 @@ namespace PortalAutoatencion.Web.Services.Sql
 
                 CitasPendientes = pendientes,
             };
+        }
+
+        // Sin fechas: mes calendario de "ahora". Con solo "desde": hasta el fin de ese mes.
+        private static (DateTime Desde, DateTime Hasta) ResolverPeriodo(DateTime ahora, DateTime? desde, DateTime? hasta)
+        {
+            var d = (desde ?? new DateTime(ahora.Year, ahora.Month, 1)).Date;
+            var h = (hasta ?? d.AddMonths(1).AddDays(-1)).Date;
+            return (d, h);
+        }
+        // ============================================================
+        // INDICADORES DE LOS OBJETIVOS (apartado 2.1 del informe)
+        // Se miden sobre el MES CALENDARIO de "ahora" (hora de Lima).
+        // ============================================================
+
+        // Módulos de la Bitácora que corresponden a consultas del cliente en el portal
+        private static readonly string[] ModulosConsultaCliente = ["Existencias", "Ingresos", "Despachos", "Facturas"];
+
+        public async Task<List<IndicadorItem>> CalcularIndicadoresAsync(DateTime ahora, DateTime? desde = null, DateTime? hasta = null)
+        {
+            var (d, h) = ResolverPeriodo(ahora, desde, hasta);
+            var inicio = d;                 // inclusive
+            var fin = h.AddDays(1);         // exclusivo: el día "hasta" entra completo
+
+            return
+            [
+                await CalcularPcrAsync(ahora, inicio, fin),
+                await CalcularPaAsync(inicio, fin),
+                await CalcularPcaAsync(ahora, inicio, fin),
+                await CalcularPclAsync(inicio, fin),
+            ];
+        }
+
+        // PCR = (REP / RCP) × 100
+        // RCP: reportes comprometidos del mes (su fecha límite cae en el mes y ya venció o ya se envió).
+        // REP: de ellos, los enviados con FechaEnvio dentro de la fecha límite.
+        private async Task<IndicadorItem> CalcularPcrAsync(DateTime ahora, DateTime inicio, DateTime fin)
+        {
+            var ejecuciones = await _db.Set<EjecucionReporte>()
+                .AsNoTracking()
+                .Where(e => e.FechaLimite >= inicio && e.FechaLimite < fin
+                         && (e.FechaLimite <= ahora || e.Estado == "Enviado"))
+                .Select(e => new { e.Estado, e.FechaLimite, e.FechaEnvio })
+                .ToListAsync();
+
+            var rcp = ejecuciones.Count;
+            var rep = ejecuciones.Count(e => e.Estado == "Enviado"
+                                          && e.FechaEnvio != null
+                                          && e.FechaEnvio <= e.FechaLimite);
+
+            return IndicadorItem.Desde("PCR", "Reportes periódicos enviados en plazo", 100, rep, rcp);
+        }
+
+        // PA = [CAP / (CAP + SCT)] × 100
+        // CAP: consultas exitosas de usuarios Cliente en el portal (Bitácora, acciones "Consultar ...").
+        // SCT: consultas registradas por correo o WhatsApp (SolicitudConsultaTradicional).
+        private async Task<IndicadorItem> CalcularPaAsync(DateTime inicio, DateTime fin)
+        {
+            var cap = await (from b in _db.Bitacoras.AsNoTracking()
+                             join u in _db.UsuarioPortals.AsNoTracking() on b.IdUsuarioPortal equals (int?)u.IdUsuarioPortal
+                             where u.Perfil == "Cliente"
+                                   && b.Resultado == "Exitoso"
+                                   && b.FechaHora >= inicio && b.FechaHora < fin
+                                   && b.Accion.StartsWith("Consultar")
+                                   && ModulosConsultaCliente.Contains(b.Modulo)
+                             select b.IdBitacora).CountAsync();
+
+            var sct = await _db.SolicitudConsultaTradicionals
+                .AsNoTracking()
+                .CountAsync(s => s.FechaSolicitud >= inicio && s.FechaSolicitud < fin);
+
+            return IndicadorItem.Desde("PA", "Consultas resueltas en el portal", 60, cap, cap + sct);
+        }
+
+        // PCA = (LAE / LAV) × 100
+        // LAV: órdenes en depósito aduanero con saldo que alcanzaron el umbral de alguna regla activa
+        //      (vencen entre el inicio del mes y hoy + el mayor umbral activo).
+        // LAE: de ellas, las que tienen una alerta enviada.
+        // El saldo se calcula igual que en AlertaAduaneraServiceSql: ingresado menos entregado (constancias).
+        private async Task<IndicadorItem> CalcularPcaAsync(DateTime ahora, DateTime inicio, DateTime fin)
+        {
+            var umbrales = await _db.Set<ReglaAlertaPermanencium>()
+                .AsNoTracking()
+                .Where(r => r.IsActivo)
+                .Select(r => r.DiasAnticipacion)
+                .ToListAsync();
+
+            if (umbrales.Count == 0)
+                return IndicadorItem.Desde("PCA", "Ingresos aduaneros con alerta emitida", 100, 0, 0);
+
+            var desde = DateOnly.FromDateTime(inicio);
+            var hoy = DateOnly.FromDateTime(ahora);
+            var ultimoDia = DateOnly.FromDateTime(fin).AddDays(-1);
+            var corte = ultimoDia < hoy ? ultimoDia : hoy;     // no medir el futuro
+            var limite = corte.AddDays(umbrales.Max());
+
+            var idsOrden = await _db.OrdenIngresos
+                .AsNoTracking()
+                .Where(o => o.IsAduanero
+                         && o.FechaVencimientoRegimen != null
+                         && o.FechaVencimientoRegimen >= desde
+                         && o.FechaVencimientoRegimen <= limite)
+                .Select(o => o.IdOrdenIngreso)
+                .ToListAsync();
+
+            if (idsOrden.Count == 0)
+                return IndicadorItem.Desde("PCA", "Ingresos aduaneros con alerta emitida", 100, 0, 0);
+
+            var detalle = await _db.DetOrdenIngresos
+                .AsNoTracking()
+                .Where(d => idsOrden.Contains(d.IdOrdenIngreso))
+                .Select(d => new { d.IdDetOrdenIngreso, d.IdOrdenIngreso, d.CantidadBulto })
+                .ToListAsync();
+
+            var idsDet = detalle.Select(d => d.IdDetOrdenIngreso).ToList();
+
+            var entregado = await (from dc in _db.DetConstanciaEntregas.AsNoTracking()
+                                   join da in _db.DetAutorizacionRetiros.AsNoTracking()
+                                        on dc.IdDetAutorizacionRetiro equals da.IdDetAutorizacionRetiro
+                                   where idsDet.Contains(da.IdDetOrdenIngreso)
+                                   group dc by da.IdDetOrdenIngreso into g
+                                   select new { Id = g.Key, Total = g.Sum(x => x.CantidadBulto) })
+                                  .ToDictionaryAsync(x => x.Id, x => x.Total);
+
+            var idsConSaldo = detalle
+                .GroupBy(d => d.IdOrdenIngreso)
+                .Where(g => g.Sum(d => Math.Max(0m, d.CantidadBulto - (entregado.TryGetValue(d.IdDetOrdenIngreso, out var e) ? e : 0m))) > 0)
+                .Select(g => g.Key)
+                .ToList();
+
+            var idsConAlerta = await _db.AlertaVencimientoAduaneros
+                .AsNoTracking()
+                .Where(a => idsConSaldo.Contains(a.IdOrdenIngreso) && a.Estado == "Enviada")
+                .Select(a => a.IdOrdenIngreso)
+                .Distinct()
+                .ToListAsync();
+
+            return IndicadorItem.Desde("PCA", "Ingresos aduaneros con alerta emitida", 100, idsConAlerta.Count, idsConSaldo.Count);
+        }
+
+        // PCL = (CSP / CTG) × 100
+        // CTG: citas del mes (por la fecha de la cita), de cualquier canal, sin contar las canceladas.
+        // CSP: de ellas, las solicitadas por el portal.
+        private async Task<IndicadorItem> CalcularPclAsync(DateTime inicio, DateTime fin)
+        {
+            var desde = DateOnly.FromDateTime(inicio);
+            var hasta = DateOnly.FromDateTime(fin);
+
+            var canales = await _db.Cita
+                .AsNoTracking()
+                .Where(c => c.Fecha >= desde && c.Fecha < hasta && c.Estado != "Cancelada")
+                .Select(c => c.Canal)
+                .ToListAsync();
+
+            return IndicadorItem.Desde("PCL", "Citas solicitadas por el portal", 70,
+                canales.Count(c => c == "Portal"), canales.Count);
         }
     }
 }

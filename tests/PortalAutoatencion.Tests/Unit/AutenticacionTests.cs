@@ -52,7 +52,7 @@ public class AutenticacionTests
         // Arrange
         var usuario = new UsuarioItem
         {
-            BloqueadoHasta = minutos is null ? null : DateTime.Now.AddMinutes(minutos.Value)
+            BloqueadoHasta = minutos is null ? null : HoraLocal.Ahora().AddMinutes(minutos.Value)   // hora de Lima, igual que el portal
         };
 
         // Act + Assert

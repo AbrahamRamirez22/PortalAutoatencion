@@ -119,7 +119,7 @@ public class CuentaController : Controller
     {
         EstadoLogin.Bloqueado =>
             $"Tu cuenta está bloqueada por varios intentos fallidos. Intenta de nuevo en " +
-            $"{Math.Max(1, (int)Math.Ceiling((resultado.BloqueadoHasta!.Value - DateTime.Now).TotalMinutes))} minutos " +
+             $"{Math.Max(1, (int)Math.Ceiling((resultado.BloqueadoHasta!.Value - HoraLocal.Ahora()).TotalMinutes))} minutos " +
             "o restablece tu contraseña.",
         EstadoLogin.Deshabilitado =>
             "Tu acceso al portal está deshabilitado. Comunícate con el área de Operaciones.",

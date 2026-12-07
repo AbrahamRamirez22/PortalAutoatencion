@@ -17,7 +17,9 @@ public interface ITableroService
     Task<TableroClienteViewModel> ObtenerTableroClienteAsync(int idCliente);
 
     // Tablero de usuarios internos: datos de todos los clientes
-    Task<TableroOperacionesViewModel> ObtenerTableroOperacionesAsync();
+    //Task<TableroOperacionesViewModel> ObtenerTableroOperacionesAsync();
+    // Tablero de usuarios internos: datos de todos los clientes, con periodo de medición
+    Task<TableroOperacionesViewModel> ObtenerTableroOperacionesAsync(DateTime? desde = null, DateTime? hasta = null);
 
     // Tablero del Operador de Almacén: citas de hoy
     Task<TableroAlmacenViewModel> ObtenerTableroAlmacenAsync();
