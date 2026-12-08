@@ -354,4 +354,276 @@ public static class SembradorDatosPruebas
         contexto.SaveChanges();
         return cita;
     }
+
+    public static ReporteProgramado CrearReporteProgramado(
+        PortalDbContext contexto,
+        int idCliente,
+        string tipoReporte = "Existencias",
+        string frecuencia = "Semanal",
+        bool activo = true)
+    {
+        var reporte = new ReporteProgramado
+        {
+            IdCliente = idCliente,
+            TipoReporte = tipoReporte,
+            Frecuencia = frecuencia,
+            DiaEjecucion = 1,
+            HoraEjecucion = new TimeOnly(8, 0),
+            ToleranciaMinutos = 30,
+            CorreosDestinatarios = "reportes@demo.test",
+            IsActivo = activo,
+            FechaRegistro = new DateTime(2026, 1, 1, 8, 0, 0)
+        };
+
+        contexto.Set<ReporteProgramado>().Add(reporte);
+        contexto.SaveChanges();
+        return reporte;
+    }
+
+    public static EjecucionReporte CrearEjecucionReporte(
+        PortalDbContext contexto,
+        int idReporteProgramado,
+        DateTime fechaLimite,
+        string estado = "Enviado",
+        DateTime? fechaEnvio = null)
+    {
+        var ejecucion = new EjecucionReporte
+        {
+            IdReporteProgramado = idReporteProgramado,
+            FechaLimite = fechaLimite,
+            FechaEnvio = fechaEnvio,
+            Estado = estado,
+            IsPlazoCumplido = estado == "Enviado" && fechaEnvio.HasValue
+                ? fechaEnvio.Value <= fechaLimite
+                : null
+        };
+
+        contexto.Set<EjecucionReporte>().Add(ejecucion);
+        contexto.SaveChanges();
+        return ejecucion;
+    }
+
+    public static Bitacora CrearRegistroBitacora(
+        PortalDbContext contexto,
+        int? idUsuarioPortal,
+        string usuarioIntentado,
+        string modulo,
+        string accion,
+        string resultado,
+        DateTime fechaHora,
+        string detalle = "Consulta registrada")
+    {
+        var registro = new Bitacora
+        {
+            IdUsuarioPortal = idUsuarioPortal,
+            UsuarioIntentado = usuarioIntentado,
+            Modulo = modulo,
+            Accion = accion,
+            EntidadAfectada = modulo,
+            RegistroAfectadoId = "1",
+            Resultado = resultado,
+            DireccionIP = "127.0.0.1",
+            UserAgent = "TestAgent",
+            Detalle = detalle,
+            FechaHora = fechaHora
+        };
+
+        contexto.Bitacoras.Add(registro);
+        contexto.SaveChanges();
+        return registro;
+    }
+
+    public static SolicitudConsultaTradicional CrearConsultaTradicional(
+        PortalDbContext contexto,
+        int idCliente,
+        int idUsuarioRegistro,
+        DateTime fechaSolicitud,
+        string canal = "WhatsApp",
+        string tipoConsulta = "Existencias")
+    {
+        var solicitud = new SolicitudConsultaTradicional
+        {
+            IdCliente = idCliente,
+            IdUsuarioRegistro = idUsuarioRegistro,
+            FechaSolicitud = fechaSolicitud,
+            Canal = canal,
+            TipoConsulta = tipoConsulta,
+            FechaRegistro = fechaSolicitud
+        };
+
+        contexto.Set<SolicitudConsultaTradicional>().Add(solicitud);
+        contexto.SaveChanges();
+        return solicitud;
+    }
+
+    public static ReglaAlertaPermanencium CrearReglaAlerta(
+        PortalDbContext contexto,
+        int diasAnticipacion,
+        bool activo = true)
+    {
+        var regla = new ReglaAlertaPermanencium
+        {
+            DiasAnticipacion = diasAnticipacion,
+            IsActivo = activo,
+            FechaRegistro = new DateTime(2026, 1, 1, 8, 0, 0)
+        };
+
+        contexto.Set<ReglaAlertaPermanencium>().Add(regla);
+        contexto.SaveChanges();
+        return regla;
+    }
+
+    public static AlertaVencimientoAduanero CrearAlertaAduanera(
+        PortalDbContext contexto,
+        int idOrdenIngreso,
+        int idRegla,
+        DateOnly fechaVencimiento,
+        string estado = "Enviada",
+        DateTime? fechaAlerta = null)
+    {
+        var alerta = new AlertaVencimientoAduanero
+        {
+            IdOrdenIngreso = idOrdenIngreso,
+            IdRegla = idRegla,
+            FechaVencimiento = fechaVencimiento,
+            FechaAlerta = fechaAlerta ?? new DateTime(2026, 11, 15, 9, 0, 0),
+            Estado = estado,
+            CorreosNotificados = "alertas@demo.test"
+        };
+
+        contexto.Set<AlertaVencimientoAduanero>().Add(alerta);
+        contexto.SaveChanges();
+        return alerta;
+    }
+
+    public static DetConstanciaEntrega CrearEntregaConstancia(
+        PortalDbContext contexto,
+        int idCliente,
+        DetAutorizacionRetiro detalleRetiro,
+        decimal cantidadBulto,
+        string correlativo = "CE-0001",
+        DateTime? fechaConstancia = null,
+        bool anulada = false)
+    {
+        var fecha = fechaConstancia ?? new DateTime(2026, 11, 10, 10, 0, 0);
+
+        var constancia = new ConstanciaEntrega
+        {
+            Correlativo = correlativo,
+            FechaConstancia = fecha,
+            IdAutorizacionRetiro = detalleRetiro.IdAutorizacionRetiro,
+            IdVigilancia = 1,
+            IdEntregadoA = idCliente,
+            IdResponsableDespacho = 1,
+            IdTransportista = 1,
+            AreaLiberada = 0m,
+            DniResponsableCliente = "12345678",
+            ResponsableCliente = "Responsable Demo",
+            IdTipoRetiro = 1,
+            CantidadPaletas = 1,
+            Observacion = "",
+            FecReg = fecha,
+            IdUsuario = 1,
+            IsAnulada = anulada,
+            IdPesado = 1
+        };
+
+        contexto.Set<ConstanciaEntrega>().Add(constancia);
+        contexto.SaveChanges();
+
+        var detalle = new DetConstanciaEntrega
+        {
+            IdConstanciaEntrega = constancia.IdConstanciaEntrega,
+            IdDetAutorizacionRetiro = detalleRetiro.IdDetAutorizacionRetiro,
+            CantidadBulto = cantidadBulto,
+            CantidadComercial = cantidadBulto,
+            CantidadFisica = cantidadBulto,
+            CantidadPaletas = 1,
+            Observacion = "",
+            PesoNeto = cantidadBulto * 10m
+        };
+
+        contexto.Set<DetConstanciaEntrega>().Add(detalle);
+        contexto.SaveChanges();
+        return detalle;
+    }
+
+    public static Moneda CrearMoneda(
+        PortalDbContext contexto,
+        string codigo = "PEN",
+        string nombre = "Soles",
+        string simbolo = "S/")
+    {
+        var moneda = new Moneda
+        {
+            CodigoMoneda = codigo,
+            NombreMoneda = nombre,
+            SimboloMoneda = simbolo
+        };
+
+        contexto.Set<Moneda>().Add(moneda);
+        contexto.SaveChanges();
+        return moneda;
+    }
+
+    public static Facturado CrearFactura(
+        PortalDbContext contexto,
+        int idCliente,
+        short idMoneda,
+        string serie = "F001",
+        string numdoc = "00010001",
+        DateOnly? fechaEmision = null,
+        DateOnly? fechaVencimiento = null,
+        decimal total = 1180m,
+        decimal cobrado = 0m,
+        bool anulado = false)
+    {
+        var emision = fechaEmision ?? DateOnly.FromDateTime(DateTime.Today.AddDays(-10));
+        var vencimiento = fechaVencimiento ?? DateOnly.FromDateTime(DateTime.Today.AddDays(20));
+        var gravado = Math.Round(total / 1.18m, 2);
+        var igv = total - gravado;
+
+        var factura = new Facturado
+        {
+            IdTipoFacturacion = 1,
+            IdTipoComprobantePago = 1,
+            Serie = serie,
+            Numdoc = numdoc,
+            FechaEmision = emision,
+            IdCliente = idCliente,
+            Direccion = "Av. Demo 123, Lima",
+            IdMoneda = idMoneda,
+            TipoCambio = 3.75m,
+            FechaVencimiento = vencimiento,
+            IdCondicionPago = 1,
+            DctoItems = 0m,
+            DctoPorc = 0m,
+            DctoTotal = 0m,
+            Exonerado = 0m,
+            Inafecto = 0m,
+            Gravado = gravado,
+            PorcIgv = 18m,
+            MontoIgv = igv,
+            Anticipo = 0m,
+            IsAnticipo = false,
+            IsAnticipoAplicado = false,
+            OtrosCargos = 0m,
+            Gratuito = 0m,
+            Total = total,
+            Cobrado = cobrado,
+            Saldo = total - cobrado,
+            Observacion = "",
+            IsAnulado = anulado,
+            IdMotivoAnulComprobante = 0,
+            ImporteDetraccion = 0m,
+            IdContrato = 1,
+            Mes = emision.ToString("yyyyMM"),
+            FechaReg = new DateTime(2026, 11, 1, 9, 0, 0),
+            IdUsuario = 1
+        };
+
+        contexto.Facturados.Add(factura);
+        contexto.SaveChanges();
+        return factura;
+    }
 }

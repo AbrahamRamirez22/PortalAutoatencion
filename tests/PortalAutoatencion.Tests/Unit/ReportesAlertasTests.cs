@@ -12,6 +12,15 @@
 
 using PortalAutoatencion.Web.Models.Reportes;
 using PortalAutoatencion.Web.Models.Alertas;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
+using Moq;
+using PortalAutoatencion.Tests.Infraestructura;
+using PortalAutoatencion.Web.Models;
+using PortalAutoatencion.Web.Models.Auditoria;
+using PortalAutoatencion.Web.Services;
+using PortalAutoatencion.Web.Services.Reporte;
+using PortalAutoatencion.Web.Services.Sql;
 
 namespace PortalAutoatencion.Tests.Unit;
 
@@ -181,5 +190,257 @@ public class ReportesAlertasTests
         // Act + Assert
         Assert.Same(reciente, conEnvios.UltimaEjecucion);
         Assert.Null(sinEnvios.UltimaEjecucion);   // reporte nuevo: sin error
+    }
+
+    // ============================================================
+    // PU-40 · Motor de alertas aduaneras: reglas activas, saldo y anti-duplicados
+    // ============================================================
+    [Fact]
+    public async Task EjecutarAsync_OrdenesEnDistintosEscenarios_EnviaReglaMasUrgenteYEvitaDuplicados()
+    {
+        // Arrange
+        using var fabrica = new FabricaDbContextPruebas();
+        var ctx = fabrica.Contexto;
+        var hoy = DateOnly.FromDateTime(HoraLocal.Ahora().Date);
+
+        var cliente = SembradorDatosPruebas.CrearCliente(
+            ctx, "Cliente Alertas S.A.C.", "20300000001", portalActivo: true,
+            correosAlerta: "aduana@cliente.test;operaciones@cliente.test");
+        SembradorDatosPruebas.CrearUsuario(ctx, "aduana@cliente.test", Perfiles.Cliente, cliente.IdCliente); // repetido: debe deduplicarse
+        SembradorDatosPruebas.CrearReporteProgramado(ctx, cliente.IdCliente); // agrega reportes@demo.test
+
+        var unidad = SembradorDatosPruebas.CrearUnidadBulto(ctx);
+        var producto = SembradorDatosPruebas.CrearProducto(ctx, cliente.IdCliente, unidad.IdUnidadBulto);
+
+        var regla7 = SembradorDatosPruebas.CrearReglaAlerta(ctx, 7, activo: true);
+        var regla15 = SembradorDatosPruebas.CrearReglaAlerta(ctx, 15, activo: true);
+        var regla30 = SembradorDatosPruebas.CrearReglaAlerta(ctx, 30, activo: true);
+        SembradorDatosPruebas.CrearReglaAlerta(ctx, 60, activo: false); // inactiva: debe ignorarse
+
+        // Orden 1: vence en 5 días con saldo 60 (100 - 40 por constancia) -> debe tomar la regla más urgente (7 días)
+        var oiUrgente = SembradorDatosPruebas.CrearOrdenIngreso(ctx, cliente.IdCliente, unidad.IdUnidadBulto,
+            "OI-AL-01", esAduanero: true, fechaVencimientoRegimen: hoy.AddDays(5));
+        var det1 = SembradorDatosPruebas.CrearDetalleOrdenIngreso(ctx, oiUrgente.IdOrdenIngreso, producto.IdProducto, unidad.IdUnidadBulto, 100m, "L-AL1");
+        var ret1 = SembradorDatosPruebas.CrearRetiroAutorizado(ctx, cliente.IdCliente, oiUrgente.IdOrdenIngreso, det1.IdDetOrdenIngreso, 40m, "AR-AL1");
+        SembradorDatosPruebas.CrearEntregaConstancia(ctx, cliente.IdCliente, ret1, 40m, "CE-AL1");
+
+        // Orden 2: vence en 20 días pero ya fue alertada con regla de 30 -> no corresponde nueva alerta aún
+        var oiYaAvisada = SembradorDatosPruebas.CrearOrdenIngreso(ctx, cliente.IdCliente, unidad.IdUnidadBulto,
+            "OI-AL-02", esAduanero: true, fechaVencimientoRegimen: hoy.AddDays(20));
+        SembradorDatosPruebas.CrearDetalleOrdenIngreso(ctx, oiYaAvisada.IdOrdenIngreso, producto.IdProducto, unidad.IdUnidadBulto, 50m, "L-AL2");
+        SembradorDatosPruebas.CrearAlertaAduanera(ctx, oiYaAvisada.IdOrdenIngreso, regla30.IdRegla, hoy.AddDays(20), "Enviada");
+
+        // Orden 3: vence en 10 días pero está agotada por constancia (30 - 30 = 0) -> excluida
+        var oiSinSaldo = SembradorDatosPruebas.CrearOrdenIngreso(ctx, cliente.IdCliente, unidad.IdUnidadBulto,
+            "OI-AL-03", esAduanero: true, fechaVencimientoRegimen: hoy.AddDays(10));
+        var det3 = SembradorDatosPruebas.CrearDetalleOrdenIngreso(ctx, oiSinSaldo.IdOrdenIngreso, producto.IdProducto, unidad.IdUnidadBulto, 30m, "L-AL3");
+        var ret3 = SembradorDatosPruebas.CrearRetiroAutorizado(ctx, cliente.IdCliente, oiSinSaldo.IdOrdenIngreso, det3.IdDetOrdenIngreso, 30m, "AR-AL3");
+        SembradorDatosPruebas.CrearEntregaConstancia(ctx, cliente.IdCliente, ret3, 30m, "CE-AL3");
+
+        // Orden 4: vence en 45 días (solo dentro de regla inactiva de 60) -> excluida
+        var oiFueraUmbral = SembradorDatosPruebas.CrearOrdenIngreso(ctx, cliente.IdCliente, unidad.IdUnidadBulto,
+            "OI-AL-04", esAduanero: true, fechaVencimientoRegimen: hoy.AddDays(45));
+        SembradorDatosPruebas.CrearDetalleOrdenIngreso(ctx, oiFueraUmbral.IdOrdenIngreso, producto.IdProducto, unidad.IdUnidadBulto, 20m, "L-AL4");
+
+        List<string>? destinatarios = null;
+        var correoMock = new Mock<ICorreoReporteService>();
+        correoMock
+            .Setup(c => c.EnviarSinAdjuntoAsync(
+                It.IsAny<IEnumerable<string>>(),
+                It.IsAny<string>(),
+                It.IsAny<string>(),
+                It.IsAny<CancellationToken>()))
+            .Callback<IEnumerable<string>, string, string, CancellationToken>((para, _, _, _) => destinatarios = para.ToList())
+            .Returns(Task.CompletedTask);
+
+        var bitacoraMock = new Mock<IBitacoraService>();
+        var opciones = Options.Create(new ReportesSettings { HoraInicioAlertas = 0, CorreoPruebas = null });
+        var servicio = new AlertaAduaneraServiceSql(ctx, correoMock.Object, opciones, bitacoraMock.Object);
+
+        // Act: primera ejecución alerta solo OI-AL-01; segunda ejecución inmediata no debe duplicar
+        var primerCiclo = await servicio.EjecutarAsync();
+        var segundoCiclo = await servicio.EjecutarAsync();
+
+        // Assert
+        Assert.Equal(new ResultadoAlertas(1, 1, 0), primerCiclo);
+        Assert.Equal(new ResultadoAlertas(0, 0, 0), segundoCiclo);
+
+        correoMock.Verify(c => c.EnviarSinAdjuntoAsync(
+            It.IsAny<IEnumerable<string>>(),
+            It.Is<string>(s => s.Contains("Cliente Alertas S.A.C.") && s.Contains("(1 orden(es))")),
+            It.Is<string>(html => html.Contains("OI-AL-01") && html.Contains("60")),
+            It.IsAny<CancellationToken>()), Times.Once);
+
+        Assert.NotNull(destinatarios);
+        Assert.Equal(3, destinatarios!.Count); // aduana, operaciones y reportes@demo.test (sin duplicado)
+        Assert.Contains("aduana@cliente.test", destinatarios);
+        Assert.Contains("operaciones@cliente.test", destinatarios);
+        Assert.Contains("reportes@demo.test", destinatarios);
+
+        var alertaGuardada = await ctx.AlertaVencimientoAduaneros
+            .SingleAsync(a => a.IdOrdenIngreso == oiUrgente.IdOrdenIngreso);
+        Assert.Equal(regla7.IdRegla, alertaGuardada.IdRegla);
+        Assert.NotEqual(regla15.IdRegla, alertaGuardada.IdRegla);
+        Assert.Equal("Enviada", alertaGuardada.Estado);
+        Assert.Null(alertaGuardada.MensajeError);
+
+        bitacoraMock.Verify(b => b.CrearBitacoraAsync(
+            "Ejecutar Alerta Venc.Aduanero",
+            "AlertaVencimientoAduanero",
+            "AlertaVencimientoAduanero",
+            alertaGuardada.IdAlerta.ToString(),
+            ResultadoBitacora.Exito,
+            It.IsAny<string>(),
+            It.IsAny<int?>(),
+            It.IsAny<string?>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task EjecutarAsync_AntesDeHoraInicioOSinReglasActivas_NoEnviaNada()
+    {
+        // Arrange
+        using var fabrica = new FabricaDbContextPruebas();
+        var ctx = fabrica.Contexto;
+        var hoy = DateOnly.FromDateTime(HoraLocal.Ahora().Date);
+
+        var cliente = SembradorDatosPruebas.CrearCliente(ctx);
+        var unidad = SembradorDatosPruebas.CrearUnidadBulto(ctx);
+        var producto = SembradorDatosPruebas.CrearProducto(ctx, cliente.IdCliente, unidad.IdUnidadBulto);
+        var oi = SembradorDatosPruebas.CrearOrdenIngreso(ctx, cliente.IdCliente, unidad.IdUnidadBulto,
+            "OI-AL-HORA", esAduanero: true, fechaVencimientoRegimen: hoy.AddDays(3));
+        SembradorDatosPruebas.CrearDetalleOrdenIngreso(ctx, oi.IdOrdenIngreso, producto.IdProducto, unidad.IdUnidadBulto, 25m, "L-H1");
+        SembradorDatosPruebas.CrearReglaAlerta(ctx, 15, activo: false); // todas inactivas
+
+        var correoMock = new Mock<ICorreoReporteService>();
+        var bitacoraMock = new Mock<IBitacoraService>();
+
+        var servicioPorHora = new AlertaAduaneraServiceSql(
+            ctx, correoMock.Object, Options.Create(new ReportesSettings { HoraInicioAlertas = 24 }), bitacoraMock.Object);
+        var servicioSinReglas = new AlertaAduaneraServiceSql(
+            ctx, correoMock.Object, Options.Create(new ReportesSettings { HoraInicioAlertas = 0 }), bitacoraMock.Object);
+
+        // Act
+        var resHora = await servicioPorHora.EjecutarAsync();
+        var resSinReglas = await servicioSinReglas.EjecutarAsync();
+
+        // Assert
+        Assert.Equal(new ResultadoAlertas(0, 0, 0), resHora);
+        Assert.Equal(new ResultadoAlertas(0, 0, 0), resSinReglas);
+        correoMock.Verify(c => c.EnviarSinAdjuntoAsync(
+            It.IsAny<IEnumerable<string>>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()),
+            Times.Never);
+    }
+
+    // ============================================================
+    // PU-41 · Motor de alertas: modo pruebas, sin destinatarios y error SMTP
+    // ============================================================
+    [Fact]
+    public async Task EjecutarAsync_ConCorreoPruebas_RedirigeEnvioYMarcaPrefijoPrueba()
+    {
+        // Arrange
+        using var fabrica = new FabricaDbContextPruebas();
+        var ctx = fabrica.Contexto;
+        var hoy = DateOnly.FromDateTime(HoraLocal.Ahora().Date);
+
+        var cliente = SembradorDatosPruebas.CrearCliente(ctx, correosAlerta: "real@cliente.test");
+        var unidad = SembradorDatosPruebas.CrearUnidadBulto(ctx);
+        var producto = SembradorDatosPruebas.CrearProducto(ctx, cliente.IdCliente, unidad.IdUnidadBulto);
+        var oi = SembradorDatosPruebas.CrearOrdenIngreso(ctx, cliente.IdCliente, unidad.IdUnidadBulto,
+            "OI-AL-QA", esAduanero: true, fechaVencimientoRegimen: hoy.AddDays(4));
+        SembradorDatosPruebas.CrearDetalleOrdenIngreso(ctx, oi.IdOrdenIngreso, producto.IdProducto, unidad.IdUnidadBulto, 10m, "L-QA");
+        SembradorDatosPruebas.CrearReglaAlerta(ctx, 10, activo: true);
+
+        List<string>? destinatarios = null;
+        var correoMock = new Mock<ICorreoReporteService>();
+        correoMock
+            .Setup(c => c.EnviarSinAdjuntoAsync(
+                It.IsAny<IEnumerable<string>>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .Callback<IEnumerable<string>, string, string, CancellationToken>((para, _, _, _) => destinatarios = para.ToList())
+            .Returns(Task.CompletedTask);
+
+        var servicio = new AlertaAduaneraServiceSql(
+            ctx,
+            correoMock.Object,
+            Options.Create(new ReportesSettings { HoraInicioAlertas = 0, CorreoPruebas = "qa@portal.test" }),
+            Mock.Of<IBitacoraService>());
+
+        // Act
+        var resultado = await servicio.EjecutarAsync();
+
+        // Assert
+        Assert.Equal(new ResultadoAlertas(1, 1, 0), resultado);
+        Assert.Equal(["qa@portal.test"], destinatarios);
+
+        var alerta = await ctx.AlertaVencimientoAduaneros.SingleAsync();
+        Assert.Equal("Enviada", alerta.Estado);
+        Assert.Equal("PRUEBA: qa@portal.test", alerta.CorreosNotificados);
+    }
+
+    [Fact]
+    public async Task EjecutarAsync_ClienteSinCorreosOErrorSmtp_RegistraEstadoErrorYBitacora()
+    {
+        // Arrange
+        using var fabrica = new FabricaDbContextPruebas();
+        var ctx = fabrica.Contexto;
+        var hoy = DateOnly.FromDateTime(HoraLocal.Ahora().Date);
+
+        var unidad = SembradorDatosPruebas.CrearUnidadBulto(ctx);
+        SembradorDatosPruebas.CrearReglaAlerta(ctx, 15, activo: true);
+
+        // Cliente 1: sin ningún correo configurado
+        var clienteSinCorreo = SembradorDatosPruebas.CrearCliente(
+            ctx, "Sin Correo S.A.C.", "20400000001", portalActivo: true, correosAlerta: null);
+        var prod1 = SembradorDatosPruebas.CrearProducto(ctx, clienteSinCorreo.IdCliente, unidad.IdUnidadBulto, "P-SC");
+        var oi1 = SembradorDatosPruebas.CrearOrdenIngreso(ctx, clienteSinCorreo.IdCliente, unidad.IdUnidadBulto,
+            "OI-AL-SC", esAduanero: true, fechaVencimientoRegimen: hoy.AddDays(6));
+        SembradorDatosPruebas.CrearDetalleOrdenIngreso(ctx, oi1.IdOrdenIngreso, prod1.IdProducto, unidad.IdUnidadBulto, 15m, "L-SC");
+
+        // Cliente 2: con correo válido, pero SMTP lanza excepción
+        var clienteErrorSmtp = SembradorDatosPruebas.CrearCliente(
+            ctx, "Error SMTP S.A.C.", "20400000002", portalActivo: true, correosAlerta: "destino@cliente.test");
+        var prod2 = SembradorDatosPruebas.CrearProducto(ctx, clienteErrorSmtp.IdCliente, unidad.IdUnidadBulto, "P-SM");
+        var oi2 = SembradorDatosPruebas.CrearOrdenIngreso(ctx, clienteErrorSmtp.IdCliente, unidad.IdUnidadBulto,
+            "OI-AL-SM", esAduanero: true, fechaVencimientoRegimen: hoy.AddDays(8));
+        SembradorDatosPruebas.CrearDetalleOrdenIngreso(ctx, oi2.IdOrdenIngreso, prod2.IdProducto, unidad.IdUnidadBulto, 15m, "L-SM");
+
+        var correoMock = new Mock<ICorreoReporteService>();
+        correoMock
+            .Setup(c => c.EnviarSinAdjuntoAsync(
+                It.IsAny<IEnumerable<string>>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new InvalidOperationException("SMTP no disponible"));
+
+        var bitacoraMock = new Mock<IBitacoraService>();
+        var servicio = new AlertaAduaneraServiceSql(
+            ctx,
+            correoMock.Object,
+            Options.Create(new ReportesSettings { HoraInicioAlertas = 0, CorreoPruebas = null }),
+            bitacoraMock.Object);
+
+        // Act
+        var resultado = await servicio.EjecutarAsync();
+
+        // Assert
+        Assert.Equal(new ResultadoAlertas(2, 0, 2), resultado);
+        correoMock.Verify(c => c.EnviarSinAdjuntoAsync(
+            It.IsAny<IEnumerable<string>>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()),
+            Times.Once); // solo intentó enviar al cliente que sí tenía correo
+
+        var alertaSinCorreo = await ctx.AlertaVencimientoAduaneros.SingleAsync(a => a.IdOrdenIngreso == oi1.IdOrdenIngreso);
+        Assert.Equal("Error", alertaSinCorreo.Estado);
+        Assert.Contains("no tiene correos", alertaSinCorreo.MensajeError);
+
+        var alertaSmtp = await ctx.AlertaVencimientoAduaneros.SingleAsync(a => a.IdOrdenIngreso == oi2.IdOrdenIngreso);
+        Assert.Equal("Error", alertaSmtp.Estado);
+        Assert.Contains("SMTP no disponible", alertaSmtp.MensajeError);
+
+        bitacoraMock.Verify(b => b.CrearBitacoraAsync(
+            "Ejecutar Alerta Venc.Aduanero",
+            "AlertaVencimientoAduanero",
+            "AlertaVencimientoAduanero",
+            It.IsAny<string>(),
+            ResultadoBitacora.Fallido,
+            It.IsAny<string>(),
+            It.IsAny<int?>(),
+            It.IsAny<string?>()), Times.AtLeast(2));
     }
 }
