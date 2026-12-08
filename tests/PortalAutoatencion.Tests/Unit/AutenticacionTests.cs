@@ -61,7 +61,7 @@ public class AutenticacionTests
         // Arrange
         var usuario = new UsuarioItem
         {
-            BloqueadoHasta = minutos is null ? null : DateTime.Now.AddMinutes(minutos.Value)
+            BloqueadoHasta = minutos is null ? null : HoraLocal.Ahora().AddMinutes(minutos.Value)   // hora de Lima, igual que el portal
         };
 
         // Act + Assert
@@ -266,7 +266,7 @@ public class AutenticacionTests
     // ============================================================
     // PU-25 · Regresión Bug #3 (hora de bloqueo devuelta en Lima)
     // ============================================================
-    [Fact(Skip = "Bug #3 pendiente: AutenticacionServiceSql aplica ALima sobre una fecha ya en hora de Lima, restando 5 horas de más.")]
+    [Fact] // Bug #3 corregido (Angelo, 7/12): BloqueadoHasta se guarda y devuelve en hora de Lima
     public async Task ValidarAsync_AlBloquearCuenta_DevuelveBloqueadoHastaAQuinceMinutosEnHoraLima()
     {
         // Arrange
@@ -293,7 +293,7 @@ public class AutenticacionTests
     // ============================================================
     // PU-26 · Regresión Bug #7 (rechazo de puerta trasera HashSimulado)
     // ============================================================
-    [Fact(Skip = "Bug #7 pendiente: AutenticacionServiceSql aún acepta la clave fija '123456' cuando PasswordHash contiene 'HashSimulado'.")]
+    [Fact] // Bug #7 corregido (Angelo, 7/12): se quitó la puerta trasera HashSimulado
     public async Task ValidarAsync_HashSimuladoCon123456_DebeRechazarAcceso()
     {
         // Arrange

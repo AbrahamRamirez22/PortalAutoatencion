@@ -77,6 +77,16 @@
                 <a asp-controller="Existencias" asp-action="Index" class="tarjeta-enlace">Ver existencias <i class="bi bi-arrow-right"></i></a>
             </div>
 
+            @if (Model.OrdenesPlazo.Count == 0)
+            {
+                <div class="sin-resultados">
+                    <i class="bi bi-check2-circle"></i>
+                    <p>No tienes órdenes en depósito aduanero.</p>
+                    <p class="small">Cuando ingrese mercadería con plazo de aduana, aquí verás cuántos días le quedan.</p>
+                </div>
+            }
+            else
+            {
             <div class="table-responsive">
                 <table class="table tabla-portal mb-0">
                     <thead>
@@ -104,6 +114,7 @@
                     </tbody>
                 </table>
             </div>
+            }
         </section>
     </div>
 

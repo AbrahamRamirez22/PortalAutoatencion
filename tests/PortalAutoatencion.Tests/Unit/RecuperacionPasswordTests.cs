@@ -173,10 +173,10 @@ public class RecuperacionPasswordTests
     }
 
     // ============================================================
-    // PU-28 · Regresión Bug #2 (expiración exacta de 15 min en UTC)
+    // PU-28 · Regresión Bug #2 (expiración exacta de 15 min en hora de Lima)
     // ============================================================
-    [Fact(Skip = "Bug #2 pendiente: RestablecerAsync compara TokenExpiracion (UTC) contra HoraLocal.Ahora() (Lima), aceptando tokens vencidos hasta 5 horas.")]
-    public async Task RestablecerAsync_TokenVencidoHaceUnMinutoEnUtc_DebeRechazarRestablecimiento()
+    [Fact] // Bug #2 corregido (Angelo, 7/12): el token se genera y se compara en hora de Lima
+    public async Task RestablecerAsync_TokenVencidoHaceUnMinuto_DebeRechazarRestablecimiento()
     {
         // Arrange
         using var fabrica = new FabricaDbContextPruebas();
@@ -187,7 +187,7 @@ public class RecuperacionPasswordTests
 
         var token = await servicio.GenerarTokenAsync("bug2@demo.test");
         var usuarioEnBd = await fabrica.Contexto.UsuarioPortals.FindAsync(usuario.IdUsuarioPortal);
-        usuarioEnBd!.TokenExpiracion = DateTime.UtcNow.AddMinutes(-1);
+        usuarioEnBd!.TokenExpiracion = HoraLocal.Ahora().AddMinutes(-1);   // venció hace 1 minuto (hora de Lima, igual que el servicio)
         await fabrica.Contexto.SaveChangesAsync();
 
         // Act

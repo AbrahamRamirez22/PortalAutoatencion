@@ -285,6 +285,12 @@ public class CitaServiceSql : ICitaService
             return ResultadoCita.Error("Para rechazar escribe el motivo.");
         }
 
+        //validando que el motivo no exceda 250 caracteres
+        if (nuevoEstado == EstadoCita.Rechazada && motivo!.Length > 250)
+        {
+            return ResultadoCita.Error("El motivo no puede exceder los 250 caracteres.");
+        }
+
         cita.Estado = nuevoEstado;
         cita.MotivoRechazo = nuevoEstado == EstadoCita.Rechazada ? motivo!.Trim() : null;
         cita.IdUsuarioRevisa = idUsuarioRevisa;

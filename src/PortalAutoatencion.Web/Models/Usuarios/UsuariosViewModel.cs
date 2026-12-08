@@ -32,7 +32,7 @@ public class UsuarioItem
 
     public string NombreCompleto => $"{Nombres} {Apellidos}";
     public string Iniciales => $"{Nombres.FirstOrDefault()}{Apellidos.FirstOrDefault()}".ToUpper();
-    public bool Bloqueado => BloqueadoHasta > DateTime.Now;
+    public bool Bloqueado => BloqueadoHasta > HoraLocal.Ahora();
 }
 
 public record EmpresaItem(int IdCliente, string Nombre);

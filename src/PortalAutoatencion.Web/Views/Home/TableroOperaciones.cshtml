@@ -19,6 +19,62 @@
     <p class="pagina-subtitulo">Indicadores del portal y pendientes del día.</p>
 </div>
 
+@* ======================== 1.1 Periodo de los indicadores ======================== *@
+@{
+    // Atajos de periodo (hora de Perú)
+    var cultura = new System.Globalization.CultureInfo("es-PE");
+    var hoy = PortalAutoatencion.Web.Models.Citas.HoraPeru.Hoy;
+    var inicioMes = new DateTime(hoy.Year, hoy.Month, 1);
+    var atajos = new[]
+    {
+        (Texto: "Este mes",         Desde: inicioMes,               Hasta: inicioMes.AddMonths(1).AddDays(-1)),
+        (Texto: "Mes anterior",     Desde: inicioMes.AddMonths(-1), Hasta: inicioMes.AddDays(-1)),
+        (Texto: "Últimos 3 meses",  Desde: inicioMes.AddMonths(-2), Hasta: inicioMes.AddMonths(1).AddDays(-1)),
+    };
+
+    // Texto del periodo: "1 al 31 de diciembre de 2026"
+    string periodo;
+    if (Model.Desde.Year == Model.Hasta.Year && Model.Desde.Month == Model.Hasta.Month)
+        periodo = $"{Model.Desde.Day} al {Model.Hasta.ToString("d 'de' MMMM 'de' yyyy", cultura)}";
+    else if (Model.Desde.Year == Model.Hasta.Year)
+        periodo = $"{Model.Desde.ToString("d 'de' MMMM", cultura)} al {Model.Hasta.ToString("d 'de' MMMM 'de' yyyy", cultura)}";
+    else
+        periodo = $"{Model.Desde.ToString("d 'de' MMMM 'de' yyyy", cultura)} al {Model.Hasta.ToString("d 'de' MMMM 'de' yyyy", cultura)}";
+    var dias = (Model.Hasta - Model.Desde).Days + 1;
+}
+
+<section class="tarjeta periodo-indicadores mb-4">
+    <form method="get" asp-controller="Home" asp-action="Index" class="filtros">
+        <div class="filtro-fecha">
+            <label for="desde">Desde</label>
+            <input type="date" id="desde" name="desde" class="form-control"
+                   value="@Model.Desde.ToString("yyyy-MM-dd")" required />
+        </div>
+        <div class="filtro-fecha">
+            <label for="hasta">Hasta</label>
+            <input type="date" id="hasta" name="hasta" class="form-control"
+                   value="@Model.Hasta.ToString("yyyy-MM-dd")" required />
+        </div>
+        <button type="submit" class="btn btn-portal px-4">Aplicar</button>
+
+        <div class="periodo-atajos" role="group" aria-label="Periodos rápidos">
+            @foreach (var a in atajos)
+            {
+                var activo = a.Desde == Model.Desde && a.Hasta == Model.Hasta;
+                <a asp-controller="Home" asp-action="Index"
+                   asp-route-desde="@a.Desde.ToString("yyyy-MM-dd")"
+                   asp-route-hasta="@a.Hasta.ToString("yyyy-MM-dd")"
+                   class="btn btn-outline-portal @(activo ? "activo" : "")"
+                   aria-current="@(activo ? "true" : null)">@a.Texto</a>
+            }
+        </div>
+    </form>
+    <p class="periodo-texto">
+        <i class="bi bi-calendar-range"></i>
+        Periodo evaluado: <strong>@periodo</strong> · @dias @(dias == 1 ? "día" : "días")
+    </p>
+</section>
+
 @* ======================== 2. Indicadores ======================== *@
 <h3 class="seccion-titulo">Indicadores de los objetivos</h3>
 <div class="row g-3 mb-4">
@@ -29,14 +85,14 @@
         <div class="col-12 col-sm-6 col-xl-3">
             <div class="tarjeta-dato">
                 <span class="tarjeta-dato-etiqueta">@ind.Codigo · @ind.Nombre</span>
-                <span class="tarjeta-dato-valor">@ind.Valor.ToString("0")%</span>
+                <span class="tarjeta-dato-valor">@(ind.SinDatos ? "—" : ind.Valor.ToString("0.#") + "%")</span>
 
                 <div class="barra-avance">
                     <div class="barra-avance-relleno @(ind.CumpleMeta ? "cumple" : "")" style="width: @avance.ToString("0", System.Globalization.CultureInfo.InvariantCulture)%"></div>
                 </div>
 
                 <span class="tarjeta-dato-nota">
-                    Meta @ind.Meta.ToString("0")%
+                    Meta @ind.Meta.ToString("0")% · @ind.Detalle
                     @if (ind.CumpleMeta)
                     {
                         <span class="text-success">· Cumplida</span>

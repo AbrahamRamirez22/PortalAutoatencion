@@ -172,4 +172,14 @@ public class TableroServiceFake : ITableroService
              Estado = c.Estado,
          }))
         .ToList();
+
+    // Versión con periodo: los datos de prueba no dependen de fechas, solo se informa el periodo
+    public async Task<TableroOperacionesViewModel> ObtenerTableroOperacionesAsync(DateTime? desde = null, DateTime? hasta = null)
+    {
+        var modelo = await ObtenerTableroOperacionesAsync();
+        var hoy = HoraLocal.Ahora().Date;
+        modelo.Desde = (desde ?? new DateTime(hoy.Year, hoy.Month, 1)).Date;
+        modelo.Hasta = (hasta ?? modelo.Desde.AddMonths(1).AddDays(-1)).Date;
+        return modelo;
+    }
 }

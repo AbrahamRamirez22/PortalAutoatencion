@@ -199,7 +199,7 @@ public class GestionCitasAdminTests
     // ============================================================
     // PU-36 · Regresión Bug #4 (límite de 250 caracteres en motivo)
     // ============================================================
-    [Fact(Skip = "Bug #4 pendiente: CitaServiceSql.CambiarEstadoAsync no valida el límite máximo de 250 caracteres en MotivoRechazo antes de guardar.")]
+    [Fact] // Bug #4 corregido (Angelo, 7/12): CambiarEstadoAsync valida el máximo de 250 caracteres
     public async Task CambiarEstadoAsync_MotivoRechazoMayorA250Caracteres_DebeDevolverError()
     {
         // Arrange
