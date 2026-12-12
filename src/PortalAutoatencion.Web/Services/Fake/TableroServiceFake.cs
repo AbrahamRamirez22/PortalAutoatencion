@@ -173,8 +173,19 @@ public class TableroServiceFake : ITableroService
          }))
         .ToList();
 
+<<<<<<< HEAD
     public Task<TableroOperacionesViewModel> ObtenerTableroOperacionesAsync(DateTime? desde = null, DateTime? hasta = null)
     {
         throw new NotImplementedException();
+=======
+    // Versión con periodo: los datos de prueba no dependen de fechas, solo se informa el periodo
+    public async Task<TableroOperacionesViewModel> ObtenerTableroOperacionesAsync(DateTime? desde = null, DateTime? hasta = null)
+    {
+        var modelo = await ObtenerTableroOperacionesAsync();
+        var hoy = HoraLocal.Ahora().Date;
+        modelo.Desde = (desde ?? new DateTime(hoy.Year, hoy.Month, 1)).Date;
+        modelo.Hasta = (hasta ?? modelo.Desde.AddMonths(1).AddDays(-1)).Date;
+        return modelo;
+>>>>>>> e98582ffe67b3360e1433bed5bf9d536b46c464c
     }
 }
