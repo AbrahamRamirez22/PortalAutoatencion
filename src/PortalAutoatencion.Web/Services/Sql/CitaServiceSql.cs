@@ -312,7 +312,7 @@ public class CitaServiceSql : ICitaService
         if (!string.IsNullOrWhiteSpace(filtro.Buscar))
         {
             var texto = filtro.Buscar.Trim();
-            query = query.Where(c => c.Codigo.Contains(texto)
+            query = query.Where(c => (c.Codigo != null && c.Codigo.Contains(texto))
                                   || c.PlacaVehiculo.Contains(texto)
                                   || (c.IdClienteNavigation != null && c.IdClienteNavigation.NombreCliente.Contains(texto)));
         }
