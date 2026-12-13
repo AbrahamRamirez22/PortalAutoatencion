@@ -66,20 +66,18 @@ builder.Services
 // Servicios de datos (cada uno pasa a Sql cuando su versión real esté lista)
 //
 
-//Servicios para envio de reportes programados
+//Servicios para envio de reportes programados y alertas aduaneras
 builder.Services.Configure<SmtpSettings>(builder.Configuration.GetSection("Smtp"));
 builder.Services.Configure<ReportesSettings>(builder.Configuration.GetSection("Reportes"));
 builder.Services.AddScoped<ICorreoReporteService, CorreoReporteService>();
 builder.Services.AddScoped<IReporteExcelService, ReporteExcelService>();
 builder.Services.AddScoped<IEjecucionReporteService, EjecucionReporteServiceSql>();
+builder.Services.AddScoped<IAlertaAduaneraService, AlertaAduaneraServiceSql>();
 
 //envío de correos
-//builder.Services.Configure<SmtpSettings>(builder.Configuration.GetSection("Smtp"));
 if (builder.Configuration.GetValue<bool>("Smtp:Habilitado") && usarBaseDatos)
-{
     builder.Services.AddScoped<IEnvioCorreoService, EnvioCorreoServiceSmtp>();
-    builder.Services.AddScoped<IAlertaAduaneraService, AlertaAduaneraServiceSql>();
-} else
+else
     builder.Services.AddScoped<IEnvioCorreoService, EnvioCorreoServiceFake>();
 //
 if (usarBaseDatos)
