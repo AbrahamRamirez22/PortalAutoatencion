@@ -30,8 +30,9 @@ namespace PortalAutoatencion.Web.Services.Sql
             var hoy = DateOnly.FromDateTime(DateTime.Today);
             var limite = hoy.AddDays(diasUmbral);
 
-            // Saldo por detalle de ingreso, calculado en la BD
+            // Saldo por detalle de ingreso, calculado en la BD (excluyendo autorizaciones anuladas)
             var despachado = _db.DetAutorizacionRetiros
+                .Where(r => !r.IdAutorizacionRetiroNavigation.IsAnulada)
                 .GroupBy(r => r.IdDetOrdenIngreso)
                 .Select(g => new { Id = g.Key, Total = g.Sum(r => r.CantidadBulto) });
 
@@ -62,7 +63,8 @@ namespace PortalAutoatencion.Web.Services.Sql
                     d.FechaVencimiento,
                     Cantidad = d.CantidadBulto,
                     Despachado = _db.DetAutorizacionRetiros
-                        .Where(r => r.IdDetOrdenIngreso == d.IdDetOrdenIngreso)
+                        .Where(r => r.IdDetOrdenIngreso == d.IdDetOrdenIngreso
+                                 && !r.IdAutorizacionRetiroNavigation.IsAnulada)
                         .Sum(r => (decimal?)r.CantidadBulto) ?? 0,
                     CodigoProducto = d.IdProductoNavigation.CodigoProducto,
                     Producto = d.IdProductoNavigation.Descripcion1,
@@ -92,6 +94,12 @@ namespace PortalAutoatencion.Web.Services.Sql
             }
 
             var ingresos = await query.ToListAsync();
+
+            // Registrar consulta en bitácora (incluye búsquedas sin resultados para el indicador PA)
+            await _bitacoraService.CrearBitacoraAsync("Consultar Existencias", "Existencias",
+                "Existencias", "", "Exitoso",
+                "Consulta de existencias" + (filtro != null ? " con filtro" : ""));
+
             if (ingresos.Count == 0)
                 return new List<ExistenciaItem>();
 
@@ -139,10 +147,10 @@ namespace PortalAutoatencion.Web.Services.Sql
 
             //insertar bitácora
             //if (!Istablero)
-            await _bitacoraService.CrearBitacoraAsync("Consultar Existencias", "Existencias",
-                "Existencias", "", "Exitoso",
-                "Consulta de existencias" + (filtro != null ? " con filtro" : ""));
-
+            //await _bitacoraService.CrearBitacoraAsync("Consultar Existencias", "Existencias",
+            //    "Existencias", "", "Exitoso",
+            //    "Consulta de existencias" + (filtro != null ? " con filtro" : ""));
+            //
             return lista.OrderBy(e => e.DiasRestantes ?? int.MaxValue).ToList();
         }
     }

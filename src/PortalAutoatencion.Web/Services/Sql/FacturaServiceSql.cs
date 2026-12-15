@@ -95,19 +95,25 @@ namespace PortalAutoatencion.Web.Services.Sql
 
             if (factura is null)
             {
-                await RegistrarBitacora("Fallido", $"Factura con ID {idFacturado}no encontrada o no pertenece al cliente con ID {idCliente}.", "");
+                await RegistrarBitacora("Fallido", $"Factura con ID {idFacturado} no encontrada o no pertenece al cliente con ID {idCliente}.", "");
                 return null;
             }
 
             // ------------------------------------------------------------
             // 2. Preparar la consulta para Nubefact
             // ------------------------------------------------------------
+            if (!int.TryParse(factura.Numdoc, out int numeroComprobante))
+            {
+                await RegistrarBitacora("Fallido", $"Número de comprobante inválido para Nubefact: doc {factura.Serie}-{factura.Numdoc}", factura.IdFacturado.ToString());
+                return null;
+            }
+
             var consultaNubefact = new NubefactFactConsultaViewModel
             {
                 operacion = "consultar_comprobante",
                 tipo_de_comprobante = 1,
                 serie = factura.Serie,
-                numero = Convert.ToInt32(factura.Numdoc)
+                numero = numeroComprobante
             };
 
             // Newtonsoft.Json 13.0.4
@@ -133,10 +139,8 @@ namespace PortalAutoatencion.Web.Services.Sql
                 // --------------------------------------------------------
                 if (!response.IsSuccessStatusCode)
                 {
-                    // Aquí posteriormente puedes registrar el error
-                    // mediante ILogger.
                     Console.WriteLine($"Error Nubefact ({(int)response.StatusCode}): " + jsonRespuesta);
-
+                    await RegistrarBitacora("Fallido", $"Error Nubefact ({(int)response.StatusCode}): doc {factura.Serie}-{factura.Numdoc}", factura.IdFacturado.ToString());
                     return null;
                 }
 
@@ -146,7 +150,10 @@ namespace PortalAutoatencion.Web.Services.Sql
                 var respuestaNubefact = JsonConvert.DeserializeObject<NubefactRespuestaViewModel>(jsonRespuesta);
 
                 if (respuestaNubefact is null)
+                {
+                    await RegistrarBitacora("Fallido", $"Respuesta vacía de Nubefact: doc {factura.Serie}-{factura.Numdoc}", factura.IdFacturado.ToString());
                     return null;
+                }
 
                 // --------------------------------------------------------
                 // 6. Retornar enlace del PDF

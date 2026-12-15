@@ -30,14 +30,15 @@ namespace PortalAutoatencion.Web.Controllers
             if (!ClaveValida(Request.Headers["X-Cron-Key"].ToString())) return Unauthorized();
 
             // CancellationToken.None: si el cron corta la conexión, el envío en curso no se aborta a la mitad.
-            var resultado = await _svc.EjecutarCicloAsync(CancellationToken.None);
-
+            object resultado;
+            try { resultado = await _svc.EjecutarCicloAsync(CancellationToken.None); }
+            catch (Exception ex) { resultado = new { error = ex.Message }; }
 
             //alertas aduaneras
             object alertas;
-
-            try { alertas = await _alertas.EjecutarAsync(CancellationToken.None); } 
+            try { alertas = await _alertas.EjecutarAsync(CancellationToken.None); }
             catch (Exception ex) { alertas = new { error = ex.Message }; }
+
             return Ok(new { resultado, alertas });
         }
 

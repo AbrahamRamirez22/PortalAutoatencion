@@ -495,4 +495,5 @@ src/PortalAutoatencion.Web/App_Data/
 
 # Claves de producción: solo en la PC de quien publica y en el servidor
 src/PortalAutoatencion.Web/appsettings.Production.json
-/src/PortalAutoatencion.Web/Services/IAlertaAduaneraService.cs
+# Reporte de cobertura de pruebas (se genera con dotnet test --collect y reportgenerator)
+cobertura/
