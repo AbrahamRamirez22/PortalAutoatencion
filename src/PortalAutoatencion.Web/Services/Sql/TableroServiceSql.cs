@@ -39,7 +39,7 @@ namespace PortalAutoatencion.Web.Services.Sql
             // 2. Saldo de facturas
             var saldos = await _db.Facturados
                 .AsNoTracking()
-                .Where(f => f.IdCliente == idCliente)
+                .Where(f => f.IdCliente == idCliente && !f.IsAnulado)
                 .GroupBy(f => f.IdMonedaNavigation.CodigoMoneda)
                 .Select(g => new { Moneda = g.Key, Saldo = g.Sum(f => f.Saldo) })
                 .ToListAsync();
@@ -159,13 +159,6 @@ namespace PortalAutoatencion.Web.Services.Sql
         // ------------------------------------------------------------
         public async Task<TableroAlmacenViewModel> ObtenerTableroAlmacenAsync()
         {
-            /*return Task.FromResult(new TableroAlmacenViewModel
-            {
-                CitasHoy = CitasConHora()
-                    .Where(c => c.Item.Fecha == Hoy && (c.Item.Estado == "Aprobada" || c.Item.Estado == "Atendida"))
-                    .Select(c => c.Item)
-                    .ToList(),
-            });*/
             var hoy = DateOnly.FromDateTime(Hoy);
 
             return new TableroAlmacenViewModel
