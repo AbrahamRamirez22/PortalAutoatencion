@@ -70,7 +70,7 @@ namespace PortalAutoatencion.Web.Services.Sql
             //
             //
 
-            return lista.ToList();
+            return lista.OrderByDescending(x=>x.NumDoc).ToList();
         }
 
         public async Task<string?> ObtenerPdfAsync(int idCliente, int idFacturado)
